@@ -1,0 +1,16 @@
+{
+  "resourceType": "Encounter",
+  "id": "encounter-e5125fea",
+  "meta": {
+    "lastUpdated": "2026-11-22T08:00:00Z"
+  },
+  "status": "finished",
+  "type": [
+    {
+      "text": "Newborn visit"
+    }
+  ],
+  "period": {
+    "start": "2025-03-13T15:00:00Z"
+  }
+}
