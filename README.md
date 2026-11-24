@@ -184,7 +184,7 @@ with a share but no bill yet says that. A pharmacy fill is not matched to a
 statement: its share is paid to the pharmacy, and the claim says so. Money is added in whole cents. The
 rules are `src/model/billing.ts`.
 
-A claim is named for what it paid for, from its lines ("Lipid panel and
+A claim is named for what it paid for, from its lines ("Cholesterol tests and
 blood draw"), not for its type. Its page lists each line with its code, a
 category from the code (visit, lab test, imaging, vaccine, dental, facility
 charge and so on), its date and its amounts: billed, discount, allowed, plan
