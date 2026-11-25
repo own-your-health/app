@@ -24,10 +24,11 @@ describe('reading bills.json', () => {
       payments: [
         { from: 'receipt', document: expect.stringMatching(/^d_/) as string, on: '2026-09-20', amount: usd('40.00') },
         { from: 'household', id, on: '2026-09-28', amount: usd('10.00') },
-        { from: 'household', id, on: '2025-01-28', amount: { amount: '8.00', currency: 'EUR' }, apart: true },
+        { from: 'household', id, on: '2026-09-29', amount: { amount: '8.00', currency: 'EUR' }, apart: true },
       ],
       left: usd('40.00'),
       settled: false,
+      claim: expect.stringMatching(/^r_/) as string,
       owed: usd('64.00'),
     });
     expect(states.get(DENTAL)).toMatchObject({ settled: true, left: usd('0.00') });
