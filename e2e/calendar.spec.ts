@@ -16,10 +16,9 @@ const card = (page: Page, title: string | RegExp) => page.locator('.card', { has
 test('home leads to the calendar, which opens on this month with a lane per person', async ({ page }) => {
   await open(page);
   const recent = card(page, /^Recently$/);
-  // Each row leads with the kind and the place, and says what it was beneath.
-  await expect(recent.locator('.row-title')).toHaveText(['Office visit · Example Pediatrics', 'Office visit · Example Health Main Clinic', 'Lisinopril 10 mg tablet · Example Pharmacy']);
-  await expect(recent.locator('.row-meta')).toHaveText(['Alex · Ear pain', 'Robin · Cholesterol and potassium recheck', 'Robin · Pharmacy']);
-  await recent.getByRole('link', { name: /^Calendar/ }).click();
+  await expect(recent.locator('.row-title')).toHaveText(['Office visit', 'Office visit']);
+  await expect(recent.locator('.row-meta')).toHaveText(['Alex · Example Pediatrics', 'Robin · Example Health Main Clinic']);
+  await recent.getByRole('link', { name: /^Calendar$/ }).click();
   await expect(page).toHaveURL(/#\/calendar$/);
   await expect(page.locator('main h1')).toHaveText('Calendar');
 
@@ -33,10 +32,10 @@ test('home leads to the calendar, which opens on this month with a lane per pers
   await expect(list.locator('.row-title')).toHaveText(['Office visit · Example Pediatrics', 'Office visit · Example Health Main Clinic', 'Lisinopril 10 mg tablet · Example Pharmacy', 'Atorvastatin 20 mg tablet · Example Pharmacy']);
 
   // A day opens its own list, and goes back to the month.
-  await month.getByRole('link', { name: /^Thursday, March 13:/ }).click();
-  await expect(page).toHaveURL(/#\/calendar\?month=2026-11&day=2025-03-13$/);
-  await expect(month.getByRole('link', { name: /^Thursday, March 13:/ })).toHaveAttribute('aria-current', 'date');
-  const day = card(page, 'Thursday, March 13');
+  await month.getByRole('link', { name: /^Thursday, November 12:/ }).click();
+  await expect(page).toHaveURL(/#\/calendar\?month=2026-11&day=2026-11-12$/);
+  await expect(month.getByRole('link', { name: /^Thursday, November 12:/ })).toHaveAttribute('aria-current', 'date');
+  const day = card(page, 'Thursday, November 12');
   await expect(day.locator('.row-title')).toHaveText(['Lisinopril 10 mg tablet · Example Pharmacy']);
   await day.getByRole('link', { name: 'All of November 2026' }).click();
   await expect(card(page, 'What happened in November 2026')).toBeVisible();

@@ -10,7 +10,7 @@ import { lay } from './lay';
 async function openSam(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-22T20:00:00Z'));
   await page.goto('./?demo');
-  await page.locator('.stand-name').getByRole('link', { name: 'Sam' }).click();
+  await page.locator('.stand').getByRole('link', { name: /^Sam/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/health\\?who=${SAM}$`));
 }
 
@@ -99,7 +99,7 @@ test('a visit the portal recorded leads with the portal’s own words and result
   await openRobinVisit(page, '2026-10-01');
   await expect(page.locator('.event h1')).toHaveText('Office visit');
   await expect(page.locator('.event-what')).toHaveText('Annual physical');
-  await expect(page.locator('.event-settled')).toHaveText('$53.68 billed, due Mar 20, 2025');
+  await expect(page.locator('.event-settled')).toHaveText('$53.68 billed, due Nov 19, 2026');
   await expect(card(page, /^What happened$/)).toContainText('Annual physical');
   await expect(card(page, /^What happened$/)).toContainText('From the provider’s own records.');
   const results = card(page, /^Results$/).locator('li');
@@ -137,7 +137,7 @@ test('a bill with a receipt whose amount could not be read says so, and a fill i
   await expect(page.locator('.event-settled')).toHaveText('$51.18 billed · Receipt filed Apr 20, 2025; its amount could not be read');
   await expect(card(page, 'Bills and payments').locator('.row-meta')).toHaveText('$51.18 due by May 2, 2025 · Receipt filed Apr 20, 2025; its amount could not be read · a later statement has its balance');
 
-  await openRobinVisit(page, '2025-03-08');
+  await openRobinVisit(page, '2026-11-07');
   // The fill is named for the pharmacy's record of the drug, not the claim's line.
   await expect(page.locator('.event h1')).toHaveText('Atorvastatin 20 mg tablet');
   await expect(page.locator('.event-settled')).toHaveText('A pharmacy takes your share when you pick up.');
