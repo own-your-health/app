@@ -18,14 +18,14 @@ describe('results', () => {
   });
 
   it('write a quantity with its unit', () => {
-    expect(valueText({ value: 104, unit: 'mg/dL' })).toBe('104 mg/dL');
-    expect(valueText('positive')).toBe('positive');
+    expect(valueText({ value: 58, unit: 'mm Hg' })).toBe('58 mm Hg');
+    expect(valueText('yellow')).toBe('yellow');
     expect(valueText({ value: null })).toBeUndefined();
   });
 
   it('have a number only when the source sent one', () => {
-    const sent: (Json | undefined)[] = [{ value: 104, unit: 'mg/dL' }, { value: 'high' }, { unit: 'mg/dL' }, 'positive', null, undefined];
-    expect(sent.map(numericValue)).toEqual([104, undefined, undefined, undefined, undefined, undefined]);
+    const sent: (Json | undefined)[] = [{ value: 58, unit: 'mm Hg' }, { value: 'few' }, { unit: 'mm Hg' }, 'yellow', null, undefined];
+    expect(sent.map(numericValue)).toEqual([58, undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
@@ -72,12 +72,12 @@ describe('items', () => {
 
 describe('the import that brought a record in', () => {
   const run = (id: string, at: string, dir: string): ImportRun => ({ id, cli: 'mychart', imported_at: at, source_dir: dir }) as ImportRun;
-  const p = { raw_path: 'Robin Example/Records/mychart-example-health/Observation/o1.json', filed_at: '2025-03-11T00:00:00Z' } as Provenance;
+  const p = { raw_path: 'Robin Example/Records/mychart-example-health/Observation/o1.json', filed_at: '2026-11-10T00:00:00Z' } as Provenance;
   const runs = [
     run('i_1', '2026-11-01T00:00:00Z', 'Robin Example/Records/mychart-example-health'),
-    run('i_2', '2025-03-11T00:00:00Z', 'Robin Example/Records/mychart-example-health/'),
+    run('i_2', '2026-11-10T00:00:00Z', 'Robin Example/Records/mychart-example-health/'),
     run('i_3', '2026-11-20T00:00:00Z', 'Robin Example/Records/mychart-example-health'),
-    run('i_x', '2025-03-11T00:00:00Z', 'Robin Example/Records/mychart-example-health-2'),
+    run('i_x', '2026-11-10T00:00:00Z', 'Robin Example/Records/mychart-example-health-2'),
   ];
 
   it('is the first one of that source folder at or after the filing', () => {
