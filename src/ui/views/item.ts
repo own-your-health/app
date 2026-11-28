@@ -393,7 +393,7 @@ function standingOf(ctx: Ctx, idx: PersonIndex, r: MedRecord, item: { standing?:
   const today = localDay(ctx.now());
   // One entered in error is in no list.
   const lines = saidLines(s ?? saidOf(idx.standing!, { records: [r.id], against: [], unheard: of.unheard }));
-  return { is: isText(of, today, s?.filled), says: ['Each source says', lines.length ? h('ul', { class: 'said-list' }, lines.map((x) => h('li', null, x))) : undefined] };
+  return { is: isText(of, today, s?.filled, s?.filledFromClaim), says: ['Each source says', lines.length ? h('ul', { class: 'said-list' }, lines.map((x) => h('li', null, x))) : undefined] };
 }
 
 function medicationView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {

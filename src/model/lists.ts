@@ -72,6 +72,8 @@ export interface ItemStanding {
   against: MedRecord[];
   /** A medicine ended by its date was filled after it. */
   filled?: string;
+  /** That fill is known only from a payer's claim. */
+  filledFromClaim?: true;
 }
 
 /** What a list by standing.json says beside its items. */
@@ -130,7 +132,7 @@ function byStanding(index: PersonIndex, kind: StandingKind, day: string, may: Ma
         differs: l.differs,
         ...saidOf(st, l),
         against: records(l.against),
-        ...(l.filled?.date ? { filled: l.filled.date } : {}),
+        ...(l.filled?.date ? { filled: l.filled.date, ...(l.filled.fromClaim ? { filledFromClaim: true as const } : {}) } : {}),
       },
     };
   };

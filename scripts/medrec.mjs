@@ -24,7 +24,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MAC = process.platform === 'darwin';
 
 // The sample is what this release writes.
-const VERSION = '0.9.10';
+const VERSION = '0.9.11';
 
 /** A command as an absolute path: its own, or the first on the shell's PATH, as a step's PATH may have none of that. */
 function commandAt(name, version) {

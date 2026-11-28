@@ -587,7 +587,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.10 (`follows` in
+- The app follows medrec's contract up to 0.9.11 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -611,7 +611,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.10"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.11"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -629,11 +629,11 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   [viewing a paper](#viewing-a-paper).
 - The browser tests serve the build on port 4317. `E2E_PORT=<port> npm run e2e`
   moves it when another project's preview holds that port.
-- The sample folder in `public/demo/` is what medrec 0.9.10 writes of the
+- The sample folder in `public/demo/` is what medrec 0.9.11 writes of the
   invented records in `scripts/sample/`: raw FHIR that stand-ins for the
   provider CLIs serve, papers and images. `scripts/demo-folder.mjs` puts those
   where medrec reads them and sets no field medrec writes.
-  `MEDREC=<path to medrec 0.9.10> node scripts/demo-folder.mjs <a new folder>`
+  `MEDREC=<path to medrec 0.9.11> node scripts/demo-folder.mjs <a new folder>`
   writes it to a folder that does not exist yet; move `public/demo` away, that
   folder into its place, and commit it with what changed. Another medrec writes
   the sample differently, so the script refuses it. medrec runs under a scratch
@@ -641,7 +641,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   medrec setup is never touched. The time zone is `America/New_York`, the clock
   stands still at each step's moment, and medrec's ids come from the step
   (`scripts/sample/moment.c`, built with `cc`), so the same sources give the
-  same bytes on every machine. CI runs 0.9.10's Linux build, checked against its
+  same bytes on every machine. CI runs 0.9.11's Linux build, checked against its
   SHA-256, and compares. Only `views/views.json` and each person's
   `events.json`, `bills.json`, `private.json`, `code-names.json`,
   `providers.json` and `standing.json` are kept. medrec keeps the code names from the committed
@@ -675,7 +675,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `node scripts/error-fixtures.mjs` with `MEDREC` set to that release.
   `test/fixtures/results/medrec/readings.json` is medrec's own fixture of a
   result's shapes (`tests/fixtures/fhir/readings.json` of its 0.9.10), and
-  `test/fixtures/results/views/` the folder medrec 0.9.10 writes of it, with a
+  `test/fixtures/results/views/` the folder medrec 0.9.11 writes of it, with a
   heading and a report as medrec's own test lists them, and invented beside
   them a visit's results and headings, a blood pressure sent as a panel of its
   two numbers, and two tests sent in two units, by
@@ -926,7 +926,11 @@ dropped from the address.
   those of one medicine are a group under its name, with its last fill.
   Medicines on hold, and those ended by their date, have groups of their own:
   the date ended a prescription no source says is stopped, and a fill after it
-  is shown and changes nothing. The rest is under All, a tap away: every record
+  is shown and changes nothing. A fill only a payer's claim tells of
+  (`from_claim`, medrec 0.9.11 and later) is shown as "filled <date> (from a
+  claim)", and is shown or not as the claim is. A vaccine only a claim tells
+  of is in medrec's own views of immunizations, which the app does not read:
+  its lists of vaccines are the records'. The rest is under All, a tap away: every record
   by itself with what it is (ended, ruled out, a draft, a diagnosis from a
   visit, a medicine known by its fills alone). A list says how many were
   entered in error, which it leaves out, and names a source that sends no
