@@ -1086,9 +1086,12 @@ page count. Papers took the place of each person's list of documents. A
   `views.json`). The household's own mark on a paper wins; an earlier list
   shows one only on a paper in a private visit, so a paper it took out that a
   private record links stays off until medrec is 0.9.5, and a copy of a private
-  statement until 0.9.6. The app decides nothing else itself, but for two
+  statement until 0.9.6. The app decides nothing else itself, but for three
   things no list judges:
   - a fill or a vaccine is as private as the record it is named for;
+  - a vaccine only a claim tells of is private when its claim is, and is
+    also held back where its claim's private part may cover it ("Vaccines
+    from claims", above);
   - with the app's own grouping, a visit is private when a record or paper
     in it is.
 

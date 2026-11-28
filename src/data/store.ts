@@ -291,7 +291,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id)];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display]) ?? null, index?.claimVaccinesUnread ?? null];
       }),
     ]);
   }

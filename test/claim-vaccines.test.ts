@@ -153,6 +153,21 @@ describe('a person’s immunization views', () => {
     }
   });
 
+  it('arriving on a read again, or lost on one, change what the app draws', async () => {
+    const missing = { ...vaccineCase(), [viewPath()]: null };
+    const again = async (first: Overlay, then: Overlay) => {
+      const folder = demoFolderWith(first);
+      const store = new Store(folder);
+      await store.load();
+      const before = { snapshot: store.snapshot, listed: store.index(ROBIN)!.claimVaccines?.length };
+      folder.fresh = () => demoFolderWith(then);
+      await store.reload();
+      return [before.listed, store.index(ROBIN)!.claimVaccines?.length, store.index(ROBIN)!.claimVaccinesUnread === undefined, store.snapshot !== before.snapshot];
+    };
+    expect(await again(missing, vaccineCase())).toEqual([undefined, 4, true, true]);
+    expect(await again(vaccineCase(), missing)).toEqual([4, undefined, false, true]);
+  });
+
   it('behind the records, list none until medrec writes them again', async () => {
     const { idx, said, store } = await unread((overlay, views) => {
       // Robin's records changed since the views were made.

@@ -7,8 +7,9 @@
 //
 // Without a list that reads and matches the folder nobody can say which
 // items are private, so all of that person's are held back from shared
-// screens. Everything here answers for a person's loaded index; nothing
-// else in the app decides what is private.
+// screens. Everything here answers for a person's loaded index. The one
+// other place that holds more back is src/model/claimVaccines.ts, for a
+// vaccine only a claim tells of: ask claimVaccinePrivate of those.
 
 import { FolderError, isObject } from './parse';
 import { parseParts, type Part } from './parts';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { demoJson, vaccineCase } from '../test/helpers';
 import { lay } from './lay';
 
@@ -42,6 +42,24 @@ test('each vaccine a claim tells of is listed by itself with the person’s vacc
   await rows.nth(2).click();
   await expect(page).toHaveURL(new RegExp(`#/p/${ROBIN}/r/r_twovaccinesa+$`));
   await expect(main(page).locator('h1')).toHaveText('Sample vaccines A and B');
+});
+
+test('a view still arriving is read again, and its vaccines are drawn on the open page once it is there', async ({ page }) => {
+  // Listed in the folder, as Drive lists a file still being written, but not yet there to read.
+  await lay(page, vaccineCase());
+  const unwritten = (route: Route) => route.fulfill({ status: 404, body: 'not found' });
+  await page.route(`**/demo/${VIEW}`, unwritten);
+  await go(page, `#/p/${ROBIN}/immunizations`);
+  await expect(doses(page).locator('.row-title')).toHaveText(['Sample flu vaccine']);
+  await expect(doses(page).locator('details', { hasText: 'Technical details' })).toHaveCount(1);
+  // medrec finishes writing it, and the app comes to the front.
+  await page.unroute(`**/demo/${VIEW}`, unwritten);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(doses(page).locator('.row-title')).toHaveText(['SAMPLE VACCINE A', 'Example Clinic', 'Sample vaccines A and B', 'Sample vaccine B', 'Sample flu vaccine']);
+  await expect(doses(page).locator('details', { hasText: 'Technical details' })).toHaveCount(0);
+  // The browser's word on the 404 the test served, and nothing else.
+  expect(problems.filter((m) => m.includes('404'))).toEqual(['Failed to load resource: the server responded with a status of 404 (Not Found)']);
+  problems = problems.filter((m) => !m.includes('404'));
 });
 
 test('the doctor’s sheet lists them from a claim, and leaves one off with its claim marked private until it is included', async ({ page }) => {
