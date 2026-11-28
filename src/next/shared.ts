@@ -58,10 +58,12 @@ export const anyLeftOff = (store: Store): boolean =>
     return !!idx && leavesOff(idx);
   });
 
-const andList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+export const andList = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** "Sam’s items are left off Home. medrec has not written which items are private. … Sam’s own pages show them." One line for each reason. */
 export function heldNotes(ctx: Ctx, where: string): HTMLElement[] {
+  // Where the folder's summary can't be used, everyone is held, and the banner across the top says so once.
+  if (ctx.store.viewsError) return [];
   const byWhy = new Map<string, string[]>();
   for (const { person, why } of heldPeople(ctx.store)) byWhy.set(why, [...(byWhy.get(why) ?? []), called(person)]);
   return [...byWhy].map(([why, names]) =>

@@ -392,8 +392,10 @@ const sureWord = (c: string) => (c === 'sure' ? null : chip(c === 'likely' ? 'Li
 /** Who grouped this person's visits, and why the app did when medrec wrote events for them. */
 function grouping(ctx: Ctx, idx: PersonIndex): string {
   if (groupedByMedrec(idx)) return 'medrec grouped these by its matching rules.';
-  const why = ctx.store.eventsNotes.get(idx.person)?.text ?? ctx.store.viewsError?.text;
-  return why ? `The app grouped these by medrec’s matching rules. ${why}` : 'The app groups these itself until medrec writes events.';
+  const why = ctx.store.eventsNotes.get(idx.person)?.text;
+  // Without the folder's summary the banner across the top says why.
+  if (why || ctx.store.viewsError) return `The app grouped these by medrec’s matching rules.${why ? ` ${why}` : ''}`;
+  return 'The app groups these itself until medrec writes events.';
 }
 
 function assemblyCard(ctx: Ctx, idx: PersonIndex, e: CareEvent): HTMLElement {

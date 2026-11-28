@@ -490,9 +490,10 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.
-  After the app reloads for a folder that needs a newer app, session storage
-  keeps the name of the build it reloaded to (`update-tried`) while the tab is
-  open, so the tab does not reload for that build by itself again.
+  After the app reloads for a folder that needs a newer app, or from **Update
+  the app** on the line about a newer medrec's summary, session storage keeps
+  the name of the build it reloaded to (`update-tried`) while the tab is open,
+  so the tab does not reload for that build by itself again.
 - **Read-only, except requests.** The app writes only requests into
   `_requests/` (to refresh, and to mark a bill paid or undo that), and deletes
   only requests it made (a cancel or an undo). A payment's request holds the
@@ -852,7 +853,8 @@ dropped from the address.
   open until receipts whose amounts read cover it, its visit's claims say
   whether it is worth a call, and a line on Home and Money says why the list
   is not used, for each person with a bill, open or not (on a shared screen, a
-  bill that is not private). A list medrec is still writing is read for again,
+  bill that is not private). Where `views.json` itself can't be used, one line
+  names them all and the line across the top says why (below). A list medrec is still writing is read for again,
   as code names are.
 
   **Mark paid** is beside each bill with something left to pay: on Bills, on
@@ -1126,17 +1128,11 @@ page count. Papers took the place of each person's list of documents. A
   could not be read (`marks_unreadable`) or that what a provider directory gave
   is gone or does not read (`labels_unreadable`, medrec 0.9.7 and later), holds
   back all of that person's items from every shared screen, which says so in a
-  line with the reason. So does a `views.json` in a layout newer than the
-  app knows whose `reader` is one the app follows, which says to update the
-  app, or one that does not read. Their own pages still show everything.
-  A `views.json` that does not read is also said once across the top of
-  every page, in plain words ("This folder’s summary couldn’t be read"), with
-  **Read again**, which reads the folder at once and says so when it still
-  does not read. The error, in medrec's terms, is under **Technical
-  details** there. Views that need a newer app open nothing at all (Limits). Settings gives each person's reason. While
-  someone's items are held back, the app reads the records again each time it
-  comes to the front and, where the list is behind, arriving or unread, with
-  the same waits as after a Refresh, so the hold ends once medrec has written.
+  line with the reason. Settings gives each person's reason. Their own pages
+  still show everything. While someone's items are held back, the app reads
+  the records again each time it comes to the front and, where the list is
+  behind, arriving or unread, with the same waits as after a Refresh, so the
+  hold ends once medrec has written.
   When a medrec before 0.9.7 made the list and a `provider-state.json` from a
   later one sits beside it, the hold also says to update medrec on every computer
   that writes the folder if it stays.
@@ -1145,6 +1141,32 @@ page count. Papers took the place of each person's list of documents. A
   is shared with can still read the files. Money's totals count private care
   without naming it, and the Sources screen names every sign-in, a private
   one's practice included.
+- **When `views.json` can't be used.** A `views.json` that does not read, or
+  one in a layout newer than the app knows whose `reader` is one the app
+  follows, holds back everyone's items from every shared screen, and the app
+  groups the visits itself. What a family member reads calls `views.json`
+  "this folder’s summary", never medrec's views; a browser test reads one page
+  of each kind for each person, in each state of `views.json`, and finds no
+  "views" outside a closed Technical details. The reason is said once, across
+  the top of every page:
+  - one that does not read: "This folder’s summary couldn’t be read. Until it
+    can, shared screens show no one’s items, and visits are grouped by this
+    app.", with **Read again**, which reads the folder at once and says so
+    when it still does not read;
+  - one in a newer layout: "This folder’s summary is written by a newer
+    medrec. Update the app to see it.", with **Update the app**, which looks
+    for a newer build on the site as the update page does (Limits), loads it,
+    or says there is none yet or the site could not be reached.
+
+  The error, in medrec's terms, is under **Technical details** there, and in
+  Settings beside how the visits are grouped. The notes say only what the
+  line leaves unsaid: shared screens leave out their held-back line, and
+  Settings its per-person reasons; a list says "Without this folder’s
+  summary, which says what is current, each record’s own status says it." (of
+  bills, "which says what is paid, only receipts say which of …’s bills are
+  paid"); a list that may hold items about another person says so without
+  the reason; a visit page says only that the app grouped it by medrec's
+  matching rules. Views that need a newer app open nothing at all (Limits).
 - A visit's address names a record in it. Any record or paper of the visit
   opens it, so a saved address still works after records arrive and the
   visit is led by another one.

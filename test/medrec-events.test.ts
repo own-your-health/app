@@ -146,16 +146,16 @@ describe('when the store uses medrec’s events', () => {
     expect([...unchecked.eventsNotes.values()].map((n) => n.kind)).toEqual(['unchecked', 'unchecked', 'unchecked', 'unchecked']);
 
     const noViews = await loadWith((path, text) => (path === 'views/views.json' ? 'not json' : text));
-    expect(noViews.viewsError).toEqual({ kind: 'unreadable', text: 'medrec’s views could not be read: views/views.json is not valid JSON. The app groups each person’s visits itself.', detail: 'views/views.json is not valid JSON.' });
+    expect(noViews.viewsError).toEqual({ kind: 'unreadable', text: 'This folder’s summary couldn’t be read, so this app groups the visits itself.', tech: 'medrec’s views, views/views.json, could not be read: views/views.json is not valid JSON.' });
     expect(Object.values(grouped(noViews))).toEqual([false, false, false, false]);
     expect(noViews.indexErrors.size).toBe(0);
 
     const withViews = (change: (v: Record<string, unknown>) => object) => loadWith((path, text) => (path === 'views/views.json' ? JSON.stringify(change(JSON.parse(text))) : text));
     const newer = await withViews((v) => ({ ...v, schema: 'medrec-views/v3' }));
-    expect(newer.viewsError).toEqual({ kind: 'newer_format', text: 'medrec’s views are written by a newer medrec. Update the app. Until then it groups each person’s visits itself.' });
+    expect(newer.viewsError).toEqual({ kind: 'newer_format', text: 'This folder’s summary is written by a newer medrec, so this app groups the visits itself.', tech: 'medrec’s views, views/views.json, are in layout medrec-views/v3; this app reads medrec-views/v2.' });
     expect(Object.values(grouped(newer))).toEqual([false, false, false, false]);
     const noPeople = await withViews((v) => ({ ...v, people: undefined }));
-    expect(noPeople.viewsError?.text).toBe('medrec’s views could not be read: views/views.json names no people. The app groups each person’s visits itself.');
+    expect(noPeople.viewsError?.tech).toBe('medrec’s views, views/views.json, could not be read: views/views.json names no people.');
 
     // One person's entry that leaves out what freshness needs is theirs alone.
     const sam = id('Sam Example');

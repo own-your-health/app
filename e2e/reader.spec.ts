@@ -198,15 +198,85 @@ test('a views.json that does not read opens the folder, says so once with its it
   await expect(main(page)).toContainText('Left off shared screens, as medrec lists them');
 });
 
-test('Read again that finds views in a newer layout the app still may read says to update, and the line goes', async ({ page }) => {
+/** The doctor sheet's status with the reason left to the line across the top. */
+const SHEET_HELD = /^Robin’s items are left off this sheet until you include them, private ones too\.$/;
+
+test('with views.json that does not read, each note says only what the line across the top leaves unsaid', async ({ page }) => {
+  await openSample(page, { [VIEWS]: '{' });
+  await expect(main(page)).toContainText('Where everyone stands');
+  await expect(page.locator('.held-note')).toHaveCount(0);
+  // Shared screens hold everyone's bills back; a person's own say what theirs go by.
+  await page.evaluate((to) => (location.hash = to), `#/money?who=${ROBIN}`);
+  await expect(main(page).getByText(/^Without this folder’s summary, which says what is paid, only receipts say which of Robin’s bills are paid\.$/)).toHaveCount(1);
+  await page.evaluate((to) => (location.hash = to), `#/p/${ROBIN}/medicines`);
+  await expect(main(page)).toContainText('Without this folder’s summary, which says what is current, each record’s own status says it.');
+  await page.evaluate((to) => (location.hash = to), `#/p/${ROBIN}/timeline`);
+  await main(page).locator('a[href*="/e/"]').first().click();
+  await expect(main(page)).toContainText('The app grouped these by medrec’s matching rules.');
+  await expect(main(page)).not.toContainText('summary');
+  await page.evaluate((to) => (location.hash = to), `#/health/doctor?who=${ROBIN}`);
+  await expect(main(page).getByText(SHEET_HELD)).toHaveCount(1);
+  // The list notes stay; the reason the line gives is not said again.
+  await expect(main(page)).not.toContainText(/couldn’t be read|written by a newer medrec/);
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(main(page)).toContainText('This folder’s summary couldn’t be read, so this app groups the visits itself.');
+  await expect(main(page)).not.toContainText(`${demoJson<{ people: { name: string }[] }>('household.json').people[0]!.name}:`);
+});
+
+const NEWER_LAYOUT = () => JSON.stringify({ ...demoJson<Record<string, unknown>>(VIEWS), schema: 'medrec-views/v3', reader: '0.9.11' });
+const NEWER_SAID = 'This folder’s summary is written by a newer medrec. Update the app to see it.';
+
+test('Read again that finds views in a newer layout the app may still read turns the line to say so, with Update the app', async ({ page }) => {
   const overlay: Overlay = { [VIEWS]: '{' };
   await openSample(page, overlay);
   const note = page.locator('.banner-views');
   await expect(note).toBeVisible();
-  overlay[VIEWS] = JSON.stringify({ ...demoJson<Record<string, unknown>>(VIEWS), schema: 'medrec-views/v3', reader: '0.9.11' });
-  await note.getByRole('button', { name: 'Read again' }).click();
-  await expect(page.locator('.toast')).toHaveText('This folder’s summary is written by a newer medrec. Update the app to use it.');
-  await expect(note).toHaveCount(0);
+  overlay[VIEWS] = NEWER_LAYOUT();
+  await note.getByRole('button', { name: 'Read again' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(note.locator('> span')).toHaveText(NEWER_SAID);
+  await expect(note.getByRole('button', { name: 'Read again' })).toHaveCount(0);
+  await expect(note.getByRole('button', { name: 'Update the app' })).toBeFocused();
+  // The line says it; no toast says it again.
+  await expect(page.locator('.toast')).toHaveCount(0);
+});
+
+test('views in a newer layout the app may still read say so once across the top, and Update the app looks for a newer app', async ({ page, baseURL }) => {
+  let deployed = false;
+  await page.route(`${baseURL}`, async (route) => {
+    if (route.request().resourceType() !== 'fetch' || !deployed) return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/assets\/index-[\w-]+\.js/, 'assets/index-NEWBUILD.js') });
+  });
+  const { loads } = await openSample(page, { [VIEWS]: NEWER_LAYOUT() });
+  const note = page.locator('.banner-views');
+  await expect(note.locator('> span')).toHaveText(NEWER_SAID);
+  await expect(note.getByRole('button', { name: 'Read again' })).toHaveCount(0);
+  // Shared screens leave the reason to the line; a list says only what it goes by.
+  await expect(main(page)).toContainText('Where everyone stands');
+  await expect(page.locator('.held-note')).toHaveCount(0);
+  await page.evaluate((to) => (location.hash = to), `#/p/${ROBIN}/conditions`);
+  await expect(main(page)).toContainText('Without this folder’s summary, which says what is current, each record’s own status says it.');
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(main(page)).toContainText('This folder’s summary is written by a newer medrec, so this app groups the visits itself.');
+  const tech = main(page).locator('details', { hasText: 'Technical details' });
+  await tech.getByText('Technical details').click();
+  await expect(tech.locator('p')).toHaveText('medrec’s views, views/views.json, are in layout medrec-views/v3; this app reads medrec-views/v2.');
+  await page.evaluate((to) => (location.hash = to), `#/health/doctor?who=${ROBIN}`);
+  await expect(main(page).getByText(SHEET_HELD)).toHaveCount(1);
+  // The list notes stay; the reason the line gives is not said again.
+  await expect(main(page)).not.toContainText(/couldn’t be read|written by a newer medrec/);
+  // No newer app on the site yet: it says so, the page stays, and the keyboard stays on the button.
+  const update = note.getByRole('button', { name: 'Update the app' });
+  await update.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.toast')).toHaveText('There is no newer app yet. Look again later.');
+  await expect(update).toBeFocused();
+  expect(loads()).toBe(1);
+  // One there: it loads it.
+  deployed = true;
+  await update.click();
+  await expect.poll(loads).toBe(2);
 });
 
 test.describe('signed in to Drive', () => {

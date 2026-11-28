@@ -57,7 +57,7 @@ export const knownArea = (area: string | undefined): string | undefined => (area
 
 export const held = (why: HeldWhy, text: string): Privacy => ({ kind: 'held', why, text });
 
-const NO_LIST = 'medrec has not written which items are private. medrec 0.9.1 and later does, with its views.';
+const NO_LIST = 'medrec has not written which items are private. medrec 0.9.1 and later does, in the folder’s summary.';
 
 /** No list: the folder's medrec is older than 0.9.1, or its views are not there yet. */
 export const noList = (): Privacy => held('none', NO_LIST);

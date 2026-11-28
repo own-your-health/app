@@ -81,7 +81,7 @@ describe('reading the records again', () => {
       [{ [path('Sam Example')]: '{' }, 'Sam Example’s records could not be read: Sam Example/index.json is not valid JSON.'],
       // Its file between two versions, or a listing that lacks it: on opening a folder, no index is someone with nothing imported.
       [{ [path('Sam Example')]: null }, 'Sam Example’s records could not be read: Their index is not in the folder.'],
-      [{ 'views/views.json': null }, 'medrec’s views are not in the folder.'],
+      [{ 'views/views.json': null }, 'This folder’s summary is missing from the folder.'],
     ];
     for (const [then, says] of cases) {
       const { store } = await opened({}, then);

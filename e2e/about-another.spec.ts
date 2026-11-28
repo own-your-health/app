@@ -86,8 +86,9 @@ test('no screen of everyone’s, no search and no sheet says there are any', asy
   }
 });
 
-test('their own lists and sheet say where medrec’s list does not read, and others do not', async ({ page }) => {
-  const unread = 'medrec’s list of what is about another person could not be read, so some of these may be.';
+test('their own lists and sheet say where the folder’s summary does not read, and others do not', async ({ page }) => {
+  // The banner across the top says it did not read; each list says only what that leaves unsaid.
+  const unread = 'Without this folder’s summary, which says what is about another person, some of these may be.';
   await lay(page, { 'views/views.json': '{' });
   for (const path of [`#/p/${ROBIN}/results`, `#/papers?who=${ROBIN}`, `#/health/doctor?who=${ROBIN}`]) {
     await go(page, path);

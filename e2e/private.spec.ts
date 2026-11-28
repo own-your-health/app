@@ -118,7 +118,7 @@ test('a folder whose medrec wrote no views leaves everyone off, in one line', as
   await lay(page, { 'views/views.json': null });
   for (const [path, where] of SHARED) {
     await go(page, path);
-    await expect(heldNote(page), path).toHaveText(`Robin’s, Sam’s, Alex’s and Drew’s items are left off ${where}. medrec has not written which items are private. medrec 0.9.1 and later does, with its views. Their own pages show them.`);
+    await expect(heldNote(page), path).toHaveText(`Robin’s, Sam’s, Alex’s and Drew’s items are left off ${where}. medrec has not written which items are private. medrec 0.9.1 and later does, in the folder’s summary. Their own pages show them.`);
   }
   await go(page, '#/');
   await expect(page.locator('main')).not.toContainText('Nothing needs you');

@@ -87,11 +87,11 @@ describe('a person’s standing.json', () => {
   it('is nobody’s where the views do not read, and everybody’s lists say why', async () => {
     const newer = await load({ 'views/views.json': JSON.stringify({ ...demoJson<object>('views/views.json'), schema: 'medrec-views/v3' }) });
     expect([why(newer), newer.standingNotes.get(ROBIN), newer.billsNotes.get(ROBIN)]).toEqual([
-      'medrec’s views, which say what is current, are written by a newer medrec. Update the app.',
-      'medrec’s views, which say what is current, are written by a newer medrec. Update the app.',
-      'medrec’s views, which say what is paid, are written by a newer medrec. Update the app.',
+      'This folder’s summary is written by a newer medrec. Update the app to see it.',
+      'This folder’s summary is written by a newer medrec. Update the app to see it.',
+      'This folder’s summary is written by a newer medrec. Update the app to see it.',
     ]);
-    expect(why(await load({ 'views/views.json': '{' }))).toBe('medrec’s views, which say what is current, could not be read.');
+    expect(why(await load({ 'views/views.json': '{' }))).toBe('This folder’s summary, which says what is current, couldn’t be read.');
   });
 
   it('brings its reason along when the folder is read again', async () => {

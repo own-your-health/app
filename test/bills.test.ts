@@ -144,9 +144,9 @@ describe('the store', () => {
   it('says so for everyone when views.json itself can’t be used, and nothing when medrec writes no list', async () => {
     const views = demoJson<{ schema: string; people: Record<string, { files: Record<string, string> }> }>('views/views.json');
     const newer = await load({ 'views/views.json': JSON.stringify({ ...views, schema: 'medrec-views/v3' }) });
-    expect(listed(newer)).toEqual([false, 'medrec’s views, which say what is paid, are written by a newer medrec. Update the app.']);
+    expect(listed(newer)).toEqual([false, 'This folder’s summary is written by a newer medrec. Update the app to see it.']);
     expect(newer.billsNotes.size).toBe(newer.household.people.length);
-    expect(listed(await load({ 'views/views.json': '{' }))).toEqual([false, 'medrec’s views, which say what is paid, could not be read.']);
+    expect(listed(await load({ 'views/views.json': '{' }))).toEqual([false, 'This folder’s summary, which says what is paid, couldn’t be read.']);
     for (const overlay of [{ 'views/views.json': null }, { 'views/views.json': JSON.stringify({ ...views, people: { ...views.people, [ROBIN]: { ...views.people[ROBIN], files: Object.fromEntries(Object.entries(views.people[ROBIN]!.files).filter(([f]) => f !== 'bills.json')) } } }) }]) {
       const store = await load(overlay);
       expect([listed(store), store.billsNotes.size]).toEqual([[false, undefined], 0]);
