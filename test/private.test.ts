@@ -202,9 +202,10 @@ describe('a person whose list can’t be used is held back', () => {
   it('when provider-state.json is not the one its list was made from, or is gone', async () => {
     const path = `${folder('Sam Example')}/provider-state.json`;
     const text = JSON.stringify({ schema: 'medrec-provider-state/v1', person: sam });
+    // As a medrec before 0.9.11 wrote them: no reader beside it.
     const views = (state: unknown, medrec: string | undefined = '0.9.7') => {
       const v = demoJson<{ people: Record<string, object> }>('views/views.json');
-      return JSON.stringify({ ...v, medrec, people: { ...v.people, [sam]: { ...v.people[sam], provider_state: state } } });
+      return JSON.stringify({ ...v, medrec, reader: undefined, people: { ...v.people, [sam]: { ...v.people[sam], provider_state: state } } });
     };
     const md5 = createHash('md5').update(text).digest('hex');
     const of = async (overlay: Overlay) => {

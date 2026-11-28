@@ -39,7 +39,7 @@
           "fetched_at": "2026-11-14T20:01:00Z",
           "filed_at": "2026-11-14T20:01:00Z",
           "raw_path": "Kit Example/Records/uhc-example-health-plan/Coverage/coverage-94451455.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -76,7 +76,7 @@
           "fetched_at": "2026-11-14T20:02:00Z",
           "filed_at": "2026-11-14T20:02:00Z",
           "raw_path": "Kit Example/Records/mychart-example-health/Coverage/coverage-94236548.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -115,7 +115,7 @@
           "fetched_at": "2026-11-14T20:02:00Z",
           "filed_at": "2026-11-14T20:02:00Z",
           "raw_path": "Kit Example/Records/mychart-example-health/Coverage/coverage-578e34ea.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -154,7 +154,7 @@
           "fetched_at": "2026-11-14T20:02:00Z",
           "filed_at": "2026-11-14T20:02:00Z",
           "raw_path": "Kit Example/Records/mychart-example-health/Coverage/coverage-065dafd2.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -204,7 +204,7 @@
           "fetched_at": "2026-11-14T20:02:00Z",
           "filed_at": "2026-11-14T20:02:00Z",
           "raw_path": "Kit Example/Records/mychart-example-health/Coverage/coverage-96bfc93c.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -236,7 +236,7 @@
           "fetched_at": "2026-11-14T20:02:00Z",
           "filed_at": "2026-11-14T20:02:00Z",
           "raw_path": "Kit Example/Records/mychart-example-health/Coverage/coverage-ecc1e2cf.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     }

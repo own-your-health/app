@@ -107,6 +107,13 @@ test('Health and its sheet for a doctor have the same lists, with what they leav
   await expect(sheet.locator('li', { hasText: 'Sample capsule' })).toContainText('ended by its date, Mar 31, 2024 (prescription) · last filled May 2, 2024');
 });
 
+test('a fill only a payer’s claim tells of is said to be from a claim', async ({ page }) => {
+  // medrec 0.9.11 and later: standing.json's filled[].from_claim.
+  await lay(page, standingCase(ALEX, { said: (records) => (records[id('endsaaaa')]!.filled as object[]).forEach((f) => Object.assign(f, { from_claim: true })) }));
+  await go(page, `#/p/${ALEX}/r/${id('endsaaaa')}`);
+  await expect(page.locator('main .card').first().locator('p').first()).toContainText('Medicine · Ended by its date, Mar 31, 2024 (prescription), filled May 2, 2024 (from a claim)');
+});
+
 test('a record’s page says what it is and what each source says of it', async ({ page }) => {
   await lay(page, standingCase(ALEX));
   const says = page.locator('.kv-row', { has: page.locator('dt', { hasText: 'Each source says' }) }).locator('li');
