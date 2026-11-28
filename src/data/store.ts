@@ -14,8 +14,9 @@ import { aboutAnother, stillAbout, withoutAbout, type About } from '../model/abo
 import { inErrorIds, withoutErrors } from '../model/inError';
 import { parseProviderLabels } from '../model/providerLabels';
 import { parseStanding } from '../model/standing';
-import { parseViews, viewOf, type PersonView, type ViewFile } from '../model/views';
-import type { AttemptLine, Household, MarkRequest, PaidMark, PendingMark, Person, PersonIndex, PersonText, RefreshRequest, RefreshStatus, RefusedRequest, RequestScope, UnpaidMark } from '../model/types';
+import { immunizationViews, parseViews, viewOf, type PersonView, type ViewFile } from '../model/views';
+import { parseClaimVaccines } from '../model/claimVaccines';
+import type { AttemptLine, Household, MarkRequest, MedRecord, PaidMark, PendingMark, Person, PersonIndex, PersonText, RefreshRequest, RefreshStatus, RefusedRequest, RequestScope, UnpaidMark } from '../model/types';
 
 export type StatusRead =
   | { kind: 'missing' }
@@ -282,7 +283,7 @@ export class Store {
     // Whoever compares with it says why it could not be read; with no view to compare, nobody does.
     household.catch(() => undefined);
     await this.leaveOutAbout(views, household);
-    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household)]);
+    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadClaimVaccines(views, household)]);
     this.loadedAt = Date.now();
     this.snapshot = JSON.stringify([
       this.household,
@@ -416,6 +417,44 @@ export class Store {
       const why: HeldWhy = e instanceof FolderError && e.kind === 'newer_format' ? 'newer_format' : 'unreadable';
       return held(why, `medrec’s list of which items are private could not be read: ${e instanceof Error ? e.message : 'unknown error'}`);
     }
+  }
+
+  /**
+   * The vaccines claims tell of (0.9.11 and later), from each person's
+   * immunization views: listed only where every one of them reads and matches
+   * the folder. Otherwise none is, the filed vaccines stand alone, and
+   * claimVaccinesUnread says why in medrec's terms; one that may still come is
+   * read for again. Nothing of it holds the folder back.
+   */
+  private async loadClaimVaccines(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
+    if (views === null || this.viewsError) return;
+    await Promise.all(
+      this.household.people.map(async (p) => {
+        const index = this.indexes.get(p.id);
+        if (!index) return;
+        const files = immunizationViews(views, p.id);
+        let at = files[0];
+        try {
+          const all: MedRecord[] = [];
+          for (const file of files) {
+            at = file;
+            const view = viewOf(views, p.id, file)!;
+            const state = await this.viewState(p, view, household);
+            const raw = state ? null : await readJson(this.folder, `views/${p.id}/${view.name}`);
+            if (raw === null) {
+              this.late.add(`${p.id} ${file}`);
+              index.claimVaccinesUnread = `medrec’s immunizations, views/${p.id}/${file}, ${state?.kind === 'behind' ? `are behind ${state.than}` : state?.kind === 'unchecked' ? 'could not be checked against the folder' : 'have not arrived yet'}, so no vaccine a claim tells of is listed.`;
+              return;
+            }
+            all.push(...parseClaimVaccines(raw, index));
+          }
+          index.claimVaccines = all;
+        } catch (e) {
+          if (!(e instanceof FolderError)) this.late.add(`${p.id} ${at}`);
+          index.claimVaccinesUnread = `medrec’s immunizations, views/${p.id}/${at}, could not be read, so no vaccine a claim tells of is listed: ${e instanceof Error ? e.message : 'unknown error'}`;
+        }
+      }),
+    );
   }
 
   /**

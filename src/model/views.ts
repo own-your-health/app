@@ -9,7 +9,13 @@ import { FolderError, isObject } from './parse';
 export type Md5 = string | null;
 
 /** A view the app reads. */
-export type ViewFile = 'events.json' | 'bills.json' | 'private.json' | 'code-names.json' | 'providers.json' | 'standing.json';
+export type ViewFile = 'events.json' | 'bills.json' | 'private.json' | 'code-names.json' | 'providers.json' | 'standing.json' | `records-immunization-${string}.json`;
+
+/** A person's immunization views, each shard and the undated one, as views.json names them. */
+export function immunizationViews(views: Record<string, unknown> | null, person: string): ViewFile[] {
+  const p = isObject(views?.people) ? views.people[person] : undefined;
+  return isObject(p) && isObject(p.files) ? Object.keys(p.files).filter((f): f is ViewFile => /^records-immunization-(\d+|undated)\.json$/.test(f)).sort() : [];
+}
 
 export interface PersonView {
   /** `events.<first 12 hex of its MD5>.json`, under views/<person id>/. */

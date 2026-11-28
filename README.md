@@ -128,7 +128,8 @@ every source that recorded it. A medicine joins its prescription to its
 fills: who prescribed it and the last fill, with its pharmacy where a
 pharmacy's record gives it. One only reported
 says so. A vaccine lists every dose, and a dose recorded as not given stands
-apart. The rules are `src/model/lists.ts`, which Health uses too. With medrec
+apart. A vaccine only a payer's claim tells of is a row of its own, "from a
+claim" ("Vaccines from claims", below). The rules are `src/model/lists.ts`, which Health uses too. With medrec
 0.9.9 and later, what is current is by every source's word instead, each
 prescription is its own row, and All lists every record by itself ("What is
 current", below).
@@ -646,7 +647,8 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   same bytes on every machine. CI runs 0.9.11's Linux build, checked against its
   SHA-256, and compares. Only `views/views.json` and each person's
   `events.json`, `bills.json`, `private.json`, `code-names.json`,
-  `providers.json` and `standing.json` are kept. medrec keeps the code names from the committed
+  `providers.json`, `standing.json` and `records-immunization-<n>.json` are
+  kept. medrec keeps the code names from the committed
   files, so they need the published table only when someone gains a code or
   their id changes, and the script then says so: set `ICD10CM_ZIP` to the zip
   `medrec tables list` names, downloaded, for that run. `manifest.json` gives
@@ -655,17 +657,24 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   is invented, and nothing is put into it by hand, `inbox/` included.
 - What the tests read besides the sample is medrec's too: the cases laid over
   it (`test/fixtures/private/`, `test/fixtures/bills/paid/` with payments
-  marked, and `test/fixtures/labels/said/` with providers labelled from an
-  invented directory), made by `node scripts/private-fixtures.mjs`,
-  `node scripts/bill-fixtures.mjs` and `node scripts/label-fixtures.mjs` once
-  the sample is in place, and the records
+  marked, `test/fixtures/labels/said/` with providers labelled from an
+  invented directory, and `test/fixtures/vaccines/` with Robin's records
+  medrec's own fixture of vaccines claims tell of), made by
+  `node scripts/private-fixtures.mjs`, `node scripts/bill-fixtures.mjs`,
+  `node scripts/label-fixtures.mjs` and `node scripts/vaccine-fixtures.mjs`
+  once the sample is in place, and the records
   that give each reading rule a case (`test/fixtures/rules/`, from
   `scripts/sample/rules.mjs`), made by `node scripts/rule-fixtures.mjs`.
   `test/fixtures/labels/medrec/` is medrec's own fixture for readers of its
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all seven scripts.
+  part of a case is named for a person to remove. CI runs all eight scripts.
+  `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
+  tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
+  invented tables in the layouts of CDC's files, which the script keeps on
+  medrec's scratch machine, and its sources (`tests/fixtures/standing/
+  household.json`).
   `test/fixtures/standing/medrec/` is medrec's own fixture for readers of
   `standing.json`, as `tests/fixtures/standing/` of its 0.9.9 has it, and
   `test/fixtures/errors/medrec/` is its fixture of what is entered in error
@@ -935,9 +944,7 @@ dropped from the address.
   than any pharmacy record of a fill, it is the last fill of every
   prescription of its medicine, with no pharmacy or days' supply, so no refill
   is reckoned from the older fill; a pharmacy record of the same day or later
-  stays the last fill. A vaccine only a claim tells of is in medrec's own
-  views of immunizations, which the app does not read: its lists of vaccines
-  are the records'. The rest is under All, a tap away: every record
+  stays the last fill. The rest is under All, a tap away: every record
   by itself with what it is (ended, ruled out, a draft, a diagnosis from a
   visit, a medicine known by its fills alone). A list says how many were
   entered in error, which it leaves out, and names a source that sends no
@@ -953,6 +960,25 @@ dropped from the address.
   error (below). Where medrec's views list one that is stale, still to come or
   refused, the lists, Health (everyone's too) and the sheet say why; a folder
   of an earlier medrec has none, and they say nothing.
+- **Vaccines from claims.** medrec 0.9.11 and later list a vaccine that only
+  a payer's claim tells of among the person's immunizations
+  (`views/<person id>/records-immunization-<n>.json`, `fields.from_claim`),
+  with its claim's id: one for each vaccine and day that no filed record has
+  (`src/model/claimVaccines.ts`). The app lists each as a row of its own,
+  "from a claim", on the person's Immunizations and on the doctor's sheet, and
+  its row opens the claim. It never joins one to a filed vaccine's doses, takes
+  a filed record's place, or dates one, and where a filed record given has the
+  same CVX code on the same day, it lists that record alone. The vaccines due
+  go by filed records only.
+  - It is private when its claim is. Where its claim has a private part, it is
+    held back too when its line is one the part leaves out, when no one line
+    of the claim is its line (by the line's own CVX codes, else its service's
+    words, on its day), or when it carries the claim's whole name. The contract
+    applies none of the part to it; holding back more is the safe side.
+  - Where a person's immunization view is missing, does not read, or is
+    behind their records, the folder opens as before with their filed
+    vaccines alone, and their Immunizations says why under Technical details.
+    One medrec may still be writing is read for again.
 - **About another person.** A chart can hold what is about somebody else: a
   screening a parent answers about themselves, or a result its source says is
   another's. medrec 0.9.9 and later name those items by id (`about_another` in

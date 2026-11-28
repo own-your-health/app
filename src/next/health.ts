@@ -5,6 +5,7 @@
 // (model/private.ts) shows on its person's own page, marked, and stays off
 // shared views, and off the doctor's sheet unless turned on.
 
+import { claimVaccinePrivate, fromClaim } from '../model/claimVaccines';
 import { isOutOfRange } from '../model/flags';
 import { allergyList, conditionList, medicineList, vaccineList, type AllergyItem, type ConditionItem, type ItemStanding, type ListItem, type ListNotes, type May, type MedicineItem, type VaccineItem } from '../model/lists';
 import { latestResults, type LatestResult } from '../model/overview';
@@ -40,8 +41,9 @@ export function coverageOf(index: PersonIndex): Coverage {
   return { kind: 'none', words: 'No records yet', detail: 'Nothing has been loaded for this person yet.' };
 }
 
-/** Why an item is private, from any of its records, those that say otherwise of it too: their area, or HELD; undefined when none is. */
-export const privateOf = (index: PersonIndex, x: { records: MedRecord[]; standing?: ItemStanding }): string | undefined => recordsPrivate(index, [...x.records, ...(x.standing?.against ?? [])].map((r) => r.id));
+/** Why an item is private, from any of its records, those that say otherwise of it too: their area, or HELD; undefined when none is. A vaccine a claim tells of is its claim's, or held back by its claim's private part. */
+export const privateOf = (index: PersonIndex, x: { records: MedRecord[]; standing?: ItemStanding }): string | undefined =>
+  recordsPrivate(index, [...x.records, ...(x.standing?.against ?? [])].map((r) => r.id)) ?? x.records.filter(fromClaim).map((r) => claimVaccinePrivate(index, r)).find(Boolean);
 
 /** The records a shared screen may show. */
 export const openTo = (index: PersonIndex): May => (id) => !recordPrivate(index, id);
