@@ -983,7 +983,12 @@ dropped from the address.
     `public/tables/cvx.txt` (Centers for Disease Control and Prevention,
     [cvx.txt](https://www2a.cdc.gov/vaccines/iis/iisstandards/downloads/cvx.txt),
     290 rows changed up to 2026-09-10), and reads it from its own site only
-    when someone has a vaccine from a claim. Without it, the lines name them.
+    when someone has a vaccine from a claim (`privacy.html` says so). Its
+    rows that are no vaccine, 998 and 999 among them, name nothing. The table
+    never holds the folder back: a read waits for it at most 2 seconds, and
+    without it the claims' words name the vaccines, their Immunizations says
+    why under Technical details, and it is read for again as a view still to
+    come is. A request for it that takes 10 seconds is given up.
     `node scripts/cvx-table.mjs`, which CI runs, checks that it is the file
     the sample's medrec release records, by its size, SHA-256 and rows, and
     says where to get the one it records when that changes.

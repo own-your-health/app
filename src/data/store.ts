@@ -84,6 +84,8 @@ const DONE_DIR = `${REQUESTS_DIR}/done`;
 
 /** A read that has not ended by then is taken over by the next. */
 const STALLED_MS = 120_000;
+/** How long a folder's read waits for CDC's table of vaccine codes before naming vaccines from claims by their claims' words, and reading for it again. */
+export const NAMES_WAIT_MS = 2_000;
 
 /** How long a payment the Mac recorded is kept for while medrec's list does not show it: what is gone by then was undone. */
 const TAKEN_MS = 15 * 60_000;
@@ -296,7 +298,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
       }),
     ]);
   }
@@ -453,8 +455,25 @@ export class Store {
             }
             all.push(...parseClaimVaccines(raw, index));
           }
-          // CDC's table is read only for someone with a vaccine to name; without it, the lines name them.
-          const names = all.length ? await this.vaccineNames().catch(() => new Map<string, string>()) : new Map<string, string>();
+          // CDC's table is read only for someone with a vaccine to name. It never holds the folder back:
+          // without it, or while it is slow, their claims' words name them, and it is read for again.
+          let names: ReadonlyMap<string, string> = new Map();
+          if (all.length) {
+            const table = this.vaccineNames().then(
+              (got) => ({ got }),
+              (e: unknown) => ({ failed: e instanceof Error ? e.message : 'unknown error' }),
+            );
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const late = new Promise<{ slow: true }>((resolve) => (timer = setTimeout(() => resolve({ slow: true }), NAMES_WAIT_MS)));
+            const read = await Promise.race([table, late]);
+            clearTimeout(timer);
+            if ('got' in read) names = read.got;
+            else {
+              this.late.add(`${p.id} cvx.txt`);
+              const why = 'failed' in read ? `could not be read, so vaccines from claims are named by their claims’ words: ${read.failed}` : 'has not arrived yet, so vaccines from claims are named by their claims’ words.';
+              index.vaccineNamesUnread = `CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, ${why}`;
+            }
+          }
           index.claimVaccines = all.map((v) => ({ ...v, named: claimVaccineName(index, v, names) }));
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} ${at}`);

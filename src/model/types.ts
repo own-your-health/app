@@ -266,6 +266,8 @@ export interface PersonIndex {
   claimVaccines?: ClaimVaccine[];
   /** Why they are not known, in medrec's terms, for Technical details: absent where they are, or where medrec writes none. */
   claimVaccinesUnread?: string;
+  /** Why they are named by their claims' words alone, CDC's table of vaccine codes not being read, for Technical details. */
+  vaccineNamesUnread?: string;
   /** The labels of the providers these items print (src/model/providerLabels.ts), when the store found them written from this index. */
   providerLabels?: ProviderLabels;
   /** What is current by every source's word (src/model/standing.ts), when the store found it written from this index: without it, a record's own status says. */

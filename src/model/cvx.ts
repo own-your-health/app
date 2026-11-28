@@ -7,17 +7,20 @@
 export const cvxKey = (code: string): string => code.trim().replace(/^0+(?=\d)/, '');
 
 /**
- * CDC's short description of each CVX code, by its key. A row is a code,
- * its short and full descriptions, a note, a status, whether it is no
- * vaccine and the day it changed, `|` between; one that does not read is
- * left out.
+ * CDC's short description of each CVX code of a vaccine, by its key. A row
+ * is a code, its short and full descriptions, a note, a status, whether it
+ * is no vaccine and the day it changed, `|` between. One that is no vaccine
+ * (an immune globulin, 998 "no vaccine administered", 999 "unknown"), which
+ * names no vaccine from a claim, and one that does not read are left out.
  */
 export function parseCvx(text: string): Map<string, string> {
   const names = new Map<string, string>();
   for (const row of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    const [code, short] = row.split('|');
+    const [code, short, , , , nonvaccine] = row.split('|');
     const name = short?.trim();
-    if (code && /^\s*\d+\s*$/.test(code) && name) names.set(cvxKey(code), name);
+    if (!code || !/^\s*\d+\s*$/.test(code) || !name || nonvaccine?.trim() !== 'False') continue;
+    if (['998', '999'].includes(cvxKey(code))) continue;
+    names.set(cvxKey(code), name);
   }
   return names;
 }

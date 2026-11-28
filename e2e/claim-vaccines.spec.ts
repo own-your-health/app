@@ -114,6 +114,38 @@ test('with the app’s own copy of CDC’s table, which has none of the invented
   expect(read).toEqual([200]);
 });
 
+test('a table of vaccine codes that stalls does not hold the folder back: the claims’ words name the vaccines, and Technical details says why', async ({ page }) => {
+  await page.unroute(TABLE);
+  // A request that never answers.
+  await page.route(TABLE, () => undefined);
+  await lay(page, vaccineCase());
+  await go(page, `#/p/${ROBIN}/immunizations`);
+  await expect(doses(page).locator('.row-title')).toHaveText(['SAMPLE VACCINE A', 'Vaccine, name not given', 'Sample vaccines A and B', 'Sample vaccine B', 'Sample flu vaccine']);
+  const tech = doses(page).locator('details', { hasText: 'Technical details' });
+  await tech.getByText('Technical details').click();
+  await expect(tech.locator('p')).toHaveText(['CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, has not arrived yet, so vaccines from claims are named by their claims’ words.']);
+});
+
+test('a table of vaccine codes that could not be read is read again when the app comes to the front, and the vaccines are named', async ({ page }) => {
+  await page.unroute(TABLE);
+  let failed = false;
+  await page.route(TABLE, (route) => {
+    if (failed) return route.fulfill({ contentType: 'text/plain', body: INVENTED });
+    failed = true;
+    return route.abort();
+  });
+  await lay(page, vaccineCase());
+  await go(page, `#/p/${ROBIN}/immunizations`);
+  await expect(doses(page).locator('.row-title').first()).toHaveText('SAMPLE VACCINE A');
+  await expect(doses(page).locator('details', { hasText: 'Technical details' })).toContainText('could not be read, so vaccines from claims are named by their claims’ words');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(doses(page).locator('.row-title')).toHaveText(['Sample A', 'Sample A', 'Sample A and Sample B', 'Sample B', 'Sample flu vaccine']);
+  await expect(doses(page).locator('details', { hasText: 'Technical details' })).toHaveCount(0);
+  // The browser's word on the request the test refused, and nothing else.
+  expect(problems.filter((m) => m.includes('ERR_FAILED'))).toEqual(['Failed to load resource: net::ERR_FAILED']);
+  problems = problems.filter((m) => !m.includes('ERR_FAILED'));
+});
+
 test('a person’s immunization view that is missing or does not read opens the folder with the filed vaccines alone, and says why under Technical details', async ({ page }) => {
   for (const overlay of [{ ...vaccineCase(), [VIEW]: null }, { ...vaccineCase(), [VIEW]: '{' }]) {
     await lay(page, overlay);

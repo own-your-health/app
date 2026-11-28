@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Store } from '../src/data/store';
+import { NAMES_WAIT_MS, Store } from '../src/data/store';
 import { claimVaccineName, claimVaccinePrivate, heldByPart, NAME_NOT_GIVEN, parseClaimVaccines } from '../src/model/claimVaccines';
 import { cvxKey, parseCvx } from '../src/model/cvx';
 import { vaccineList } from '../src/model/lists';
@@ -167,22 +167,27 @@ describe('a vaccine from a claim is named', () => {
 });
 
 describe('CDC’s CVX table', () => {
-  it('is read as each code’s short description, by its code without leading zeros', () => {
-    expect(CDC_NAMES.size).toBe(290);
+  it('is read as each vaccine code’s short description, by its code without leading zeros', () => {
+    // 290 rows, 30 of them no vaccine.
+    expect(CDC_NAMES.size).toBe(260);
     expect([CDC_NAMES.get('3'), CDC_NAMES.get('150')]).toEqual(['MMR', 'Influenza, split virus, quadrivalent, PF']);
-    expect([...MEDREC_NAMES]).toEqual([['900', 'Sample A'], ['901', 'Sample globulin'], ['902', 'Sample B']]);
+    // An immune globulin, "no vaccine administered" and "unknown" name no vaccine.
+    expect([CDC_NAMES.has('998'), CDC_NAMES.has('999'), MEDREC_NAMES.has('901')]).toEqual([false, false, false]);
+    expect([...MEDREC_NAMES]).toEqual([['900', 'Sample A'], ['902', 'Sample B']]);
     expect([cvxKey(' 03 '), cvxKey('0'), cvxKey('100')]).toEqual(['3', '0', '100']);
-    // A row that does not read is left out.
-    expect([...parseCvx('\uFEFF12 |Sample|x\r\nabc|Not a code\r\n13|\r\n\r\n14|Another')]).toEqual([['12', 'Sample'], ['14', 'Another']]);
+    // A row that does not read is left out, and so is 998 or 999 however it is marked.
+    const rows = ['\uFEFF12 |Sample|x|||False|', 'abc|Not a code|x|||False|', '13||x|||False|', '', '14|Another|x|||False|2025/01/02', '15|Globulin|x|||True|', '16|Unmarked', '0999|Unknown|x|||False|'];
+    expect([...parseCvx(rows.join('\r\n'))]).toEqual([['12', 'Sample'], ['14', 'Another']]);
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.resetModules();
   });
   const fresh = async () => (await import('../src/data/cvxTable')).cvxTable;
 
-  it('is the app’s own copy, read once a page load, and tried again after a read that fails', async () => {
+  it('is the app’s own copy, read once a page load, and refused, to be read again, after a read that fails', async () => {
     const text = readFileSync(join(ROOT, 'public', 'tables', 'cvx.txt'), 'utf8');
     const fetched: string[] = [];
     let ok = false;
@@ -191,11 +196,31 @@ describe('CDC’s CVX table', () => {
       return new Response(ok ? text : 'not found', { status: ok ? 200 : 404 });
     });
     const cvxTable = await fresh();
-    expect((await cvxTable()).size).toBe(0);
+    await expect(cvxTable()).rejects.toThrow('HTTP 404');
     ok = true;
-    expect((await cvxTable()).size).toBe(290);
+    expect((await cvxTable()).size).toBe(260);
     expect((await cvxTable()).get('3')).toBe('MMR');
     expect(fetched).toEqual(['/tables/cvx.txt', '/tables/cvx.txt']);
+  });
+
+  it('is given up when it stalls, and read anew the next time', async () => {
+    vi.useFakeTimers();
+    const { TABLE_MS } = await import('../src/data/cvxTable');
+    let calls = 0;
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      calls += 1;
+      // A request that never answers, until it is stopped.
+      return new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason as Error)));
+    });
+    const cvxTable = await fresh();
+    const first = cvxTable();
+    const settled = expect(first).rejects.toThrow('no answer in 10 seconds');
+    // Still waited for, as one read.
+    expect(cvxTable()).toBe(first);
+    await vi.advanceTimersByTimeAsync(TABLE_MS);
+    await settled;
+    void cvxTable().catch(() => undefined);
+    expect(calls).toBe(2);
   });
 
   it('is read only for someone with a vaccine to name, and without it the vaccines are named by their lines', async () => {
@@ -205,9 +230,36 @@ describe('CDC’s CVX table', () => {
     expect(asked).toBe(0);
     await load(vaccineCase(), counted(MEDREC_NAMES));
     expect(asked).toBe(1);
-    // A table that cannot be had names nothing, and says nothing.
-    const idx = (await load(vaccineCase(), () => Promise.reject(new Error('no table')))).index(ROBIN)!;
-    expect([idx.claimVaccines!.map((v) => v.named.title), idx.claimVaccinesUnread]).toEqual([['SAMPLE VACCINE A', NAME_NOT_GIVEN, 'Sample vaccines A and B', 'Sample vaccine B'], undefined]);
+    // A table that cannot be had names nothing: the claims' words do, Technical details says why, and it is read for again.
+    const failed = await load(vaccineCase(), () => Promise.reject(new Error('no table')));
+    const idx = failed.index(ROBIN)!;
+    expect([idx.claimVaccines!.map((v) => v.named.title), idx.claimVaccinesUnread, idx.vaccineNamesUnread, failed.mayBring()]).toEqual([
+      ['SAMPLE VACCINE A', NAME_NOT_GIVEN, 'Sample vaccines A and B', 'Sample vaccine B'],
+      undefined,
+      'CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, could not be read, so vaccines from claims are named by their claims’ words: no table',
+      true,
+    ]);
+    // Named, nothing more is read for.
+    const named = await load(vaccineCase());
+    expect([named.index(ROBIN)!.vaccineNamesUnread, named.mayBring()]).toEqual([undefined, false]);
+  });
+
+  it('that is slow does not hold the folder back: its vaccines are named by their claims’ words, and it is read for again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const store = new Store(demoFolderWith(vaccineCase()));
+    store.vaccineNames = () => new Promise(() => undefined);
+    let opened = false;
+    const loading = store.load().then(() => (opened = true));
+    await vi.advanceTimersByTimeAsync(NAMES_WAIT_MS - 1);
+    expect(opened).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await loading;
+    const idx = store.index(ROBIN)!;
+    expect([idx.claimVaccines!.map((v) => v.named.title)[0], idx.vaccineNamesUnread, store.mayBring()]).toEqual([
+      'SAMPLE VACCINE A',
+      'CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, has not arrived yet, so vaccines from claims are named by their claims’ words.',
+      true,
+    ]);
   });
 
   it('read on a later load changes what the app draws', async () => {
@@ -220,6 +272,14 @@ describe('CDC’s CVX table', () => {
     names = MEDREC_NAMES;
     await store.reload();
     expect([store.index(ROBIN)!.claimVaccines![0]!.named.title, store.snapshot !== before]).toEqual(['Sample A', true]);
+    // So does another reason it could not be read, which Technical details says.
+    let why = 'one reason';
+    store.vaccineNames = () => Promise.reject(new Error(why));
+    await store.reload();
+    const once = store.snapshot;
+    why = 'another';
+    await store.reload();
+    expect([store.index(ROBIN)!.vaccineNamesUnread?.endsWith('another'), store.snapshot !== once]).toEqual([true, true]);
   });
 });
 

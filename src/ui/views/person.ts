@@ -355,7 +355,9 @@ function immunizationList(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
           )
         : empty('No immunizations recorded.'),
       // Vaccines claims tell of that could not be read: the filed ones stand alone, and what went wrong is here.
-      idx.claimVaccinesUnread ? h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), h('p', null, idx.claimVaccinesUnread)) : null,
+      idx.claimVaccinesUnread || idx.vaccineNamesUnread
+        ? h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), ...[idx.claimVaccinesUnread, idx.vaccineNamesUnread].filter(Boolean).map((text) => h('p', null, text!)))
+        : null,
     ),
     notGiven.length
       ? card(
