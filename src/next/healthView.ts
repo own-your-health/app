@@ -308,7 +308,8 @@ function doctorPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
     why
       ? included()
         ? `All ${called(p)}’s items are included, private ones too.`
-        : `${called(p)}’s items are left off this sheet until you include them, private ones too. ${why}`
+        : // The line across the top gives the reason where the folder's summary can't be used.
+          `${called(p)}’s items are left off this sheet until you include them, private ones too.${ctx.store.viewsError ? '' : ` ${why}`}`
       : `${count(hidden, 'private item')} ${hidden === 1 ? 'is' : 'are'} ${included() ? 'included' : 'left off'}.`;
   const label = () => (why ? (included() ? 'Leave them off' : 'Include them all') : included() ? 'Leave private items off' : `Include ${count(hidden, 'private item')}`);
   let shown = sheetCard();

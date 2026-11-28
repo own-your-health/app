@@ -71,7 +71,7 @@ describe('the items views.json names', () => {
       [['r_2'], undefined],
       [[], undefined],
     ]);
-    for (const unsure of ['unreadable', 'newer_format', 'behind', 'unsaid'] as const) expect(now({ ids: new Set(['r_2']), unsure })).toEqual([['r_1', 'r_2'], unsure]);
+    for (const unsure of ['unreadable', 'no_summary', 'behind', 'unsaid'] as const) expect(now({ ids: new Set(['r_2']), unsure })).toEqual([['r_1', 'r_2'], unsure]);
     // A folder that never said has nothing to say.
     expect([stillAbout({ ids: new Set(), unsure: 'unsaid' }, undefined), stillAbout({ ids: new Set(), unsure: 'behind' }, undefined)]).toEqual([only(), { ids: new Set(), unsure: 'behind' }]);
     // One whose list named nobody did say.
@@ -184,9 +184,9 @@ describe('a folder', () => {
 
   it('says that it may hold some, where medrec’s list does not read', async () => {
     const s = await load({ 'views/views.json': '{' });
-    expect([out(s), s.index(ALEX)!.aboutUnsure]).toEqual([[undefined, 'unreadable', false], 'unreadable']);
+    expect([out(s), s.index(ALEX)!.aboutUnsure]).toEqual([[undefined, 'no_summary', false], 'no_summary']);
     expect(out(await load(by('0.9.9', (p) => void (p.about_another = { r_1: {} }))))).toEqual([undefined, 'unreadable', false]);
-    expect(out(await load({ 'views/views.json': JSON.stringify({ schema: 'medrec-views/v3', medrec: '0.9.12', reader: '0.9.11' }) }))).toEqual([undefined, 'newer_format', false]);
+    expect(out(await load({ 'views/views.json': JSON.stringify({ schema: 'medrec-views/v3', medrec: '0.9.12', reader: '0.9.11' }) }))).toEqual([undefined, 'no_summary', false]);
     // A folder without views is an earlier medrec's, and someone with no index has nothing.
     expect(out(await load({ 'views/views.json': null }))).toEqual([undefined, undefined, false]);
     expect((await load({ 'views/views.json': '{', 'Robin Example/index.json': null })).index(ROBIN)!.aboutUnsure).toBeUndefined();
@@ -207,9 +207,9 @@ describe('a folder', () => {
       expect(out(s)).toEqual(once);
       return [...once, s.snapshot !== before];
     };
-    expect(await again({ 'views/views.json': '{' })).toEqual([1, 'unreadable', true, true]);
+    expect(await again({ 'views/views.json': '{' })).toEqual([1, 'no_summary', true, true]);
     expect(await again(by('0.9.9', (p) => Object.assign(p, { index: createHash('md5').update('other').digest('hex') })))).toEqual([1, 'behind', true, true]);
-    expect(await again({ 'views/views.json': JSON.stringify({ schema: 'medrec-views/v3', medrec: '0.9.12', reader: '0.9.11' }) })).toEqual([1, 'newer_format', true, true]);
+    expect(await again({ 'views/views.json': JSON.stringify({ schema: 'medrec-views/v3', medrec: '0.9.12', reader: '0.9.11' }) })).toEqual([1, 'no_summary', true, true]);
     // Another computer's earlier medrec, which has no list.
     expect(await again(by('0.9.8'))).toEqual([1, 'unsaid', true, true]);
     // A list that reads, of these files, decides.
@@ -227,10 +227,10 @@ describe('a folder', () => {
       return s.reload();
     };
     await next({ 'views/views.json': '{' });
-    expect(out(s)).toEqual([1, 'unreadable', true]);
+    expect(out(s)).toEqual([1, 'no_summary', true]);
     // Nor do views that were here and are gone let it in.
-    await expect(next({ 'views/views.json': null })).rejects.toThrow('medrec’s views are not in the folder.');
-    expect(out(s)).toEqual([1, 'unreadable', true]);
+    await expect(next({ 'views/views.json': null })).rejects.toThrow('This folder’s summary is missing from the folder.');
+    expect(out(s)).toEqual([1, 'no_summary', true]);
   });
 
   it('says that an earlier medrec wrote the views after a list that named nobody, and not where none was', async () => {
@@ -248,7 +248,7 @@ describe('a folder', () => {
     };
     expect(await after(by('0.9.9'), by('0.9.8'))).toEqual([undefined, 'unsaid', 'unsaid']);
     expect(await after(by('0.9.8'), by('0.9.8'))).toEqual([undefined, undefined, undefined]);
-    expect(await after({ 'views/views.json': '{' }, by('0.9.8'))).toEqual(['unreadable', undefined, undefined]);
+    expect(await after({ 'views/views.json': '{' }, by('0.9.8'))).toEqual(['no_summary', undefined, undefined]);
     // One of other files is a list, and so are the ids of one that does not read.
     const behind = by('0.9.9', (p) => Object.assign(p, { index: createHash('md5').update('other').digest('hex') }));
     expect(await after(behind, by('0.9.8'))).toEqual(['behind', 'unsaid', 'unsaid']);
@@ -263,7 +263,7 @@ describe('a folder', () => {
     expect(s.index(ROBIN)).toBeUndefined();
     folder.fresh = () => demoFolderWith({ 'views/views.json': '{' });
     await s.reload();
-    expect(out(s)).toEqual([1, 'unreadable', true]);
+    expect(out(s)).toEqual([1, 'no_summary', true]);
   });
 
   it('is another reading where it is not known any more', async () => {
@@ -282,11 +282,11 @@ describe('a folder', () => {
 
 it('a list says how many, and no more', () => {
   expect([aboutText(1), aboutText(2)]).toEqual(['1 item about another person, not shown', '2 items about another person, not shown']);
-  expect([undefined, 'unreadable', 'newer_format', 'behind', 'unsaid'].map((x) => unsureText({ ...index, ...(x ? { aboutUnsure: x as Unsure } : {}) }))).toEqual([
+  expect([undefined, 'unreadable', 'no_summary', 'behind', 'unsaid'].map((x) => unsureText({ ...index, ...(x ? { aboutUnsure: x as Unsure } : {}) }))).toEqual([
     undefined,
     'medrec’s list of what is about another person could not be read, so some of these may be.',
-    'medrec’s list of what is about another person is written by a newer medrec. Update the app. Until then some of these may be.',
+    'Without this folder’s summary, which says what is about another person, some of these may be.',
     'Which of the newest items are about another person is not known yet, so some of these may be. medrec writes its list again after its next import or refresh.',
-    'An older medrec wrote the folder’s views last, without its list of what is about another person, so some of these may be. Update medrec on every computer that writes the folder.',
+    'An older medrec wrote this folder’s summary last, without its list of what is about another person, so some of these may be. Update medrec on every computer that writes the folder.',
   ]);
 });

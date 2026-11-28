@@ -16,7 +16,8 @@ import { withoutItems } from './without';
  * medrec's, its list is not known to be of these files, or it has none, as an
  * earlier medrec's.
  */
-export type Unsure = 'unreadable' | 'newer_format' | 'behind' | 'unsaid';
+/** Why a person's list may still hold items about another: its part of views.json did not read, views.json itself can't be used (the page's banner says why), the list is behind, or no medrec wrote one. */
+export type Unsure = 'unreadable' | 'no_summary' | 'behind' | 'unsaid';
 
 /** What views.json says of a person's items about somebody else. */
 export interface About {
@@ -56,9 +57,9 @@ export const aboutText = (n: number): string => `${n} ${n === 1 ? 'item' : 'item
 
 const UNSURE: Record<Unsure, string> = {
   unreadable: 'medrec’s list of what is about another person could not be read, so some of these may be.',
-  newer_format: 'medrec’s list of what is about another person is written by a newer medrec. Update the app. Until then some of these may be.',
+  no_summary: 'Without this folder’s summary, which says what is about another person, some of these may be.',
   behind: 'Which of the newest items are about another person is not known yet, so some of these may be. medrec writes its list again after its next import or refresh.',
-  unsaid: 'An older medrec wrote the folder’s views last, without its list of what is about another person, so some of these may be. Update medrec on every computer that writes the folder.',
+  unsaid: 'An older medrec wrote this folder’s summary last, without its list of what is about another person, so some of these may be. Update medrec on every computer that writes the folder.',
 };
 
 /** Why a list of the person's own, or their sheet, may hold some. */

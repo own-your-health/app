@@ -16,7 +16,7 @@ import { householdEvents, sharedEvents, type PersonEvent } from './calendar';
 import { eventWhen } from './eventView';
 import { anyBill, byDue, deskPayments, explainedLines, forShared, openBills, paidBills, sharedDesk, sharedOpen, unbilledShares, type DeskPayment, type Explained, type OpenBill, type PaidBill, type Unbilled } from './money';
 import { called } from '../model/people';
-import { privateLine } from './shared';
+import { andList, privateLine } from './shared';
 
 export type MoneyRoute = Extract<Route, { name: 'money' }>;
 
@@ -71,9 +71,17 @@ export const listLine = (who: string | undefined, where: string): HTMLElement | 
 /** Whose bills go by the receipts alone, or without the household's marks, and why: one line for each person with a bill the page may speak of. */
 export function billNotes(ctx: Ctx, who: string | undefined): HTMLElement[] {
   const all = householdEvents(ctx.store.household, (id) => ctx.store.index(id), localDay(ctx.now()));
-  return ctx.store.household.people.flatMap((p) => {
+  const billed = ctx.store.household.people.filter((p) => {
     const idx = who && p.id !== who ? undefined : ctx.store.index(p.id);
-    if (!idx || !anyBill(idx, all.filter((x) => x.person.id === p.id), !who)) return [];
+    return !!idx && anyBill(idx, all.filter((x) => x.person.id === p.id), !who);
+  });
+  // The banner across the top says why the folder's summary can't be used; one line says what the bills go by.
+  if (ctx.store.viewsError) {
+    const whose = andList(billed.map((p) => `${called(p)}’s`));
+    return billed.length ? [h('p', { class: 'small muted' }, `Without this folder’s summary, which says what is paid, only receipts say which of ${whose} bills are paid.`)] : [];
+  }
+  return billed.flatMap((p) => {
+    const idx = ctx.store.index(p.id)!;
     const why = ctx.store.billsNotes.get(p.id);
     const unread = idx.bills?.marksUnreadable;
     if (why) return [h('p', { class: 'small muted' }, `${why} Meanwhile only receipts say which of ${called(p)}’s bills are paid.`)];
