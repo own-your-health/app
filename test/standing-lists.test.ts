@@ -121,6 +121,11 @@ describe('medicines', () => {
     expect([capsule.standing!.filledFromClaim, byClaim().standing]).toMatchObject([undefined, { filled: '2024-05-02', filledFromClaim: true }]);
     // The pharmacy's fill of that day stays the last; a claim's of a later day is, with no pharmacy or supply.
     expect([byClaim().lastFill, byClaim('2024-05-10').lastFill]).toEqual([capsule.lastFill, { date: '2024-05-10', fromClaim: true }]);
+    // It is the medicine's last fill: a current renewal of the capsule says it too, with no supply to reckon a refill by.
+    const renewed = (x: PersonIndex): PersonIndex => ({ ...x, standing: { ...x.standing!, records: new Map([...x.standing!.records].map(([k, s]) => [k, k === id('noendtwice') ? { ...s, line: x.standing!.records.get(id('endsaaaa'))!.line } : s])) } });
+    const renewal = (x: PersonIndex) => medicineList(renewed(x), DAY).active.find((r) => r.latest.id === id('noendtwice'))!;
+    expect([renewal(idx).lastFill, renewal(claimed('2024-05-10')).lastFill]).toEqual([capsule.lastFill, { date: '2024-05-10', fromClaim: true }]);
+    expect(underHeadings(medicineList(renewed(claimed('2024-05-10')), DAY).all!).find((of) => of.some((r) => r.latest.id === id('endsaaaa')))!.map((r) => r.lastFill)).toEqual([{ date: '2024-05-10', fromClaim: true }, { date: '2024-05-10', fromClaim: true }]);
   });
 
   it('take a fill of any status that says it was given, by its medicine’s code or name, and none entered in error by its verification alone', () => {

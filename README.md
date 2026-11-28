@@ -125,7 +125,8 @@ Conditions, allergies, medicines and vaccines are listed once each, however
 many dates the records hold them on, by the newest record's status in words
 (active, resolved, inactive, stopped), with when each was first recorded and
 every source that recorded it. A medicine joins its prescription to its
-fills: who prescribed it and the last fill and pharmacy. One only reported
+fills: who prescribed it and the last fill, with its pharmacy where a
+pharmacy's record gives it. One only reported
 says so. A vaccine lists every dose, and a dose recorded as not given stands
 apart. The rules are `src/model/lists.ts`, which Health uses too. With medrec
 0.9.9 and later, what is current is by every source's word instead, each
@@ -926,11 +927,15 @@ dropped from the address.
   those of one medicine are a group under its name, with its last fill.
   Medicines on hold, and those ended by their date, have groups of their own:
   the date ended a prescription no source says is stopped, and a fill after it
-  is shown and changes nothing. A fill only a payer's claim tells of
-  (`from_claim`, medrec 0.9.11 and later) is shown as "filled <date> (from a
-  claim)", and is shown or not as the claim is. A vaccine only a claim tells
-  of is in medrec's own views of immunizations, which the app does not read:
-  its lists of vaccines are the records'. The rest is under All, a tap away: every record
+  is shown and does not make it current. A fill only a payer's claim tells of
+  (`from_claim`, medrec 0.9.11 and later) is said to be "(from a claim)"
+  wherever it is shown, and is shown or not as the claim is. Where it is newer
+  than any pharmacy record of a fill, it is the last fill of every
+  prescription of its medicine, with no pharmacy or days' supply, so no refill
+  is reckoned from the older fill; a pharmacy record of the same day or later
+  stays the last fill. A vaccine only a claim tells of is in medrec's own
+  views of immunizations, which the app does not read: its lists of vaccines
+  are the records'. The rest is under All, a tap away: every record
   by itself with what it is (ended, ruled out, a draft, a diagnosis from a
   visit, a medicine known by its fills alone). A list says how many were
   entered in error, which it leaves out, and names a source that sends no
