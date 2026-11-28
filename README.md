@@ -490,9 +490,10 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.
-  After the app reloads for a folder that needs a newer app, session storage
-  keeps the name of the build it reloaded to (`update-tried`) while the tab is
-  open, so the tab does not reload for that build by itself again.
+  After the app reloads for a folder that needs a newer app, or from **Update
+  the app** on the line about a newer medrec's summary, session storage keeps
+  the name of the build it reloaded to (`update-tried`) while the tab is open,
+  so the tab does not reload for that build by itself again.
 - **Read-only, except requests.** The app writes only requests into
   `_requests/` (to refresh, and to mark a bill paid or undo that), and deletes
   only requests it made (a cancel or an undo). A payment's request holds the
@@ -852,7 +853,8 @@ dropped from the address.
   open until receipts whose amounts read cover it, its visit's claims say
   whether it is worth a call, and a line on Home and Money says why the list
   is not used, for each person with a bill, open or not (on a shared screen, a
-  bill that is not private). A list medrec is still writing is read for again,
+  bill that is not private). Where `views.json` itself can't be used, one line
+  names them all and the line across the top says why (below). A list medrec is still writing is read for again,
   as code names are.
 
   **Mark paid** is beside each bill with something left to pay: on Bills, on

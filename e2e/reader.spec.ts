@@ -198,6 +198,9 @@ test('a views.json that does not read opens the folder, says so once with its it
   await expect(main(page)).toContainText('Left off shared screens, as medrec lists them');
 });
 
+/** The doctor sheet's status with the reason left to the line across the top. */
+const SHEET_HELD = /^Robin’s items are left off this sheet until you include them, private ones too\.$/;
+
 test('with views.json that does not read, each note says only what the line across the top leaves unsaid', async ({ page }) => {
   await openSample(page, { [VIEWS]: '{' });
   await expect(main(page)).toContainText('Where everyone stands');
@@ -211,6 +214,10 @@ test('with views.json that does not read, each note says only what the line acro
   await main(page).locator('a[href*="/e/"]').first().click();
   await expect(main(page)).toContainText('The app grouped these by medrec’s matching rules.');
   await expect(main(page)).not.toContainText('summary');
+  await page.evaluate((to) => (location.hash = to), `#/health/doctor?who=${ROBIN}`);
+  await expect(main(page).getByText(SHEET_HELD)).toHaveCount(1);
+  // The list notes stay; the reason the line gives is not said again.
+  await expect(main(page)).not.toContainText(/couldn’t be read|written by a newer medrec/);
   await page.evaluate(() => (location.hash = '#/settings'));
   await expect(main(page)).toContainText('This folder’s summary couldn’t be read, so this app groups the visits itself.');
   await expect(main(page)).not.toContainText(`${demoJson<{ people: { name: string }[] }>('household.json').people[0]!.name}:`);
@@ -255,10 +262,16 @@ test('views in a newer layout the app may still read say so once across the top,
   const tech = main(page).locator('details', { hasText: 'Technical details' });
   await tech.getByText('Technical details').click();
   await expect(tech.locator('p')).toHaveText('medrec’s views, views/views.json, are in layout medrec-views/v3; this app reads medrec-views/v2.');
-  // No newer app on the site yet: it says so, and the page stays.
+  await page.evaluate((to) => (location.hash = to), `#/health/doctor?who=${ROBIN}`);
+  await expect(main(page).getByText(SHEET_HELD)).toHaveCount(1);
+  // The list notes stay; the reason the line gives is not said again.
+  await expect(main(page)).not.toContainText(/couldn’t be read|written by a newer medrec/);
+  // No newer app on the site yet: it says so, the page stays, and the keyboard stays on the button.
   const update = note.getByRole('button', { name: 'Update the app' });
-  await update.click();
+  await update.focus();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.toast')).toHaveText('There is no newer app yet. Look again later.');
+  await expect(update).toBeFocused();
   expect(loads()).toBe(1);
   // One there: it loads it.
   deployed = true;

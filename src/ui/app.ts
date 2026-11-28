@@ -613,11 +613,14 @@ export class App {
   private async updateNow(): Promise<void> {
     const b = this.updateButton;
     if (b.disabled) return;
+    const focused = document.activeElement === b;
     b.disabled = true;
     b.textContent = 'Looking…';
     const site = await siteBuild(this.build, fetchAppPage);
     b.disabled = false;
     b.textContent = 'Update the app';
+    // Back to the button where the person has not moved on: disabled, it let focus fall to the page.
+    if (focused && b.isConnected && (document.activeElement === document.body || document.activeElement === b)) b.focus();
     if (site.kind === 'other') {
       sessionStorage.setItem(UPDATE_TRIED, site.build);
       return location.reload();
