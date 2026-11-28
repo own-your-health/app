@@ -3,7 +3,7 @@
 // back to Drive.
 
 import { readHashedJson, readJson, REQUESTS_DIR, Unanswered, type Entry, type RecordsFolder } from '../folder';
-import { FolderError, parseAttempts, parseHousehold, parseIndex, parseMark, parseRefused, parseRequest, parseStatus, parseText } from '../model/parse';
+import { FolderError, isObject, parseAttempts, parseHousehold, parseIndex, parseMark, parseRefused, parseRequest, parseStatus, parseText } from '../model/parse';
 import { buildMark, buildRequest, markRecorded, requestFileName, sameScope } from '../model/requests';
 import { macState, sourceViews, type MacState, type SourceView } from '../model/sources';
 import { parseBills } from '../model/bills';
@@ -60,16 +60,19 @@ function heldFor(s: NonNullable<ViewState>): Privacy {
   return held('behind', `medrec’s list of which items are private is older than ${s.than}. medrec writes it again after its next import or refresh.`);
 }
 
-/** Why every person's private items are unknown when views.json itself can't be used. */
+/** In words a family member knows: views.json is "this folder's summary". */
+const NEWER_SUMMARY = 'This folder’s summary is written by a newer medrec. Update the app to see it.';
+
+/** Why every person's private items are unknown when views.json itself can't be used. The page's banner says it once, so shared screens leave it out. */
 const NO_VIEWS = {
-  newer_format: 'medrec’s views, which say which items are private, are written by a newer medrec. Update the app.',
-  unreadable: 'medrec’s views could not be read, so nothing says which items are private.',
+  newer_format: NEWER_SUMMARY,
+  unreadable: 'This folder’s summary couldn’t be read, so nothing says which items are private.',
 };
 
 /** The same of everyone's, when views.json itself can't be used. */
 const noLists = (what: 'paid' | 'current') => ({
-  newer_format: `medrec’s views, which say what is ${what}, are written by a newer medrec. Update the app.`,
-  unreadable: `medrec’s views, which say what is ${what}, could not be read.`,
+  newer_format: NEWER_SUMMARY,
+  unreadable: `This folder’s summary, which says what is ${what}, couldn’t be read.`,
 });
 
 /** Holds that end once medrec has written, or the folder answers. */
@@ -116,8 +119,12 @@ export class Store {
   status: StatusRead = { kind: 'missing' };
   indexes = new Map<string, PersonIndex>();
   indexErrors = new Map<string, string>();
-  /** Why views.json can't be used: every person's visits are then the app's own grouping, and their private items unknown. `text` says so in full; `detail` is the error alone, where it did not read. */
-  viewsError: { kind: 'newer_format' | 'unreadable'; text: string; detail?: string } | null = null;
+  /**
+   * Why views.json can't be used: every person's visits are then the app's
+   * own grouping, and their private items unknown. `text` says so in plain
+   * words; `tech` says it in medrec's, with the error, for Technical details.
+   */
+  viewsError: { kind: 'newer_format' | 'unreadable'; text: string; tech: string } | null = null;
   /** Each person whose visits are the app's own grouping although medrec wrote events for them, and why. */
   eventsNotes = new Map<string, EventsNote>();
   pending: PendingRequest[] = [];
@@ -234,7 +241,7 @@ export class Store {
       const error = next.indexErrors.get(p.id) ?? (next.absent.has(p.id) ? 'Their index is not in the folder.' : undefined);
       if (error && this.indexes.get(p.id)?.rev) throw new Error(`${p.name}’s records could not be read: ${error}`);
     }
-    if (this.hasViews && !next.hasViews && !next.viewsError) throw new Error('medrec’s views are not in the folder.');
+    if (this.hasViews && !next.hasViews && !next.viewsError) throw new Error('This folder’s summary is missing from the folder.');
     // medrec answers a payment's request before it writes the list that shows it: until then the one here stands.
     for (const { mark } of this.recorded) {
       const { person } = (mark.request.paid ?? mark.request.unpaid)!;
@@ -290,18 +297,19 @@ export class Store {
 
   /** medrec's views.json (0.8.0 and later). A folder without it, or one where it cannot be read, still loads. */
   private async readViews(): Promise<Record<string, unknown> | null> {
+    let raw: unknown = null;
     try {
-      const raw = await readJson(this.folder, 'views/views.json');
+      raw = await readJson(this.folder, 'views/views.json');
       this.hasViews = raw !== null;
       return raw === null ? null : parseViews(raw);
     } catch (e) {
       // Views a newer contract governs: nothing of the folder is read by this app's own rules either.
       if (e instanceof FolderError && e.kind === 'newer_reader') throw e;
       const newer = e instanceof FolderError && e.kind === 'newer_format';
-      const detail = e instanceof Error ? e.message : 'unknown error';
+      const layout = isObject(raw) ? String(raw.schema) : '';
       this.viewsError = newer
-        ? { kind: 'newer_format', text: 'medrec’s views are written by a newer medrec. Update the app. Until then it groups each person’s visits itself.' }
-        : { kind: 'unreadable', text: `medrec’s views could not be read: ${detail} The app groups each person’s visits itself.`, detail };
+        ? { kind: 'newer_format', text: 'This folder’s summary is written by a newer medrec, so this app groups the visits itself.', tech: `medrec’s views, views/views.json, are in layout ${layout}; this app reads medrec-views/v2.` }
+        : { kind: 'unreadable', text: 'This folder’s summary couldn’t be read, so this app groups the visits itself.', tech: `medrec’s views, views/views.json, could not be read: ${e instanceof Error ? e.message : 'unknown error'}` };
       return null;
     }
   }
@@ -312,7 +320,7 @@ export class Store {
     await Promise.all(
       this.household.people.map(async (p) => {
         const [h, i] = await Promise.all([household, this.folder.md5(`${p.folder}/index.json`)].map((m) => m.catch(() => undefined)));
-        const said: About = this.viewsError ? { ids: new Set(), unsure: this.viewsError.kind } : aboutAnother(views, p.id, { household: h, index: i });
+        const said: About = this.viewsError ? { ids: new Set(), unsure: 'no_summary' } : aboutAnother(views, p.id, { household: h, index: i });
         const about = stillAbout(said, this.named.get(p.id));
         const listed = !said.unsure || said.unsure === 'behind';
         if (listed || this.named.has(p.id) || about.ids.size) named.set(p.id, about.ids);

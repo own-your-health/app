@@ -145,7 +145,7 @@ describe('a person whose list can’t be used is held back', () => {
   it('with no views, no views medrec wrote for them, or views without it', async () => {
     const none = await load({ 'views/views.json': null });
     expect([held(none).length, why(none)]).toEqual([4, 'none']);
-    expect(whyHeld(index(none, sam))).toBe('medrec has not written which items are private. medrec 0.9.1 and later does, with its views.');
+    expect(whyHeld(index(none, sam))).toBe('medrec has not written which items are private. medrec 0.9.1 and later does, in the folder’s summary.');
     const views = demoJson<{ people: Record<string, { files: Record<string, string> } & Record<string, unknown>> }>('views/views.json');
     delete views.people[sam]!.files['private.json'];
     expect(held(await load({ 'views/views.json': JSON.stringify(views) }))).toEqual(['Sam Example']);
@@ -162,10 +162,10 @@ describe('a person whose list can’t be used is held back', () => {
     const views = demoJson<{ schema: string; people: Record<string, Record<string, unknown>> }>('views/views.json');
     const with_ = (change: object) => load({ 'views/views.json': JSON.stringify({ ...views, ...change }) });
     const newer = await with_({ schema: 'medrec-views/v3' });
-    expect([held(newer).length, why(newer), whyHeld(index(newer, sam))]).toEqual([4, 'newer_format', 'medrec’s views, which say which items are private, are written by a newer medrec. Update the app.']);
+    expect([held(newer).length, why(newer), whyHeld(index(newer, sam))]).toEqual([4, 'newer_format', 'This folder’s summary is written by a newer medrec. Update the app to see it.']);
     for (const odd of [{ schema: 'medrec-events/v1' }, { schema: 2 }, { schema: undefined }, { people: [] }]) {
       const store = await with_(odd);
-      expect([held(store).length, why(store), whyHeld(index(store, sam))]).toEqual([4, 'unreadable', 'medrec’s views could not be read, so nothing says which items are private.']);
+      expect([held(store).length, why(store), whyHeld(index(store, sam))]).toEqual([4, 'unreadable', 'This folder’s summary couldn’t be read, so nothing says which items are private.']);
     }
     // v1 is not medrec's: there are no views of its own to read.
     expect(why(await with_({ schema: 'medrec-views/v1' }))).toBe('none');
@@ -281,7 +281,7 @@ describe('a person whose list can’t be used is held back', () => {
   it('when the store has no answer for them at all', () => {
     const idx = { ...index(SAMPLE, robin) };
     delete idx.privacy;
-    expect([isHeld(idx), recordPrivate(idx, 'r_any'), documentPrivate(idx, 'd_any'), whyHeld(idx)]).toEqual([true, HELD, HELD, 'medrec has not written which items are private. medrec 0.9.1 and later does, with its views.']);
+    expect([isHeld(idx), recordPrivate(idx, 'r_any'), documentPrivate(idx, 'd_any'), whyHeld(idx)]).toEqual([true, HELD, HELD, 'medrec has not written which items are private. medrec 0.9.1 and later does, in the folder’s summary.']);
     expect(careTeam(idx, TODAY).length).toBeGreaterThan(0);
   });
 

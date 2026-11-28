@@ -56,6 +56,8 @@ type Phase =
 
 /** What the page says while medrec's views do not read, in words a family member knows; medrec's term is under Technical details. */
 const VIEWS_UNREAD = 'This folder’s summary couldn’t be read. Until it can, shared screens show no one’s items, and visits are grouped by this app.';
+/** What it says while they are in a layout newer than this app reads. */
+const VIEWS_NEWER = 'This folder’s summary is written by a newer medrec. Update the app to see it.';
 
 /** In sessionStorage: the build this tab last reloaded to because a folder needed a newer app. */
 const UPDATE_TRIED = 'update-tried';
@@ -92,16 +94,19 @@ export class App {
   private update = h('div', { class: 'banner-slot', 'aria-live': 'polite' });
   private sampleBanner = h('div', { class: 'banner banner-sample' }, h('span', { class: 'chip chip-attention' }, 'Sample data'), h('span', null, 'Invented records. Nothing is saved.'));
   /**
-   * While views.json does not read: one line, kept across redraws so it is
+   * While views.json can't be used: one line, kept across redraws so it is
    * said once and its button keeps focus. Only the sentence is the status;
-   * opening the fold reads out nothing again.
+   * opening the fold reads out nothing again. Views that do not read can be
+   * read again; views in a newer layout need the app updated.
    */
+  private viewsSentence = h('span', { role: 'status' });
   private viewsButton = button('Read again', () => void this.readAgain(), { small: true });
+  private updateButton = button('Update the app', () => void this.updateNow(), { small: true });
   private viewsDetail = h('p');
   private viewsBanner = h(
     'div',
     { class: 'banner banner-views' },
-    h('span', { role: 'status' }, VIEWS_UNREAD),
+    this.viewsSentence,
     this.viewsButton,
     h('details', { class: 'error-details', 'aria-live': 'off' }, h('summary', null, 'Technical details'), this.viewsDetail),
   );
@@ -593,13 +598,31 @@ export class App {
     );
     this.tabs.replaceChildren(...(ready ? [tabBar(parseRoute(location.hash))] : []));
     if (this.demo && ready && !this.sampleBanner.isConnected) this.banner.prepend(this.sampleBanner);
-    // views.json did not read: the app holds every item that may be private, and says so once, with a way to try again.
+    // views.json can't be used: the app holds every item that may be private, and says why once, with what can be done.
     const err = ready ? this.store?.viewsError : null;
-    const unread = err?.kind === 'unreadable';
-    const detail = unread ? `medrec’s views, views/views.json, could not be read: ${err.detail ?? 'unknown error'}` : '';
-    if (this.viewsDetail.textContent !== detail) this.viewsDetail.textContent = detail;
-    if (unread && !this.viewsBanner.isConnected) this.banner.append(this.viewsBanner);
-    if (!unread) this.viewsBanner.remove();
+    if (!err) return this.viewsBanner.remove();
+    const newer = err.kind === 'newer_format';
+    const [sentence, action, other] = newer ? [VIEWS_NEWER, this.updateButton, this.viewsButton] : [VIEWS_UNREAD, this.viewsButton, this.updateButton];
+    if (this.viewsSentence.textContent !== sentence) this.viewsSentence.textContent = sentence;
+    if (this.viewsDetail.textContent !== err.tech) this.viewsDetail.textContent = err.tech;
+    if (other.parentNode === this.viewsBanner) other.replaceWith(action);
+    if (!this.viewsBanner.isConnected) this.banner.append(this.viewsBanner);
+  }
+
+  /** Looks for a newer app on the site, as the update page does, and loads it; else says why it can't. */
+  private async updateNow(): Promise<void> {
+    const b = this.updateButton;
+    if (b.disabled) return;
+    b.disabled = true;
+    b.textContent = 'Looking…';
+    const site = await siteBuild(this.build, fetchAppPage);
+    b.disabled = false;
+    b.textContent = 'Update the app';
+    if (site.kind === 'other') {
+      sessionStorage.setItem(UPDATE_TRIED, site.build);
+      return location.reload();
+    }
+    this.toast(site.kind === 'failed' ? 'The app’s site could not be reached to look for a newer app. Check the connection and look again.' : 'There is no newer app yet. Look again later.', 'error');
   }
 
   /**
@@ -628,12 +651,13 @@ export class App {
     if (failed instanceof FolderError && (failed.kind === 'newer_reader' || failed.kind === 'newer_format')) return this.outOfDate(failed.message);
     const err = store.viewsError;
     if (failed) this.toast(`The records could not be read again, so these are from before. ${failed instanceof Error ? failed.message : 'unknown error'}`, 'error');
+    // Views now in a newer layout are said by the banner itself, which turns to it.
     else if (err?.kind === 'unreadable') this.toast('This folder’s summary still couldn’t be read. What went wrong is under Technical details.', 'error');
-    else if (err?.kind === 'newer_format') this.toast('This folder’s summary is written by a newer medrec. Update the app to use it.', 'error');
     this.drawIfNew(store);
     this.renderBar();
-    // Back to the button only where the person has not moved on meanwhile: the disabled button let focus fall to the page.
-    if (focused && this.viewsButton.isConnected && (document.activeElement === document.body || document.activeElement === this.viewsButton)) this.viewsButton.focus();
+    // Back to the banner's button only where the person has not moved on meanwhile: the disabled button let focus fall to the page.
+    const action = err?.kind === 'newer_format' ? this.updateButton : this.viewsButton;
+    if (focused && action.isConnected && (document.activeElement === document.body || document.activeElement === this.viewsButton)) action.focus();
   }
 
   /** The one clock the views and the bar read. */

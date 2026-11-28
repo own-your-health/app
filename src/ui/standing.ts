@@ -100,6 +100,8 @@ export const noProblemListText = (source: string, where = 'listed under All'): s
 
 /** Why these lists go by each record's own status although medrec wrote what their sources say. Null where they do not, or it did not. */
 export function standingNote(ctx: Ctx, idx: PersonIndex): HTMLElement | null {
+  // The banner across the top says why the folder's summary can't be used; the list says only what it goes by.
+  if (ctx.store.viewsError) return h('p', { class: 'small muted' }, 'Without this folder’s summary, which says what is current, each record’s own status says it.');
   const why = ctx.store.standingNotes.get(idx.person);
   return why ? h('p', { class: 'small muted' }, `${why} Meanwhile each record’s own status says what is current.`) : null;
 }

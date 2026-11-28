@@ -24,7 +24,7 @@ function visitsText(ctx: Ctx): string {
 /** Why the app groups anyone's visits itself when medrec wrote them, one line each. */
 function visitsNotes(ctx: Ctx): HTMLElement[] {
   const { store } = ctx;
-  if (store.viewsError) return [h('p', { class: 'small muted' }, store.viewsError.text)];
+  if (store.viewsError) return [h('p', { class: 'small muted' }, store.viewsError.text), h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), h('p', null, store.viewsError.tech))];
   return store.household.people.flatMap((p) => {
     const note = store.eventsNotes.get(p.id);
     return note ? [h('p', { class: 'small muted' }, `${p.name}: ${note.text}`)] : [];
@@ -61,7 +61,8 @@ export function settingsView(
         ['Private items', privateText(ctx)],
       ]),
       ...visitsNotes(ctx),
-      ...heldPeople(ctx.store).map(({ person, why }) => h('p', { class: 'small muted' }, `${person.name}: ${why}`)),
+      // Without the folder's summary everyone is held for the reason the banner gives.
+      ...(ctx.store.viewsError ? [] : heldPeople(ctx.store).map(({ person, why }) => h('p', { class: 'small muted' }, `${person.name}: ${why}`))),
       ctx.demo ? h('a', { class: 'button button-outline', href: './' }, 'Leave the sample records') : h('div', { class: 'actions' }, button('Choose another folder', opts.onChangeFolder)),
     ),
     ctx.demo
