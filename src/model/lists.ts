@@ -72,6 +72,8 @@ export interface ItemStanding {
   against: MedRecord[];
   /** A medicine ended by its date was filled after it. */
   filled?: string;
+  /** That fill is known only from a payer's claim. */
+  filledFromClaim?: true;
 }
 
 /** What a list by standing.json says beside its items. */
@@ -130,7 +132,7 @@ function byStanding(index: PersonIndex, kind: StandingKind, day: string, may: Ma
         differs: l.differs,
         ...saidOf(st, l),
         against: records(l.against),
-        ...(l.filled?.date ? { filled: l.filled.date } : {}),
+        ...(l.filled?.date ? { filled: l.filled.date, ...(l.filled.fromClaim ? { filledFromClaim: true as const } : {}) } : {}),
       },
     };
   };
@@ -269,8 +271,8 @@ export interface MedicineItem extends MedicineGroup {
   /** How the records know of it: prescribed, reported, filled. */
   known: string[];
   prescriber?: string;
-  /** The newest fill, from a dispense record. */
-  lastFill?: { date?: string; pharmacy?: string; daysSupply?: number };
+  /** Its medicine's newest fill: a pharmacy's record, or a payer's claim where only one tells of a newer fill (medrec 0.9.11 and later), with no pharmacy or supply. */
+  lastFill?: { date?: string; pharmacy?: string; daysSupply?: number; fromClaim?: true };
   provenance: Provenance[];
   /** What medicines of one code or name share: the heading their prescriptions are under. */
   heading: string;
@@ -355,10 +357,19 @@ function prescriptions(index: PersonIndex, s: ByStanding, may: May): MedicineLis
     const k = headingOf(index, r);
     fills.set(k, [...(fills.get(k) ?? []), r]);
   }
+  // A claim's fill shown after an ended prescription's end is one of its medicine, as a pharmacy's is: the newest of each heading.
+  const claimed = new Map<string, string>();
+  for (const { standing } of s.all) {
+    const was = claimed.get(standing!.of.line);
+    if (standing!.filled && standing!.filledFromClaim && !(was && was >= standing!.filled)) claimed.set(standing!.of.line, standing!.filled);
+  }
   // Its own date, words and prescriber; of its medicine's fills, what they say of the filling: one may be of another prescription.
   const prescription = (i: ListItem): MedicineItem => {
     const heading = i.standing!.of.line;
-    return { ...medicine({ key: i.key, name: i.name, latest: i.latest, records: [i.latest, ...(fills.get(heading) ?? [])], active: i.standing!.group === 'current' }, heading), first: i.first, prescriber: str(i.latest.fields.prescriber), standing: i.standing };
+    const m: MedicineItem = { ...medicine({ key: i.key, name: i.name, latest: i.latest, records: [i.latest, ...(fills.get(heading) ?? [])], active: i.standing!.group === 'current' }, heading), first: i.first, prescriber: str(i.latest.fields.prescriber), standing: i.standing };
+    // A claim's fill newer than any the pharmacy's records give is the last fill of every prescription of the medicine, so no page gives an older one as the last.
+    const claim = claimed.get(heading);
+    return claim && !(m.lastFill?.date && m.lastFill.date >= claim) ? { ...m, lastFill: { date: claim, fromClaim: true } } : m;
   };
   const all = s.all.map(prescription);
   const prescribed = new Set(all.map((m) => m.heading));

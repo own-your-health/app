@@ -110,7 +110,7 @@
         "fetched_at": "2026-10-18T20:00:00Z",
         "filed_at": "2026-10-18T20:00:00Z",
         "raw_path": "Alex Example/Records/athena-example-pediatrics/Binary/binary-35068d59.json",
-        "filed_by": "medrec 0.9.10"
+        "filed_by": "medrec 0.9.11"
       }
     },
     {
@@ -150,7 +150,7 @@
         "fetched_at": "2026-11-21T18:00:00Z",
         "filed_at": "2026-11-21T18:00:00Z",
         "raw_path": "Alex Example/Records/athena-example-pediatrics/Binary/binary-35ebf03a.json",
-        "filed_by": "medrec 0.9.10"
+        "filed_by": "medrec 0.9.11"
       }
     },
     {
@@ -213,7 +213,7 @@
         "filed_at": "2026-11-21T20:00:00Z",
         "raw_path": "Alex Example/Documents/2026/2026-11-20_letter_example_pediatrics_School note.jpg",
         "classified_by": "hand",
-        "filed_by": "medrec 0.9.10"
+        "filed_by": "medrec 0.9.11"
       }
     }
   ],
@@ -258,7 +258,7 @@
           "fetched_at": "2026-10-17T20:00:00Z",
           "filed_at": "2026-10-17T20:00:00Z",
           "raw_path": "Alex Example/Records/kp-example-care-plan/Coverage/coverage-e444f774.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -624,7 +624,7 @@
           "fetched_at": "2026-10-17T20:00:00Z",
           "filed_at": "2026-10-17T20:00:00Z",
           "raw_path": "Alex Example/Records/kp-example-care-plan/ExplanationOfBenefit/explanationofbenefit-5327ffab.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -670,7 +670,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Observation/observation-48627e5a.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -716,7 +716,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Observation/observation-4acfe8b6.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -762,7 +762,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Observation/observation-50cc88c7.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -801,7 +801,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-6c591f23.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -840,7 +840,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-b7c9987b.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -879,7 +879,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-aa39430b.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -918,7 +918,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-71fc2b91.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -957,7 +957,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-34405578.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -996,7 +996,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-cb576993.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1035,7 +1035,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-8006d30f.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1074,7 +1074,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-6e6d621d.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1113,7 +1113,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-6b1ff703.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1152,7 +1152,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-5bb3ef35.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1191,7 +1191,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-56f7b0f6.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1230,7 +1230,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-3d784ab7.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1269,7 +1269,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-6da6944b.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1308,7 +1308,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-bc45bfaf.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1347,7 +1347,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-fd6b4ed2.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1386,7 +1386,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-da4f362a.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1425,7 +1425,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-dcdb385c.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1464,7 +1464,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-9e4fc208.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1503,7 +1503,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-8df855b4.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1542,7 +1542,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-150c8937.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1581,7 +1581,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-055558fe.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1620,7 +1620,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-a37b6b9b.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1659,7 +1659,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-050c5f56.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1698,7 +1698,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Immunization/immunization-c6edfe22.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1747,7 +1747,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Encounter/encounter-f0f1bbbd.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1796,7 +1796,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Encounter/encounter-7c60e323.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -1845,7 +1845,7 @@
           "fetched_at": "2026-10-18T20:00:00Z",
           "filed_at": "2026-10-18T20:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Encounter/encounter-0e68c605.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -2247,7 +2247,7 @@
           "fetched_at": "2026-11-21T14:00:00Z",
           "filed_at": "2026-11-21T14:00:00Z",
           "raw_path": "Alex Example/Records/kp-example-care-plan/ExplanationOfBenefit/explanationofbenefit-071fe4ef.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -2295,7 +2295,7 @@
           "fetched_at": "2026-11-21T18:00:00Z",
           "filed_at": "2026-11-21T18:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Encounter/encounter-d8ba774a.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -2349,7 +2349,7 @@
           "fetched_at": "2026-11-21T18:00:00Z",
           "filed_at": "2026-11-21T18:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/Condition/condition-5a93c995.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     },
@@ -2403,7 +2403,7 @@
           "fetched_at": "2026-11-21T18:00:00Z",
           "filed_at": "2026-11-21T18:00:00Z",
           "raw_path": "Alex Example/Records/athena-example-pediatrics/MedicationRequest/medicationrequest-5119f4d3.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     }
