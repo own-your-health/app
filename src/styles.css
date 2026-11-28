@@ -1616,10 +1616,6 @@ mark {
   margin-top: 0;
 }
 
-.banner .error-details summary {
-  padding: 0;
-}
-
 /* The welcome screen's links to medrec and the guide. */
 .link-list {
   display: grid;

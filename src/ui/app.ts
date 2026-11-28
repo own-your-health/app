@@ -91,15 +91,19 @@ export class App {
   /** A newer build of the app is on the site: a line that stays until the page reloads. */
   private update = h('div', { class: 'banner-slot', 'aria-live': 'polite' });
   private sampleBanner = h('div', { class: 'banner banner-sample' }, h('span', { class: 'chip chip-attention' }, 'Sample data'), h('span', null, 'Invented records. Nothing is saved.'));
-  /** While views.json does not read: one line, kept across redraws so it is said once and its button keeps focus. */
+  /**
+   * While views.json does not read: one line, kept across redraws so it is
+   * said once and its button keeps focus. Only the sentence is the status;
+   * opening the fold reads out nothing again.
+   */
   private viewsButton = button('Read again', () => void this.readAgain(), { small: true });
   private viewsDetail = h('p');
   private viewsBanner = h(
     'div',
-    { class: 'banner banner-views', role: 'status' },
-    h('span', null, VIEWS_UNREAD),
+    { class: 'banner banner-views' },
+    h('span', { role: 'status' }, VIEWS_UNREAD),
     this.viewsButton,
-    h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), this.viewsDetail),
+    h('details', { class: 'error-details', 'aria-live': 'off' }, h('summary', null, 'Technical details'), this.viewsDetail),
   );
   private readingAgain = false;
   /** The build this page runs, from its own script's address. */

@@ -158,9 +158,12 @@ test('a views.json that does not read opens the folder, says so once with its it
   const again = note.getByRole('button', { name: 'Read again' });
   // In words a family member knows; medrec's own term and the error wait under Technical details.
   await expect(note.locator('> span')).toHaveText('This folder’s summary couldn’t be read. Until it can, shared screens show no one’s items, and visits are grouped by this app.');
-  await expect(note).toHaveAttribute('role', 'status');
+  await expect(note.locator('> span')).toHaveAttribute('role', 'status');
+  await expect(note.locator('details')).toHaveAttribute('aria-live', 'off');
   expect(await note.innerText()).not.toContain('medrec');
   const tech = note.locator('details');
+  // Tall enough to tap, as a source's Error details is.
+  expect((await tech.locator('summary').boundingBox())!.height).toBeGreaterThanOrEqual(30);
   await tech.getByText('Technical details').click();
   await expect(tech.locator('p')).toHaveText(/^medrec’s views, views\/views\.json, could not be read: \S/);
   await tech.getByText('Technical details').click();
