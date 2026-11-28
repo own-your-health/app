@@ -4,22 +4,31 @@
 // (scripts/vaccine-fixtures.mjs): a filed vaccine, and claims for each of the
 // contract's rules.
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
-import { Store } from '../src/data/store';
-import { claimVaccinePrivate, heldByPart, parseClaimVaccines } from '../src/model/claimVaccines';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NAMES_WAIT_MS, Store } from '../src/data/store';
+import { claimVaccineName, claimVaccinePrivate, heldByPart, NAME_NOT_GIVEN, parseClaimVaccines } from '../src/model/claimVaccines';
+import { cvxKey, parseCvx } from '../src/model/cvx';
 import { vaccineList } from '../src/model/lists';
 import type { Part } from '../src/model/parts';
 import { HELD } from '../src/model/private';
 import type { MedRecord, PersonIndex } from '../src/model/types';
 import { doctorSheet } from '../src/next/health';
-import { demoFolderWith, demoJson, vaccineCase, type Overlay } from './helpers';
+import { demoFolderWith, demoJson, FIXTURES, ROOT, vaccineCase, type Overlay } from './helpers';
 
 const TODAY = '2026-11-22';
 const ROBIN = demoJson<{ people: { id: string; name: string }[] }>('household.json').people.find((p) => p.name === 'Robin Example')!.id;
 const id = (name: string) => `r_${name}`.padEnd(22, 'a');
 
-async function load(overlay: Overlay = {}): Promise<Store> {
+/** medrec's invented table, in the layout of CDC's file, for its fixture's invented codes. */
+const MEDREC_NAMES = parseCvx(readFileSync(join(FIXTURES, 'vaccines', 'medrec', 'cvx.txt'), 'utf8'));
+/** CDC's own, as the app carries it, which has none of those codes. */
+const CDC_NAMES = parseCvx(readFileSync(join(ROOT, 'public', 'tables', 'cvx.txt'), 'utf8'));
+
+async function load(overlay: Overlay = {}, names: () => Promise<ReadonlyMap<string, string>> = () => Promise.resolve(MEDREC_NAMES)): Promise<Store> {
   const store = new Store(demoFolderWith(overlay));
+  store.vaccineNames = names;
   await store.load();
   return store;
 }
@@ -40,11 +49,10 @@ function withPart(idx: PersonIndex, claim: string, part: Partial<Part>): PersonI
 describe('a vaccine a claim tells of', () => {
   it('is an entry of its own among the person’s vaccines, said to be from a claim, newest first', () => {
     expect(given(CLAIMS)).toEqual([
-      ['SAMPLE VACCINE A', '2025-10-02', 1, true],
-      // Named as its claim is shown without its private line.
-      ['Example Clinic', '2025-09-09', 1, true],
-      ['Sample vaccines A and B', '2025-06-06', 1, true],
-      ['Sample vaccine B', '2025-04-04', 1, true],
+      ['Sample A', '2025-10-02', 1, true],
+      ['Sample A', '2025-09-09', 1, true],
+      ['Sample A and Sample B', '2025-06-06', 1, true],
+      ['Sample B', '2025-04-04', 1, true],
       // The filed record of the same vaccine keeps its one dose and its date.
       ['Sample flu vaccine', '2024-10-01', 1, false],
     ]);
@@ -69,10 +77,10 @@ describe('a vaccine a claim tells of', () => {
   it('is private as its claim is, and left off the doctor’s sheet until included', () => {
     expect([claimVaccinePrivate(CLAIMS, vaccine(CLAIMS, 'twovaccines')), claimVaccinePrivate(MARKED, vaccine(MARKED, 'twovaccines'))]).toEqual([undefined, 'household']);
     const names = (idx: PersonIndex, all: boolean) => doctorSheet(idx, TODAY, all).vaccines.map((v) => v.name);
-    expect(names(MARKED, false)).not.toContain('Sample vaccines A and B');
-    expect(names(MARKED, true)).toContain('Sample vaccines A and B');
+    expect(names(MARKED, false)).not.toContain('Sample A and Sample B');
+    expect(names(MARKED, true)).toContain('Sample A and Sample B');
     expect([doctorSheet(MARKED, TODAY, false).privateLeft - doctorSheet(CLAIMS, TODAY, false).privateLeft, doctorSheet(MARKED, TODAY, false).leftFrom.has('vaccines')]).toEqual([1, true]);
-    expect(names(CLAIMS, false)).toEqual(['SAMPLE VACCINE A', 'Example Clinic', 'Sample vaccines A and B', 'Sample vaccine B', 'Sample flu vaccine']);
+    expect(names(CLAIMS, false)).toEqual(['Sample A', 'Sample A', 'Sample A and Sample B', 'Sample B', 'Sample flu vaccine']);
   });
 
   describe('of a claim with a private part', () => {
@@ -83,7 +91,7 @@ describe('a vaccine a claim tells of', () => {
     it('is held back where its line is one the part leaves out', () => {
       const idx = withPart(CLAIMS, 'untitled', { lines: [0, 1] });
       expect([heldByPart(idx, vaccine(idx, 'untitled')), claimVaccinePrivate(idx, vaccine(idx, 'untitled'))]).toEqual([true, HELD]);
-      expect(doctorSheet(idx, TODAY, false).vaccines.map((v) => v.name)).not.toContain('Example Clinic');
+      expect(doctorSheet(idx, TODAY, false).vaccines.map((v) => v.latest.date)).not.toContain('2025-09-09');
     });
 
     it('finds a line with no CVX code by its service’s words, and holds it back only where the part leaves it out', () => {
@@ -107,6 +115,171 @@ describe('a vaccine a claim tells of', () => {
       const named = { ...vaccine(CLAIMS, 'untitled'), display: claim.display };
       expect(heldByPart(CLAIMS, named)).toBe(true);
     });
+  });
+});
+
+describe('a vaccine from a claim is named', () => {
+  const named = (idx: PersonIndex, names: ReadonlyMap<string, string>) => Object.fromEntries(['pharmacyflu', 'untitled', 'twovaccines', 'cvxline'].map((n) => [n, claimVaccineName(idx, vaccine(idx, n), names)]));
+  /** One of the fixture's vaccines with these CVX codes in place of its own, and these words. */
+  const coded = (cvx: string[], display = 'SAMPLE VACCINE A') => ({ ...vaccine(CLAIMS, 'pharmacyflu'), display, code: undefined, fields: { from_claim: true, cvx } });
+
+  it('by CDC’s short description of each of its CVX codes, with the claim’s words as printed beside', async () => {
+    expect(named(CLAIMS, MEDREC_NAMES)).toEqual({
+      pharmacyflu: { title: 'Sample A', printed: 'SAMPLE VACCINE A' },
+      // The counseling claim's vaccine line has no words; the claim's, without its private line, are the clinic.
+      untitled: { title: 'Sample A', printed: 'Example Clinic' },
+      twovaccines: { title: 'Sample A and Sample B', printed: 'Sample vaccines A and B' },
+      cvxline: { title: 'Sample B', printed: 'Sample vaccine B' },
+    });
+    // As the store names them.
+    expect(CLAIMS.claimVaccines!.map((v) => v.named)).toEqual(['pharmacyflu', 'untitled', 'twovaccines', 'cvxline'].map((n) => named(CLAIMS, MEDREC_NAMES)[n]));
+  });
+
+  it('by its line’s own words where CDC’s table has not every code, and else as no name given, with the claim’s words beside', () => {
+    const lineWords = {
+      pharmacyflu: { title: 'SAMPLE VACCINE A' },
+      untitled: { title: NAME_NOT_GIVEN, printed: 'Example Clinic' },
+      twovaccines: { title: 'Sample vaccines A and B' },
+      cvxline: { title: 'Sample vaccine B' },
+    };
+    expect(named(CLAIMS, new Map())).toEqual(lineWords);
+    // CDC's own table has none of medrec's invented codes.
+    expect(named(CLAIMS, CDC_NAMES)).toEqual(lineWords);
+    // One of two codes named is not the vaccine named.
+    expect(named(CLAIMS, new Map([['900', 'Sample A']])).twovaccines).toEqual({ title: 'Sample vaccines A and B' });
+  });
+
+  it('by its line’s words only where one line of its claim is its', () => {
+    const claim = CLAIMS.records.find((r) => r.id === id('pharmacyflu'))!;
+    const line = (claim.fields.items as object[])[0]!;
+    const twice = { ...CLAIMS, records: CLAIMS.records.map((r) => (r === claim ? ({ ...r, fields: { ...r.fields, items: [line, { ...line, sequence: 2 }] } } as MedRecord) : r)) };
+    expect(claimVaccineName(twice, vaccine(CLAIMS, 'pharmacyflu'), new Map())).toEqual({ title: NAME_NOT_GIVEN, printed: 'SAMPLE VACCINE A' });
+  });
+
+  it('with CDC’s words begun in capitals, its codes with or without leading zeros, and two or more names joined', () => {
+    expect(claimVaccineName(CLAIMS, coded(['3']), CDC_NAMES)).toEqual({ title: 'MMR', printed: 'SAMPLE VACCINE A' });
+    expect(claimVaccineName(CLAIMS, coded(['054']), CDC_NAMES).title).toBe('Adenovirus, type 4');
+    expect(claimVaccineName(CLAIMS, coded(['03', '08']), CDC_NAMES).title).toBe('MMR and Hep B, adolescent or pediatric');
+    expect(claimVaccineName(CLAIMS, coded(['03', '08', '54']), CDC_NAMES).title).toBe('MMR; Hep B, adolescent or pediatric; and adenovirus, type 4');
+    // Words that are the name, in any case, are not said twice.
+    expect(claimVaccineName(CLAIMS, coded(['03'], 'mmr'), CDC_NAMES)).toEqual({ title: 'MMR' });
+  });
+});
+
+describe('CDC’s CVX table', () => {
+  it('is read as each vaccine code’s short description, by its code without leading zeros', () => {
+    // 290 rows, 30 of them no vaccine.
+    expect(CDC_NAMES.size).toBe(260);
+    expect([CDC_NAMES.get('3'), CDC_NAMES.get('150')]).toEqual(['MMR', 'Influenza, split virus, quadrivalent, PF']);
+    // An immune globulin, "no vaccine administered" and "unknown" name no vaccine.
+    expect([CDC_NAMES.has('998'), CDC_NAMES.has('999'), MEDREC_NAMES.has('901')]).toEqual([false, false, false]);
+    expect([...MEDREC_NAMES]).toEqual([['900', 'Sample A'], ['902', 'Sample B']]);
+    expect([cvxKey(' 03 '), cvxKey('0'), cvxKey('100')]).toEqual(['3', '0', '100']);
+    // A row that does not read is left out, and so is 998 or 999 however it is marked.
+    const rows = ['\uFEFF12 |Sample|x|||False|', 'abc|Not a code|x|||False|', '13||x|||False|', '', '14|Another|x|||False|2025/01/02', '15|Globulin|x|||True|', '16|Unmarked', '0999|Unknown|x|||False|'];
+    expect([...parseCvx(rows.join('\r\n'))]).toEqual([['12', 'Sample'], ['14', 'Another']]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+  const fresh = async () => (await import('../src/data/cvxTable')).cvxTable;
+
+  it('is the app’s own copy, read once a page load, and refused, to be read again, after a read that fails', async () => {
+    const text = readFileSync(join(ROOT, 'public', 'tables', 'cvx.txt'), 'utf8');
+    const fetched: string[] = [];
+    let ok = false;
+    vi.stubGlobal('fetch', async (url: string) => {
+      fetched.push(url);
+      return new Response(ok ? text : 'not found', { status: ok ? 200 : 404 });
+    });
+    const cvxTable = await fresh();
+    await expect(cvxTable()).rejects.toThrow('HTTP 404');
+    ok = true;
+    expect((await cvxTable()).size).toBe(260);
+    expect((await cvxTable()).get('3')).toBe('MMR');
+    expect(fetched).toEqual(['/tables/cvx.txt', '/tables/cvx.txt']);
+  });
+
+  it('is given up when it stalls, and read anew the next time', async () => {
+    vi.useFakeTimers();
+    const { TABLE_MS } = await import('../src/data/cvxTable');
+    let calls = 0;
+    vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+      calls += 1;
+      // A request that never answers, until it is stopped.
+      return new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason as Error)));
+    });
+    const cvxTable = await fresh();
+    const first = cvxTable();
+    const settled = expect(first).rejects.toThrow('no answer in 10 seconds');
+    // Still waited for, as one read.
+    expect(cvxTable()).toBe(first);
+    await vi.advanceTimersByTimeAsync(TABLE_MS);
+    await settled;
+    void cvxTable().catch(() => undefined);
+    expect(calls).toBe(2);
+  });
+
+  it('is read only for someone with a vaccine to name, and without it the vaccines are named by their lines', async () => {
+    let asked = 0;
+    const counted = (names: ReadonlyMap<string, string>) => () => ((asked += 1), Promise.resolve(names));
+    await load({}, counted(MEDREC_NAMES));
+    expect(asked).toBe(0);
+    await load(vaccineCase(), counted(MEDREC_NAMES));
+    expect(asked).toBe(1);
+    // A table that cannot be had names nothing: the claims' words do, Technical details says why, and it is read for again.
+    const failed = await load(vaccineCase(), () => Promise.reject(new Error('no table')));
+    const idx = failed.index(ROBIN)!;
+    expect([idx.claimVaccines!.map((v) => v.named.title), idx.claimVaccinesUnread, idx.vaccineNamesUnread, failed.mayBring()]).toEqual([
+      ['SAMPLE VACCINE A', NAME_NOT_GIVEN, 'Sample vaccines A and B', 'Sample vaccine B'],
+      undefined,
+      'CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, could not be read, so vaccines from claims are named by their claims’ words: no table',
+      true,
+    ]);
+    // Named, nothing more is read for.
+    const named = await load(vaccineCase());
+    expect([named.index(ROBIN)!.vaccineNamesUnread, named.mayBring()]).toEqual([undefined, false]);
+  });
+
+  it('that is slow does not hold the folder back: its vaccines are named by their claims’ words, and it is read for again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const store = new Store(demoFolderWith(vaccineCase()));
+    store.vaccineNames = () => new Promise(() => undefined);
+    let opened = false;
+    const loading = store.load().then(() => (opened = true));
+    await vi.advanceTimersByTimeAsync(NAMES_WAIT_MS - 1);
+    expect(opened).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await loading;
+    const idx = store.index(ROBIN)!;
+    expect([idx.claimVaccines!.map((v) => v.named.title)[0], idx.vaccineNamesUnread, store.mayBring()]).toEqual([
+      'SAMPLE VACCINE A',
+      'CDC’s table of vaccine codes, tables/cvx.txt on this app’s site, has not arrived yet, so vaccines from claims are named by their claims’ words.',
+      true,
+    ]);
+  });
+
+  it('read on a later load changes what the app draws', async () => {
+    const folder = demoFolderWith(vaccineCase());
+    const store = new Store(folder);
+    let names: ReadonlyMap<string, string> = new Map();
+    store.vaccineNames = () => Promise.resolve(names);
+    await store.load();
+    const before = store.snapshot;
+    names = MEDREC_NAMES;
+    await store.reload();
+    expect([store.index(ROBIN)!.claimVaccines![0]!.named.title, store.snapshot !== before]).toEqual(['Sample A', true]);
+    // So does another reason it could not be read, which Technical details says.
+    let why = 'one reason';
+    store.vaccineNames = () => Promise.reject(new Error(why));
+    await store.reload();
+    const once = store.snapshot;
+    why = 'another';
+    await store.reload();
+    expect([store.index(ROBIN)!.vaccineNamesUnread?.endsWith('another'), store.snapshot !== once]).toEqual([true, true]);
   });
 });
 

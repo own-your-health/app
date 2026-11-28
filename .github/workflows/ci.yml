@@ -52,6 +52,11 @@ jobs:
         run: |
           node scripts/demo-folder.mjs "$RUNNER_TEMP/sample"
           diff -r "$RUNNER_TEMP/sample" public/demo
+      # CDC's CVX codes the app names vaccines from claims by are the file that medrec release records.
+      - name: CVX table is medrec's
+        env:
+          MEDREC: ${{ runner.temp }}/medrec/medrec
+        run: node scripts/cvx-table.mjs
       # The entered-in-error cases are what medrec 0.9.9 writes of medrec's own fixture of them.
       - name: Install medrec 0.9.9
         env:

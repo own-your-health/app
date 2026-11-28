@@ -391,6 +391,8 @@ export interface VaccineItem extends ListItem {
   doses: MedRecord[];
   /** One dose a payer's claim tells of, which no filed record has (medrec 0.9.11 and later): its claim's id. */
   fromClaim?: true;
+  /** A vaccine from a claim's words as the claim prints them, where its name is not those. */
+  printed?: string;
 }
 
 /**
@@ -401,7 +403,9 @@ export interface VaccineItem extends ListItem {
  */
 export function vaccineList(index: PersonIndex): { given: VaccineItem[]; notGiven: MedRecord[] } {
   const imm = index.records.filter((r) => r.kind === 'immunization');
-  const claimed = (index.claimVaccines ?? []).map((v): VaccineItem => ({ key: v.key, name: v.display || 'Vaccine', latest: v, records: [v], ...(v.date ? { first: v.date } : {}), provenance: v.provenance, doses: [v], fromClaim: true }));
+  const claimed = (index.claimVaccines ?? []).map(
+    (v): VaccineItem => ({ key: v.key, name: v.named.title, ...(v.named.printed ? { printed: v.named.printed } : {}), latest: v, records: [v], ...(v.date ? { first: v.date } : {}), provenance: v.provenance, doses: [v], fromClaim: true }),
+  );
   const given = [...items(imm.filter(isDoseGiven)).map((i): VaccineItem => ({ ...i, doses: [...i.records].reverse() })), ...claimed].sort(newestFirst);
   return { given, notGiven: sortByDateDesc(imm.filter((r) => r.status === 'not-done')) };
 }

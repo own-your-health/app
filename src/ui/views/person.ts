@@ -342,7 +342,7 @@ function immunizationList(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
             row({
               route: itemRoute(person.id, v.latest.id),
               title: v.name,
-              meta: meta(v.doses.length > 1 ? `${count(v.doses.length, 'dose')}, the last ${dateText(v.latest.date)}` : dateText(v.latest.date), v.fromClaim ? 'from a claim' : sourcesText(ctx, person, v.provenance)),
+              meta: meta(v.doses.length > 1 ? `${count(v.doses.length, 'dose')}, the last ${dateText(v.latest.date)}` : dateText(v.latest.date), v.fromClaim ? 'from a claim' : sourcesText(ctx, person, v.provenance), v.printed),
               extra:
                 v.doses.length > 1
                   ? h(
@@ -355,7 +355,9 @@ function immunizationList(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
           )
         : empty('No immunizations recorded.'),
       // Vaccines claims tell of that could not be read: the filed ones stand alone, and what went wrong is here.
-      idx.claimVaccinesUnread ? h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), h('p', null, idx.claimVaccinesUnread)) : null,
+      idx.claimVaccinesUnread || idx.vaccineNamesUnread
+        ? h('details', { class: 'error-details' }, h('summary', null, 'Technical details'), ...[idx.claimVaccinesUnread, idx.vaccineNamesUnread].filter(Boolean).map((text) => h('p', null, text!)))
+        : null,
     ),
     notGiven.length
       ? card(
