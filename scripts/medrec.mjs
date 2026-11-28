@@ -95,7 +95,7 @@ export function scratchMachine(root, { alone = false, release = VERSION } = {}) 
   return { home, bin, root: records, medrec };
 }
 
-/** The views of medrec that the app reads: each person's events, bills, private items, code names, provider labels and what is current, by the name medrec stores them under. */
-export const APP_VIEW = /^(events|bills|private|code-names|providers|standing)\.[0-9a-f]{12}\.json$/;
+/** The views of medrec that the app reads: each person's events, bills, private items, code names, provider labels, what is current and their immunizations, by the name medrec stores them under. */
+export const APP_VIEW = /^(events|bills|private|code-names|providers|standing|records-immunization-(\d+|undated))\.[0-9a-f]{12}\.json$/;
 
 export const md5Of = (bytes) => createHash('md5').update(bytes).digest('hex');
