@@ -96,7 +96,7 @@ describe('a person’s standing', () => {
           r_x: { kind: 'other', is: 'current', line: 'x', words: [] },
           r_a: { kind: 'condition', is: 'later', words: [{ source: 0, is: 'later', status: 'paused' }, { source: -1, is: 'ended' }, { source: 1.5 }, 'x', { is: 'ended' }], unheard: [1, 'x', -2] },
           r_b: { kind: 'condition', is: 'ended', line: 'x', words: 'x', filled: 'x' },
-          r_m: { kind: 'medication', is: 'current', line: 'x', until: '2024-01-01', filled: [{ date: '2024-02-01' }, { record: 'r_f' }, 'x'] },
+          r_m: { kind: 'medication', is: 'current', line: 'x', until: '2024-01-01', filled: [{ date: '2024-02-01' }, { record: 'r_f' }, { record: 'r_c', date: '2024-03-01', from_claim: true }, { record: 'r_d', from_claim: 'yes' }, 'x'] },
           r_n: null,
         },
         in_error: { document: ['d_a', 7] },
@@ -108,7 +108,8 @@ describe('a person’s standing', () => {
     expect([...odd.records.keys()]).toEqual(['r_a', 'r_b', 'r_m']);
     expect(odd.order.get('condition')).toEqual(['r_b', 'r_a']);
     expect(odd.records.get('r_a')).toEqual({ kind: 'condition', is: 'current', line: 'r_a', words: [{ source: 0, is: 'current', status: 'paused' }], unheard: [1], differs: false, filled: [] });
-    expect([odd.records.get('r_b')!.words, odd.records.get('r_m')!.filled]).toEqual([[], [{ record: 'r_f' }]]);
+    // A fill a payer's claim tells of says so (0.9.11 and later), by `true` alone.
+    expect([odd.records.get('r_b')!.words, odd.records.get('r_m')!.filled]).toEqual([[], [{ record: 'r_f' }, { record: 'r_c', date: '2024-03-01', fromClaim: true }, { record: 'r_d' }]]);
     expect([odd.inError.get('document'), odd.noProblemList]).toEqual([['d_a'], [{ source: 0, records: [] }]]);
     expect(standingLists(odd, 'allergy', '2024-06-15', () => true)).toEqual({ current: [], onHold: [], endedByDate: [], rest: [], all: [], inError: 0, withoutProblemList: [] });
   });

@@ -1,5 +1,5 @@
 // Writes test/fixtures/results/views/: one person's household, index and text,
-// and the views the app reads, as medrec 0.9.10 writes them of its own public
+// and the views the app reads, as medrec 0.9.11 writes them of its own public
 // fixture of a result's shapes (test/fixtures/results/medrec/readings.json,
 // unmodified): each on a day of its own, with a heading that lists two of them
 // and a report that lists one and one not filed, as medrec's own test of them
@@ -8,7 +8,7 @@
 // entered in error; a blood pressure sent as a panel of its two numbers; and
 // two tests sent in two units. No field of them is set here.
 //
-//   MEDREC=<medrec 0.9.10> node scripts/result-fixtures.mjs
+//   MEDREC=<medrec 0.9.11> node scripts/result-fixtures.mjs
 //
 // The same files give the same bytes (medrec.mjs). It writes over its own
 // files alone and deletes nothing: a file there it no longer writes stops the
@@ -72,7 +72,7 @@ const resources = [
   lactate('2024-03-01', 11, 'mg/dL', '4.5-19.8 mg/dL'),
 ].map((r) => ({ ...r, subject }));
 
-const { root, at, imports } = machineWith(PEOPLE, { lab: SOURCE }, '0.9.10');
+const { root, at, imports } = machineWith(PEOPLE, { lab: SOURCE });
 at(10 * DAY, 'profiles', 'add', 'demo');
 at(10 * DAY, 'init', root);
 at(10 * DAY, 'people', 'add', PEOPLE.pat.name, '--birth-date', PEOPLE.pat.born, ...PEOPLE.pat.args);

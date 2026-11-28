@@ -114,6 +114,18 @@ describe('medicines', () => {
     expect([less.lastFill!.date, less.standing!.filled]).toEqual(['2024-04-10', '2024-04-10']);
     // Its own date, not its fills'.
     expect([capsule.first, capsule.latest.id]).toEqual(['2024-02-18', id('endsaaaa')]);
+    // A fill only a payer's claim tells of is said to be one.
+    const st = idx.standing!;
+    const claimed = (date?: string): PersonIndex => ({ ...idx, standing: { ...st, records: new Map([...st.records].map(([k, s]) => [k, k === id('endsaaaa') ? { ...s, filled: s.filled.map((f, i) => ({ ...f, fromClaim: true as const, ...(date && i === 0 ? { date } : {}) })) } : s])) } });
+    const byClaim = (date?: string) => find(medicineList(claimed(date), DAY).endedByDate, 'Sample capsule');
+    expect([capsule.standing!.filledFromClaim, byClaim().standing]).toMatchObject([undefined, { filled: '2024-05-02', filledFromClaim: true }]);
+    // The pharmacy's fill of that day stays the last; a claim's of a later day is, with no pharmacy or supply.
+    expect([byClaim().lastFill, byClaim('2024-05-10').lastFill]).toEqual([capsule.lastFill, { date: '2024-05-10', fromClaim: true }]);
+    // It is the medicine's last fill: a current renewal of the capsule says it too, with no supply to reckon a refill by.
+    const renewed = (x: PersonIndex): PersonIndex => ({ ...x, standing: { ...x.standing!, records: new Map([...x.standing!.records].map(([k, s]) => [k, k === id('noendtwice') ? { ...s, line: x.standing!.records.get(id('endsaaaa'))!.line } : s])) } });
+    const renewal = (x: PersonIndex) => medicineList(renewed(x), DAY).active.find((r) => r.latest.id === id('noendtwice'))!;
+    expect([renewal(idx).lastFill, renewal(claimed('2024-05-10')).lastFill]).toEqual([capsule.lastFill, { date: '2024-05-10', fromClaim: true }]);
+    expect(underHeadings(medicineList(renewed(claimed('2024-05-10')), DAY).all!).find((of) => of.some((r) => r.latest.id === id('endsaaaa')))!.map((r) => r.lastFill)).toEqual([{ date: '2024-05-10', fromClaim: true }, { date: '2024-05-10', fromClaim: true }]);
   });
 
   it('take a fill of any status that says it was given, by its medicine’s code or name, and none entered in error by its verification alone', () => {
@@ -192,9 +204,10 @@ describe('in words', () => {
     const is = (stem: string) => isText(idx.standing!.records.get(id(stem))!, DAY);
     expect(['plain', 'onhold', 'draft', 'bothended', 'refutedaaaa', 'visitonly', 'erroraaa'].map(is)).toEqual(['Current', 'On hold', 'Draft', 'Ended', 'Ruled out', 'Diagnosis from a visit', 'Entered in error']);
     const ends = idx.standing!.records.get(id('endsaaaa'))!;
-    expect([isText(ends, DAY), isText(ends, DAY, '2024-05-02'), isText({ ...ends, untilOf: undefined }, DAY)]).toEqual([
+    expect([isText(ends, DAY), isText(ends, DAY, '2024-05-02'), isText(ends, DAY, '2024-05-02', true), isText({ ...ends, untilOf: undefined }, DAY)]).toEqual([
       'Ended by its date, Mar 31, 2024 (prescription)',
       'Ended by its date, Mar 31, 2024 (prescription), filled May 2, 2024',
+      'Ended by its date, Mar 31, 2024 (prescription), filled May 2, 2024 (from a claim)',
       'Ended by its date, Mar 31, 2024',
     ]);
   });

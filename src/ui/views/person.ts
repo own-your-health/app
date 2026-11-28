@@ -19,7 +19,7 @@ import { h, icon, type Child } from '../dom';
 import { bytes, count, dateText, localDay, yearOf } from '../format';
 import { SECTION_LABELS, type ListSection, type Route } from '../router';
 import { errorsNote } from '../inError';
-import { headedRows, isText, isWord, listNotes, prescriptionOf, standingMeta, standingNote } from '../standing';
+import { fillDay, headedRows, isText, isWord, listNotes, prescriptionOf, standingMeta, standingNote } from '../standing';
 import { called } from '../../model/people';
 
 const PAGE = 200;
@@ -285,7 +285,7 @@ function medicinesSection(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
   const { active, past, onHold, endedByDate, all, notes } = medicineList(idx, today);
   const filled = (m: MedicineItem) => {
     const fill = m.lastFill;
-    return fill ? `last filled ${dateText(fill.date)}${fill.pharmacy ? ` at ${fill.pharmacy}` : ''}${fill.daysSupply ? `, ${fill.daysSupply} days` : ''}` : null;
+    return fill ? `last filled ${fillDay(fill)}${fill.pharmacy ? ` at ${fill.pharmacy}` : ''}${fill.daysSupply ? `, ${fill.daysSupply} days` : ''}` : null;
   };
   const render = (m: MedicineItem, isPast: boolean, under = false, is: HTMLElement | null = null) => {
     const dosage = str(m.latest.fields.dosage);

@@ -50,10 +50,13 @@ export function isWord(of: Standing, day: string): string {
   }
 }
 
-/** The same, with a medicine's day, what ended on it, and a fill after it. */
-export function isText(of: Standing, day: string, filled?: string): string {
+/** A fill's day, said to be from a claim where only a payer's claim tells of it. */
+export const fillDay = (f: { date?: string; fromClaim?: true }): string => `${dateText(f.date)}${f.fromClaim ? ' (from a claim)' : ''}`;
+
+/** The same, with a medicine's day, what ended on it, and a fill after it, said to be from a claim where only a payer's claim tells of it. */
+export function isText(of: Standing, day: string, filled?: string, fromClaim?: boolean): string {
   if (groupOn(of, day) !== 'endedByDate') return isWord(of, day);
-  return [`Ended by its date, ${dateText(of.until)}${of.untilOf ? ` (${of.untilOf})` : ''}`, filled ? `filled ${dateText(filled)}` : null].filter(Boolean).join(', ');
+  return [`Ended by its date, ${dateText(of.until)}${of.untilOf ? ` (${of.untilOf})` : ''}`, filled ? `filled ${dateText(filled)}${fromClaim ? ' (from a claim)' : ''}` : null].filter(Boolean).join(', ');
 }
 
 /** A row's words: what the records say, then whose word it is (a line for each source when there are several), and the chips under them. */
