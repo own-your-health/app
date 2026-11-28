@@ -5,7 +5,7 @@
   "paid": {
     "person": "p_zkcd2d4s5sbgiehhueoj",
     "document": "d_dz4pbwvnyfqzh32qhw7w",
-    "on": "2025-01-28",
+    "on": "2026-09-29",
     "amount": {
       "amount": "8.00",
       "currency": "EUR"
@@ -24,6 +24,6 @@
     "outcome": "ok",
     "sources": [],
     "message": "recorded the payment as o_ywh46thfvr2hun6qwqf6",
-    "by": "medrec 0.9.7"
+    "by": "medrec 0.9.10"
   }
 }

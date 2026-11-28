@@ -5,7 +5,7 @@
   "paid": {
     "person": "p_zkcd2d4s5sbgiehhueoj",
     "document": "d_aaaaaaaaaaaaaaaaaaaa",
-    "on": "2025-01-28",
+    "on": "2026-09-29",
     "amount": "5.00"
   },
   "requested_by": {
@@ -21,6 +21,6 @@
     "outcome": "invalid",
     "sources": [],
     "message": "the document it names is not one of the person's",
-    "by": "medrec 0.9.7"
+    "by": "medrec 0.9.10"
   }
 }
