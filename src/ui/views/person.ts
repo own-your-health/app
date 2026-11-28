@@ -342,7 +342,7 @@ function immunizationList(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
             row({
               route: itemRoute(person.id, v.latest.id),
               title: v.name,
-              meta: meta(v.doses.length > 1 ? `${count(v.doses.length, 'dose')}, the last ${dateText(v.latest.date)}` : dateText(v.latest.date), v.fromClaim ? 'from a claim' : null, sourcesText(ctx, person, v.provenance)),
+              meta: meta(v.doses.length > 1 ? `${count(v.doses.length, 'dose')}, the last ${dateText(v.latest.date)}` : dateText(v.latest.date), v.fromClaim ? 'from a claim' : sourcesText(ctx, person, v.provenance)),
               extra:
                 v.doses.length > 1
                   ? h(

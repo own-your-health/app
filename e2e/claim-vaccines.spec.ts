@@ -33,7 +33,8 @@ test('each vaccine a claim tells of is listed by itself with the person’s vacc
   await go(page, `#/p/${ROBIN}/immunizations`);
   const rows = doses(page).locator('.row');
   await expect(rows.locator('.row-title')).toHaveText(['SAMPLE VACCINE A', 'Example Clinic', 'Sample vaccines A and B', 'Sample vaccine B', 'Sample flu vaccine']);
-  await expect(rows.nth(0).locator('.row-meta')).toHaveText(/^Oct 2, 2025 · from a claim · /);
+  // Its claim's page names where it came from.
+  await expect(rows.nth(0).locator('.row-meta')).toHaveText('Oct 2, 2025 · from a claim');
   // The filed record keeps its own dose and date, and is no claim's.
   await expect(rows.nth(4).locator('.row-meta')).toHaveText(/^Oct 1, 2024 · (?!.*from a claim)/);
   await expect(doses(page).getByText('Technical details')).toHaveCount(0);
