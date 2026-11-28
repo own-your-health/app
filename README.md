@@ -970,6 +970,23 @@ dropped from the address.
   a filed record's place, or dates one, and where a filed record given has the
   same CVX code on the same day, it lists that record alone. The vaccines due
   go by filed records only.
+  - It is named by CDC's short description of each of its CVX codes, the
+    first letter a capital and two or more joined ("MMR and Hep B, adolescent
+    or pediatric"). Where CDC's table lacks one of its codes, it is named by
+    its claim line's own words, where one line of the claim is its and those
+    are its words; else "Vaccine, name not given". The claim's words as
+    printed (in capitals, say, or the clinic's name where the line has none)
+    go beside the date on its row and on the doctor's sheet, unless they are
+    its name.
+  - medrec reads of CDC's `cvx.txt` only each code and whether it is a
+    vaccine, so the folder names none. The app carries the same file,
+    `public/tables/cvx.txt` (Centers for Disease Control and Prevention,
+    [cvx.txt](https://www2a.cdc.gov/vaccines/iis/iisstandards/downloads/cvx.txt),
+    290 rows changed up to 2026-09-10), and reads it from its own site only
+    when someone has a vaccine from a claim. Without it, the lines name them.
+    `node scripts/cvx-table.mjs`, which CI runs, checks that it is the file
+    the sample's medrec release records, by its size, SHA-256 and rows, and
+    says where to get the one it records when that changes.
   - It is private when its claim is. Where its claim has a private part, it is
     held back too when its line is one the part leaves out, when no one line
     of the claim is its line (by the line's own CVX codes, else its service's
@@ -1211,6 +1228,12 @@ Unofficial. Not affiliated with or endorsed by Google.
 
 Copyright (C) 2026 Own Your Health contributors. Licensed under the GNU Affero
 General Public License, version 3 only (AGPL-3.0-only); see LICENSE.
+
+`public/tables/cvx.txt` is not covered by that license either. It is the
+Centers for Disease Control and Prevention's table of CVX vaccine codes,
+unchanged, from its
+[IIS code sets](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx),
+a work of the United States government.
 
 The Sign in with Google button images in `public/google-sign-in/` are not
 covered by that license.

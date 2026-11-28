@@ -15,7 +15,8 @@ import { inErrorIds, withoutErrors } from '../model/inError';
 import { parseProviderLabels } from '../model/providerLabels';
 import { parseStanding } from '../model/standing';
 import { immunizationViews, parseViews, viewOf, type PersonView, type ViewFile } from '../model/views';
-import { parseClaimVaccines } from '../model/claimVaccines';
+import { claimVaccineName, parseClaimVaccines } from '../model/claimVaccines';
+import { cvxTable } from './cvxTable';
 import type { AttemptLine, Household, MarkRequest, MedRecord, PaidMark, PendingMark, Person, PersonIndex, PersonText, RefreshRequest, RefreshStatus, RefusedRequest, RequestScope, UnpaidMark } from '../model/types';
 
 export type StatusRead =
@@ -187,6 +188,9 @@ export class Store {
 
   constructor(public folder: RecordsFolder) {}
 
+  /** CDC's CVX names for vaccines from claims: the app's own copy, unless a test gives others. */
+  vaccineNames: () => Promise<ReadonlyMap<string, string>> = cvxTable;
+
   /** Reads household.json, every person's index, the status and the requests. */
   async load(): Promise<void> {
     // views.json first: a folder whose views need a newer app has nothing else of it read, the requests and their tidying included.
@@ -233,6 +237,7 @@ export class Store {
     // Its own view of the folder: a call that hangs, or a read taken over, touches nothing others use.
     const next = new Store(this.folder.fresh());
     next.named = this.named;
+    next.vaccineNames = this.vaccineNames;
     const [, views] = await Promise.all([next.loadStart(), next.readViews()]);
     await next.loadRecords(views);
     // Another read took over from this one, which had stalled.
@@ -291,7 +296,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display]) ?? null, index?.claimVaccinesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null];
       }),
     ]);
   }
@@ -448,7 +453,9 @@ export class Store {
             }
             all.push(...parseClaimVaccines(raw, index));
           }
-          index.claimVaccines = all;
+          // CDC's table is read only for someone with a vaccine to name; without it, the lines name them.
+          const names = all.length ? await this.vaccineNames().catch(() => new Map<string, string>()) : new Map<string, string>();
+          index.claimVaccines = all.map((v) => ({ ...v, named: claimVaccineName(index, v, names) }));
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} ${at}`);
           index.claimVaccinesUnread = `medrec’s immunizations, views/${p.id}/${at}, could not be read, so no vaccine a claim tells of is listed: ${e instanceof Error ? e.message : 'unknown error'}`;

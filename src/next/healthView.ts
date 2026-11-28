@@ -297,7 +297,7 @@ function doctorPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
       sheet.onHold.length ? section('Medicines on hold', list(sheet.onHold.map(medicineLine), '')) : null,
       sheet.endedByDate.length ? section('Medicines ended by their date', list(sheet.endedByDate.map(medicineLine), '')) : null,
       section('Problems', [list(sheet.problems.map((c) => [c, conditionName(idx, c.latest)] as const).map(([c, n]) => says(meta(n.name, icdOf(c) ? `ICD-10 ${icdOf(c)}${secondTitle(n) ? `, ${secondTitle(n)}` : ''}` : null, c.first ? `since ${dateText(c.first)}` : null), c)), none('problems', 'No active problems in these records.')), listNotes(sheet.notes.conditions, 'not on this sheet')]),
-      section('Vaccines', list(sheet.vaccines.map((v) => meta(v.name, v.doses.map((d) => (d.date ? dateText(d.date) : 'undated')).join(', '), v.fromClaim ? 'from a claim' : null)), none('vaccines', 'No vaccines in these records.'))),
+      section('Vaccines', list(sheet.vaccines.map((v) => meta(v.name, v.doses.map((d) => (d.date ? dateText(d.date) : 'undated')).join(', '), v.fromClaim ? 'from a claim' : null, v.printed)), none('vaccines', 'No vaccines in these records.'))),
       section('Labs, last two years', table(sheet.labs, none('labs', 'No lab results in the last two years.'))),
       section('Vital signs, last two years', table(sheet.vitals, none('vitals', 'No vital signs in the last two years.'))),
       section('Care team', list(sheet.careTeam.map((m) => meta(m.name, m.last ? `last seen ${dateText(m.last)}${m.place ? ` at ${m.place}` : ''}` : null, m.prescribes.length ? `prescribes ${m.prescribes.join(', ')}` : null)), none('careTeam', 'No doctors named in the last two years.'))),

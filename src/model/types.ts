@@ -231,6 +231,17 @@ export interface ImportRun {
   documents_added: number;
 }
 
+/** What a vaccine from a claim is called, and the claim's words as printed where they are not that (src/model/claimVaccines.ts). */
+export interface VaccineName {
+  title: string;
+  printed?: string;
+}
+
+/** A vaccine only a claim tells of, as medrec lists it, with its name. */
+export interface ClaimVaccine extends MedRecord {
+  named: VaccineName;
+}
+
 export interface PersonIndex {
   schema: string;
   person: string;
@@ -252,7 +263,7 @@ export interface PersonIndex {
   /** The names of these conditions' and claim diagnoses' codes (src/model/codeNames.ts), when the store found them written from this index. */
   codeNames?: CodeNames;
   /** The vaccines claims tell of (src/model/claimVaccines.ts), when the store found every immunization view written from this index. */
-  claimVaccines?: MedRecord[];
+  claimVaccines?: ClaimVaccine[];
   /** Why they are not known, in medrec's terms, for Technical details: absent where they are, or where medrec writes none. */
   claimVaccinesUnread?: string;
   /** The labels of the providers these items print (src/model/providerLabels.ts), when the store found them written from this index. */
