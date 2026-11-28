@@ -147,14 +147,23 @@ test('the site says which medrec contract it follows, to anyone, as JSON', async
   expect(await res.json()).toEqual({ schema: 'own-your-health-app/medrec-contract/v1', follows: '0.9.10' });
 });
 
+/** What Read again says when the views still do not read. */
+const STILL = 'This folder’s summary still couldn’t be read. What went wrong is under Technical details.';
+
 test('a views.json that does not read opens the folder, says so once with its items held, and reads it again on asking', async ({ page }) => {
   const overlay: Overlay = { [VIEWS]: '{' };
   await openSample(page, overlay);
   await expect(main(page)).toContainText('Where everyone stands');
   const note = page.locator('.banner-views');
   const again = note.getByRole('button', { name: 'Read again' });
-  await expect(note).toHaveText('medrec’s views could not be read, so the folder’s summary is missing: everyone’s items are left off shared screens, and this app groups the visits itself.Read again');
+  // In words a family member knows; medrec's own term and the error wait under Technical details.
+  await expect(note.locator('> span')).toHaveText('This folder’s summary couldn’t be read. Until it can, shared screens show no one’s items, and visits are grouped by this app.');
   await expect(note).toHaveAttribute('role', 'status');
+  expect(await note.innerText()).not.toContain('medrec');
+  const tech = note.locator('details');
+  await tech.getByText('Technical details').click();
+  await expect(tech.locator('p')).toHaveText(/^medrec’s views, views\/views\.json, could not be read: \S/);
+  await tech.getByText('Technical details').click();
   await expect(page.getByRole('heading', { name: 'Update the app' })).toHaveCount(0);
   // One line, kept as the person moves about, so it is not said again.
   await note.evaluate((el) => el.setAttribute('data-first', ''));
@@ -167,8 +176,7 @@ test('a views.json that does not read opens the folder, says so once with its it
   await again.focus();
   await page.keyboard.press('Enter');
   const toast = page.locator('.toast');
-  await expect(toast).toHaveText(/^medrec’s views still could not be read: \S/);
-  expect((await toast.innerText()).match(/could not be read/g)).toHaveLength(1);
+  await expect(toast).toHaveText(STILL);
   await expect(page.getByRole('searchbox')).toHaveValue('vaccine');
   await expect(again).toBeFocused();
   await expect(page.locator('.banner-views[data-first]')).toHaveCount(1);
@@ -176,7 +184,7 @@ test('a views.json that does not read opens the folder, says so once with its it
   await again.focus();
   await page.keyboard.press('Enter');
   await page.getByRole('searchbox').focus();
-  await expect(toast).toHaveText(/^medrec’s views still could not be read: \S/);
+  await expect(toast).toHaveText(STILL);
   await expect(again).toHaveText('Read again');
   await expect(page.getByRole('searchbox')).toBeFocused();
   // medrec's views read: the note goes, and medrec's list of private items is in use.
@@ -194,7 +202,7 @@ test('Read again that finds views in a newer layout the app still may read says 
   await expect(note).toBeVisible();
   overlay[VIEWS] = JSON.stringify({ ...demoJson<Record<string, unknown>>(VIEWS), schema: 'medrec-views/v3', reader: '0.9.10' });
   await note.getByRole('button', { name: 'Read again' }).click();
-  await expect(page.locator('.toast')).toHaveText('medrec’s views are written by a newer medrec. Update the app. Until then it groups each person’s visits itself.');
+  await expect(page.locator('.toast')).toHaveText('This folder’s summary is written by a newer medrec. Update the app to use it.');
   await expect(note).toHaveCount(0);
 });
 
