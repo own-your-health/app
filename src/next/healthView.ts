@@ -17,7 +17,7 @@ import { button, card, chip, empty, link, row, type Ctx } from '../ui/components
 import { h, icon, type Child } from '../ui/dom';
 import { count, dateText, localDay } from '../ui/format';
 import { href, type Route } from '../ui/router';
-import { headedRows, isText, listNotes, prescriptionOf, saidLines, standingMeta, standingNote } from '../ui/standing';
+import { fillDay, headedRows, isText, listNotes, prescriptionOf, saidLines, standingMeta, standingNote } from '../ui/standing';
 import { eventsCard } from './eventView';
 import { ageWords, refillRow, vaccinesDueRow, visitRow } from './homeView';
 import { coverageOf, currentOf, doctorSheet, healthOf, icdOf, openTo, privateOf, resultPrivate, trendOf, type HealthItems, type SheetSection } from './health';
@@ -87,7 +87,7 @@ function conditionRow(p: Person, idx: PersonIndex, c: ConditionItem, from: From)
   });
 }
 
-const filledText = (m: MedicineItem) => (m.lastFill?.date ? `filled ${dateText(m.lastFill.date)}${m.lastFill.pharmacy ? ` at ${m.lastFill.pharmacy}` : ''}` : null);
+const filledText = (m: MedicineItem) => (m.lastFill?.date ? `filled ${fillDay(m.lastFill)}${m.lastFill.pharmacy ? ` at ${m.lastFill.pharmacy}` : ''}` : null);
 const dosageOf = (m: MedicineItem) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : null);
 
 function medicineRow(p: Person, idx: PersonIndex, m: MedicineItem, from: From, today: string, title: string | undefined, fill: string | null): HTMLElement {
@@ -268,7 +268,7 @@ function doctorPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
   const list = (items: Child[], none: string) => (items.length ? h('ul', { class: 'sheet-list' }, items.map((x) => h('li', null, x))) : h('p', { class: 'muted' }, none));
   // What each source says of a line, under it: where they differ, that first.
   const says = (line: string, x: { standing?: ItemStanding }): Child => (x.standing ? [line, h('div', { class: 'small muted' }, meta(x.standing.differs && 'sources differ', x.standing.unheard.length > 0 && 'not every source heard', saidLines(x.standing).join('; ')))] : line);
-  const medicineLine = (m: MedicineItem) => says(meta(m.name, dosageOf(m), m.prescriber ?? null, m.standing?.group === 'endedByDate' ? isText(m.standing.of, today).replace(/^./, (c) => c.toLowerCase()) : null, m.lastFill?.date ? `last filled ${dateText(m.lastFill.date)}` : null), m);
+  const medicineLine = (m: MedicineItem) => says(meta(m.name, dosageOf(m), m.prescriber ?? null, m.standing?.group === 'endedByDate' ? isText(m.standing.of, today).replace(/^./, (c) => c.toLowerCase()) : null, m.lastFill?.date ? `last filled ${fillDay(m.lastFill)}` : null), m);
   const table = (rows: LatestResult[], none: string) =>
     rows.length
       ? h(

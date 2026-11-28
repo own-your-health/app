@@ -116,8 +116,11 @@ describe('medicines', () => {
     expect([capsule.first, capsule.latest.id]).toEqual(['2024-02-18', id('endsaaaa')]);
     // A fill only a payer's claim tells of is said to be one.
     const st = idx.standing!;
-    const claimed: PersonIndex = { ...idx, standing: { ...st, records: new Map([...st.records].map(([k, s]) => [k, k === id('endsaaaa') ? { ...s, filled: s.filled.map((f) => ({ ...f, fromClaim: true as const })) } : s])) } };
-    expect([capsule.standing!.filledFromClaim, find(medicineList(claimed, DAY).endedByDate, 'Sample capsule').standing]).toMatchObject([undefined, { filled: '2024-05-02', filledFromClaim: true }]);
+    const claimed = (date?: string): PersonIndex => ({ ...idx, standing: { ...st, records: new Map([...st.records].map(([k, s]) => [k, k === id('endsaaaa') ? { ...s, filled: s.filled.map((f, i) => ({ ...f, fromClaim: true as const, ...(date && i === 0 ? { date } : {}) })) } : s])) } });
+    const byClaim = (date?: string) => find(medicineList(claimed(date), DAY).endedByDate, 'Sample capsule');
+    expect([capsule.standing!.filledFromClaim, byClaim().standing]).toMatchObject([undefined, { filled: '2024-05-02', filledFromClaim: true }]);
+    // The pharmacy's fill of that day stays the last; a claim's of a later day is, with no pharmacy or supply.
+    expect([byClaim().lastFill, byClaim('2024-05-10').lastFill]).toEqual([capsule.lastFill, { date: '2024-05-10', fromClaim: true }]);
   });
 
   it('take a fill of any status that says it was given, by its medicine’s code or name, and none entered in error by its verification alone', () => {

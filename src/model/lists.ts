@@ -272,7 +272,8 @@ export interface MedicineItem extends MedicineGroup {
   known: string[];
   prescriber?: string;
   /** The newest fill, from a dispense record. */
-  lastFill?: { date?: string; pharmacy?: string; daysSupply?: number };
+  /** Its newest fill: a pharmacy's record, or a payer's claim where only one tells of a newer fill after its end (medrec 0.9.11 and later), with no pharmacy or supply. */
+  lastFill?: { date?: string; pharmacy?: string; daysSupply?: number; fromClaim?: true };
   provenance: Provenance[];
   /** What medicines of one code or name share: the heading their prescriptions are under. */
   heading: string;
@@ -360,7 +361,10 @@ function prescriptions(index: PersonIndex, s: ByStanding, may: May): MedicineLis
   // Its own date, words and prescriber; of its medicine's fills, what they say of the filling: one may be of another prescription.
   const prescription = (i: ListItem): MedicineItem => {
     const heading = i.standing!.of.line;
-    return { ...medicine({ key: i.key, name: i.name, latest: i.latest, records: [i.latest, ...(fills.get(heading) ?? [])], active: i.standing!.group === 'current' }, heading), first: i.first, prescriber: str(i.latest.fields.prescriber), standing: i.standing };
+    const m: MedicineItem = { ...medicine({ key: i.key, name: i.name, latest: i.latest, records: [i.latest, ...(fills.get(heading) ?? [])], active: i.standing!.group === 'current' }, heading), first: i.first, prescriber: str(i.latest.fields.prescriber), standing: i.standing };
+    // A claim's fill newer than any the pharmacy's records give is its last fill, so no page gives an older one as the last.
+    const { filled, filledFromClaim } = i.standing!;
+    return filled && filledFromClaim && !(m.lastFill?.date && m.lastFill.date >= filled) ? { ...m, lastFill: { date: filled, fromClaim: true } } : m;
   };
   const all = s.all.map(prescription);
   const prescribed = new Set(all.map((m) => m.heading));

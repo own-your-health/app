@@ -107,11 +107,22 @@ test('Health and its sheet for a doctor have the same lists, with what they leav
   await expect(sheet.locator('li', { hasText: 'Sample capsule' })).toContainText('ended by its date, Mar 31, 2024 (prescription) · last filled May 2, 2024');
 });
 
-test('a fill only a payer’s claim tells of is said to be from a claim', async ({ page }) => {
+test('a fill only a payer’s claim tells of is said to be from a claim, and is the last fill where it is newer', async ({ page }) => {
   // medrec 0.9.11 and later: standing.json's filled[].from_claim.
-  await lay(page, standingCase(ALEX, { said: (records) => (records[id('endsaaaa')]!.filled as object[]).forEach((f) => Object.assign(f, { from_claim: true })) }));
+  const claimed = (date?: string) => standingCase(ALEX, { said: (records) => (records[id('endsaaaa')]!.filled as object[]).forEach((f, i) => Object.assign(f, { from_claim: true }, date && i === 0 ? { date } : {})) });
+  const head = page.locator('main .card').first().locator('p').first();
+  const last = page.locator('.kv-row', { has: page.locator('dt', { hasText: 'Last filled' }) }).locator('dd');
+  await lay(page, claimed());
   await go(page, `#/p/${ALEX}/r/${id('endsaaaa')}`);
-  await expect(page.locator('main .card').first().locator('p').first()).toContainText('Medicine · Ended by its date, Mar 31, 2024 (prescription), filled May 2, 2024 (from a claim)');
+  await expect(head).toContainText('Medicine · Ended by its date, Mar 31, 2024 (prescription), filled May 2, 2024 (from a claim)');
+  // The pharmacy's record of that day is the last fill, so nothing says claim.
+  await expect(last).toHaveText('May 2, 2024');
+  await lay(page, claimed('2024-05-10'));
+  await page.reload();
+  await expect(head).toContainText('filled May 10, 2024 (from a claim)');
+  await expect(last).toHaveText('May 10, 2024 (from a claim)');
+  await go(page, `#/p/${ALEX}/medicines`);
+  await expect(card(page, /^Ended by its date$/).locator('.row')).toContainText(['last filled May 10, 2024 (from a claim)']);
 });
 
 test('a record’s page says what it is and what each source says of it', async ({ page }) => {

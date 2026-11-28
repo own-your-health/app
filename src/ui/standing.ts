@@ -50,6 +50,9 @@ export function isWord(of: Standing, day: string): string {
   }
 }
 
+/** A fill's day, said to be from a claim where only a payer's claim tells of it. */
+export const fillDay = (f: { date?: string; fromClaim?: true }): string => `${dateText(f.date)}${f.fromClaim ? ' (from a claim)' : ''}`;
+
 /** The same, with a medicine's day, what ended on it, and a fill after it, said to be from a claim where only a payer's claim tells of it. */
 export function isText(of: Standing, day: string, filled?: string, fromClaim?: boolean): string {
   if (groupOn(of, day) !== 'endedByDate') return isWord(of, day);
