@@ -53,6 +53,12 @@ export function paidCase(): Overlay {
   return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 }
 
+/** The sample with Robin's records medrec's own fixture of vaccines claims tell of, as medrec 0.9.11 writes them, and with the household's mark of one claim private for `marked` (scripts/vaccine-fixtures.mjs). */
+export function vaccineCase(name: 'claims' | 'marked' = 'claims'): Overlay {
+  const dir = join(FIXTURES, 'vaccines', name);
+  return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+}
+
 interface StandingRecord {
   id: string;
   display: string;

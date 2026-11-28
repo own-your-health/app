@@ -389,16 +389,19 @@ export function underHeadings(xs: MedicineItem[]): MedicineItem[][] {
 /** One vaccine, by its code, with the doses given oldest first. */
 export interface VaccineItem extends ListItem {
   doses: MedRecord[];
+  /** One dose a payer's claim tells of, which no filed record has (medrec 0.9.11 and later): its claim's id. */
+  fromClaim?: true;
 }
 
 /**
  * Doses given, one entry per vaccine with the most recent dose first, and
- * the records of doses not given (FHIR not-done), newest first.
+ * the records of doses not given (FHIR not-done), newest first. A vaccine
+ * only a claim tells of is an entry of its own, never one of a vaccine's
+ * doses (src/model/claimVaccines.ts).
  */
 export function vaccineList(index: PersonIndex): { given: VaccineItem[]; notGiven: MedRecord[] } {
   const imm = index.records.filter((r) => r.kind === 'immunization');
-  const given = items(imm.filter(isDoseGiven))
-    .map((i): VaccineItem => ({ ...i, doses: [...i.records].reverse() }))
-    .sort(newestFirst);
+  const claimed = (index.claimVaccines ?? []).map((v): VaccineItem => ({ key: v.key, name: v.display || 'Vaccine', latest: v, records: [v], ...(v.date ? { first: v.date } : {}), provenance: v.provenance, doses: [v], fromClaim: true }));
+  const given = [...items(imm.filter(isDoseGiven)).map((i): VaccineItem => ({ ...i, doses: [...i.records].reverse() })), ...claimed].sort(newestFirst);
   return { given, notGiven: sortByDateDesc(imm.filter((r) => r.status === 'not-done')) };
 }
