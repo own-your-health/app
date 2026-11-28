@@ -1610,6 +1610,12 @@ mark {
   overflow-wrap: anywhere;
 }
 
+/* A banner's own fold takes its own line under the words and the button. */
+.banner .error-details {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
 /* The welcome screen's links to medrec and the guide. */
 .link-list {
   display: grid;

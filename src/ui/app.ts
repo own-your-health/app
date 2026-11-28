@@ -54,8 +54,8 @@ type Phase =
   | { name: 'ready' }
   | { name: 'message'; title: string; text: string; actions?: HTMLElement[]; focus?: boolean };
 
-/** What the page says while medrec's views do not read. */
-const VIEWS_UNREAD = 'medrec’s views could not be read, so the folder’s summary is missing: everyone’s items are left off shared screens, and this app groups the visits itself.';
+/** What the page says while medrec's views do not read, in words a family member knows; medrec's term is under Technical details. */
+const VIEWS_UNREAD = 'This folder’s summary couldn’t be read. Until it can, shared screens show no one’s items, and visits are grouped by this app.';
 
 /** In sessionStorage: the build this tab last reloaded to because a folder needed a newer app. */
 const UPDATE_TRIED = 'update-tried';
@@ -91,9 +91,20 @@ export class App {
   /** A newer build of the app is on the site: a line that stays until the page reloads. */
   private update = h('div', { class: 'banner-slot', 'aria-live': 'polite' });
   private sampleBanner = h('div', { class: 'banner banner-sample' }, h('span', { class: 'chip chip-attention' }, 'Sample data'), h('span', null, 'Invented records. Nothing is saved.'));
-  /** While views.json does not read: one line, kept across redraws so it is said once and its button keeps focus. */
+  /**
+   * While views.json does not read: one line, kept across redraws so it is
+   * said once and its button keeps focus. Only the sentence is the status;
+   * opening the fold reads out nothing again.
+   */
   private viewsButton = button('Read again', () => void this.readAgain(), { small: true });
-  private viewsBanner = h('div', { class: 'banner banner-views', role: 'status' }, h('span', null, VIEWS_UNREAD), this.viewsButton);
+  private viewsDetail = h('p');
+  private viewsBanner = h(
+    'div',
+    { class: 'banner banner-views' },
+    h('span', { role: 'status' }, VIEWS_UNREAD),
+    this.viewsButton,
+    h('details', { class: 'error-details', 'aria-live': 'off' }, h('summary', null, 'Technical details'), this.viewsDetail),
+  );
   private readingAgain = false;
   /** The build this page runs, from its own script's address. */
   private readonly build = buildOf(document.querySelector('script[type="module"][src]')?.getAttribute('src') ?? '');
@@ -583,7 +594,10 @@ export class App {
     this.tabs.replaceChildren(...(ready ? [tabBar(parseRoute(location.hash))] : []));
     if (this.demo && ready && !this.sampleBanner.isConnected) this.banner.prepend(this.sampleBanner);
     // views.json did not read: the app holds every item that may be private, and says so once, with a way to try again.
-    const unread = ready && this.store?.viewsError?.kind === 'unreadable';
+    const err = ready ? this.store?.viewsError : null;
+    const unread = err?.kind === 'unreadable';
+    const detail = unread ? `medrec’s views, views/views.json, could not be read: ${err.detail ?? 'unknown error'}` : '';
+    if (this.viewsDetail.textContent !== detail) this.viewsDetail.textContent = detail;
     if (unread && !this.viewsBanner.isConnected) this.banner.append(this.viewsBanner);
     if (!unread) this.viewsBanner.remove();
   }
@@ -614,8 +628,8 @@ export class App {
     if (failed instanceof FolderError && (failed.kind === 'newer_reader' || failed.kind === 'newer_format')) return this.outOfDate(failed.message);
     const err = store.viewsError;
     if (failed) this.toast(`The records could not be read again, so these are from before. ${failed instanceof Error ? failed.message : 'unknown error'}`, 'error');
-    else if (err?.kind === 'unreadable') this.toast(`medrec’s views still could not be read: ${err.detail ?? 'unknown error'}`, 'error');
-    else if (err?.kind === 'newer_format') this.toast(err.text, 'error');
+    else if (err?.kind === 'unreadable') this.toast('This folder’s summary still couldn’t be read. What went wrong is under Technical details.', 'error');
+    else if (err?.kind === 'newer_format') this.toast('This folder’s summary is written by a newer medrec. Update the app to use it.', 'error');
     this.drawIfNew(store);
     this.renderBar();
     // Back to the button only where the person has not moved on meanwhile: the disabled button let focus fall to the page.
