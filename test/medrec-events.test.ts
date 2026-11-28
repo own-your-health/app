@@ -146,7 +146,7 @@ describe('when the store uses medrec’s events', () => {
     expect([...unchecked.eventsNotes.values()].map((n) => n.kind)).toEqual(['unchecked', 'unchecked', 'unchecked', 'unchecked']);
 
     const noViews = await loadWith((path, text) => (path === 'views/views.json' ? 'not json' : text));
-    expect(noViews.viewsError).toEqual({ kind: 'unreadable', text: 'medrec’s views could not be read: views/views.json is not valid JSON. The app groups each person’s visits itself.' });
+    expect(noViews.viewsError).toEqual({ kind: 'unreadable', text: 'medrec’s views could not be read: views/views.json is not valid JSON. The app groups each person’s visits itself.', detail: 'views/views.json is not valid JSON.' });
     expect(Object.values(grouped(noViews))).toEqual([false, false, false, false]);
     expect(noViews.indexErrors.size).toBe(0);
 

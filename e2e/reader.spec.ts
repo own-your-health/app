@@ -147,6 +147,57 @@ test('the site says which medrec contract it follows, to anyone, as JSON', async
   expect(await res.json()).toEqual({ schema: 'own-your-health-app/medrec-contract/v1', follows: '0.9.10' });
 });
 
+test('a views.json that does not read opens the folder, says so once with its items held, and reads it again on asking', async ({ page }) => {
+  const overlay: Overlay = { [VIEWS]: '{' };
+  await openSample(page, overlay);
+  await expect(main(page)).toContainText('Where everyone stands');
+  const note = page.locator('.banner-views');
+  const again = note.getByRole('button', { name: 'Read again' });
+  await expect(note).toHaveText('medrec’s views could not be read, so the folder’s summary is missing: everyone’s items are left off shared screens, and this app groups the visits itself.Read again');
+  await expect(note).toHaveAttribute('role', 'status');
+  await expect(page.getByRole('heading', { name: 'Update the app' })).toHaveCount(0);
+  // One line, kept as the person moves about, so it is not said again.
+  await note.evaluate((el) => el.setAttribute('data-first', ''));
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(main(page)).toContainText('Not listed: everyone’s items are left off shared screens');
+  await page.evaluate(() => (location.hash = '#/search'));
+  await expect(page.locator('.banner-views[data-first]')).toHaveCount(1);
+  // Still not readable: the error is said once, what the person typed stays, and the button keeps focus.
+  await page.getByRole('searchbox').fill('vaccine');
+  await again.focus();
+  await page.keyboard.press('Enter');
+  const toast = page.locator('.toast');
+  await expect(toast).toHaveText(/^medrec’s views still could not be read: \S/);
+  expect((await toast.innerText()).match(/could not be read/g)).toHaveLength(1);
+  await expect(page.getByRole('searchbox')).toHaveValue('vaccine');
+  await expect(again).toBeFocused();
+  await expect(page.locator('.banner-views[data-first]')).toHaveCount(1);
+  // Moved on while it read: focus stays where the person put it.
+  await again.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('searchbox').focus();
+  await expect(toast).toHaveText(/^medrec’s views still could not be read: \S/);
+  await expect(again).toHaveText('Read again');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  // medrec's views read: the note goes, and medrec's list of private items is in use.
+  delete overlay[VIEWS];
+  await again.click();
+  await expect(note).toHaveCount(0);
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(main(page)).toContainText('Left off shared screens, as medrec lists them');
+});
+
+test('Read again that finds views in a newer layout the app still may read says to update, and the line goes', async ({ page }) => {
+  const overlay: Overlay = { [VIEWS]: '{' };
+  await openSample(page, overlay);
+  const note = page.locator('.banner-views');
+  await expect(note).toBeVisible();
+  overlay[VIEWS] = JSON.stringify({ ...demoJson<Record<string, unknown>>(VIEWS), schema: 'medrec-views/v3', reader: '0.9.10' });
+  await note.getByRole('button', { name: 'Read again' }).click();
+  await expect(page.locator('.toast')).toHaveText('medrec’s views are written by a newer medrec. Update the app. Until then it groups each person’s visits itself.');
+  await expect(note).toHaveCount(0);
+});
+
 test.describe('signed in to Drive', () => {
   async function signIn(page: Page, context: BrowserContext, overlay: Overlay = {}): Promise<FakeGoogle> {
     const google = new FakeGoogle(new Date('2026-11-22T20:00:00Z'));

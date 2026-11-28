@@ -116,8 +116,8 @@ export class Store {
   status: StatusRead = { kind: 'missing' };
   indexes = new Map<string, PersonIndex>();
   indexErrors = new Map<string, string>();
-  /** views/views.json could not be read, and why: every person's visits are the app's own grouping, and their private items unknown. */
-  viewsError: { kind: 'newer_format' | 'unreadable'; text: string } | null = null;
+  /** Why views.json can't be used: every person's visits are then the app's own grouping, and their private items unknown. `text` says so in full; `detail` is the error alone, where it did not read. */
+  viewsError: { kind: 'newer_format' | 'unreadable'; text: string; detail?: string } | null = null;
   /** Each person whose visits are the app's own grouping although medrec wrote events for them, and why. */
   eventsNotes = new Map<string, EventsNote>();
   pending: PendingRequest[] = [];
@@ -298,9 +298,10 @@ export class Store {
       // Views a newer contract governs: nothing of the folder is read by this app's own rules either.
       if (e instanceof FolderError && e.kind === 'newer_reader') throw e;
       const newer = e instanceof FolderError && e.kind === 'newer_format';
+      const detail = e instanceof Error ? e.message : 'unknown error';
       this.viewsError = newer
         ? { kind: 'newer_format', text: 'medrec’s views are written by a newer medrec. Update the app. Until then it groups each person’s visits itself.' }
-        : { kind: 'unreadable', text: `medrec’s views could not be read: ${e instanceof Error ? e.message : 'unknown error'} The app groups each person’s visits itself.` };
+        : { kind: 'unreadable', text: `medrec’s views could not be read: ${detail} The app groups each person’s visits itself.`, detail };
       return null;
     }
   }
