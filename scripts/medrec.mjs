@@ -45,6 +45,37 @@ function commandAt(name, version) {
   return found;
 }
 
+/** The sample's release, as the version it says it is, else an error naming the one to set. */
+function releaseBinary(release) {
+  const binary = commandAt(process.env.MEDREC ?? 'medrec', release);
+  const version = execFileSync(binary, ['-V'], { encoding: 'utf8' }).trim().split(/\s+/)[1];
+  if (version !== release) throw new Error(`medrec ${version} writes this differently: set MEDREC to medrec ${release}`);
+  return binary;
+}
+
+/** All medrec gets of the environment in a scratch home, but its PATH. */
+const scratchEnv = (home) => ({
+  ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}),
+  HOME: home,
+  XDG_CONFIG_HOME: join(home, '.config'),
+  XDG_DATA_HOME: join(home, '.local', 'share'),
+  XDG_CACHE_HOME: join(home, '.cache'),
+  XDG_STATE_HOME: join(home, '.local', 'state'),
+  MEDREC_PROFILE: 'demo',
+  MEDREC_KEYCHAIN_SERVICE: 'own-your-health-app-sample',
+  TZ: 'America/New_York',
+  LANG: 'C.UTF-8',
+  NO_COLOR: '1',
+});
+
+/** The code tables the sample's release records, each with the size, SHA-256 and rows of the file it keeps (`medrec tables list --json`), asked in a scratch home of its own. */
+export function recordedTables(release = VERSION) {
+  const binary = releaseBinary(release);
+  const home = mkdtempSync(join(tmpdir(), 'medrec-tables-'));
+  const out = execFileSync(binary, ['tables', 'list', '--json'], { env: { PATH: '/usr/bin:/bin', ...scratchEnv(home) }, encoding: 'utf8' });
+  return JSON.parse(out).items;
+}
+
 /** The moment the sample is as of; the app moves its loads' times from here to now. */
 export const ANCHOR = '2026-11-22T20:00:00Z';
 /** The seconds since 1970 `before` (seconds) the anchor, and that time. */
@@ -58,9 +89,7 @@ export const iso = (before) => new Date(seconds(before) * 1000).toISOString().re
  * the sample's release, or another where a case says which.
  */
 export function scratchMachine(root, { alone = false, release = VERSION } = {}) {
-  const binary = commandAt(process.env.MEDREC ?? 'medrec', release);
-  const version = execFileSync(binary, ['-V'], { encoding: 'utf8' }).trim().split(/\s+/)[1];
-  if (version !== release) throw new Error(`medrec ${version} writes this differently: set MEDREC to medrec ${release}`);
+  const binary = releaseBinary(release);
   const home = mkdtempSync(join(tmpdir(), 'medrec-demo-'));
   const bin = join(home, 'bin');
   mkdirSync(bin);
@@ -70,17 +99,7 @@ export function scratchMachine(root, { alone = false, release = VERSION } = {}) 
   mkdirSync(loaded);
   const env = {
     PATH: alone ? bin : `${bin}:${process.env.PATH ?? '/usr/bin:/bin'}`,
-    ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}),
-    HOME: home,
-    XDG_CONFIG_HOME: join(home, '.config'),
-    XDG_DATA_HOME: join(home, '.local', 'share'),
-    XDG_CACHE_HOME: join(home, '.cache'),
-    XDG_STATE_HOME: join(home, '.local', 'state'),
-    MEDREC_PROFILE: 'demo',
-    MEDREC_KEYCHAIN_SERVICE: 'own-your-health-app-sample',
-    TZ: 'America/New_York',
-    LANG: 'C.UTF-8',
-    NO_COLOR: '1',
+    ...scratchEnv(home),
     SAMPLE_LOADED: loaded,
     [MAC ? 'DYLD_INSERT_LIBRARIES' : 'LD_PRELOAD']: shim,
   };
