@@ -670,3 +670,15 @@ test('costs say when a coverage changed inside the period shown', async ({ page 
   await expect(page).toHaveURL(new RegExp(`#/money\\?who=${PEOPLE['Robin']}$`));
   await expect(page.locator('.card-head h2', { hasText: /^Coverage$/ })).toBeVisible();
 });
+
+test('a search typed just before leaving the page neither runs nor takes the address back', async ({ page }) => {
+  await page.goto('./?demo#/search');
+  await page.getByRole('searchbox').fill('vaccine');
+  // Within the 200 ms the search waits for more typing.
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/#\/settings$/);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('main')).toContainText('Records folder');
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+});

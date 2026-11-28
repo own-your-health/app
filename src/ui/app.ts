@@ -90,6 +90,11 @@ export class App {
   private banner = h('div', { class: 'banner-slot', 'aria-live': 'polite' });
   /** A newer build of the app is on the site: a line that stays until the page reloads. */
   private update = h('div', { class: 'banner-slot', 'aria-live': 'polite' });
+  private sampleBanner = h('div', { class: 'banner banner-sample' }, h('span', { class: 'chip chip-attention' }, 'Sample data'), h('span', null, 'Invented records. Nothing is saved.'));
+  /** While views.json does not read: one line, kept across redraws so it is said once and its button keeps focus. */
+  private viewsButton = button('Read again', () => void this.readAgain(), { small: true });
+  private viewsBanner = h('div', { class: 'banner banner-views', role: 'status' }, h('span', null, VIEWS_UNREAD), this.viewsButton);
+  private readingAgain = false;
   /** The build this page runs, from its own script's address. */
   private readonly build = buildOf(document.querySelector('script[type="module"][src]')?.getAttribute('src') ?? '');
   private lookForUpdate = updateWatcher({
@@ -576,34 +581,44 @@ export class App {
       ),
     );
     this.tabs.replaceChildren(...(ready ? [tabBar(parseRoute(location.hash))] : []));
-    if (this.demo && ready) {
-      this.banner.replaceChildren(h('div', { class: 'banner banner-sample' }, h('span', { class: 'chip chip-attention' }, 'Sample data'), h('span', null, 'Invented records. Nothing is saved.')));
-    }
+    if (this.demo && ready && !this.sampleBanner.isConnected) this.banner.prepend(this.sampleBanner);
     // views.json did not read: the app holds every item that may be private, and says so once, with a way to try again.
-    this.banner.querySelector('.banner-views')?.remove();
-    if (ready && this.store?.viewsError?.kind === 'unreadable') {
-      const again = button('Read again', () => void this.readAgain(again), { small: true });
-      this.banner.append(h('div', { class: 'banner banner-views', role: 'status' }, h('span', null, VIEWS_UNREAD), again));
-    }
+    const unread = ready && this.store?.viewsError?.kind === 'unreadable';
+    if (unread && !this.viewsBanner.isConnected) this.banner.append(this.viewsBanner);
+    if (!unread) this.viewsBanner.remove();
   }
 
-  /** Reads the folder again now, at the person's asking, and says what came of it. */
-  private async readAgain(again: HTMLButtonElement): Promise<void> {
+  /**
+   * Reads the folder again now, at the person's asking, and says what came of
+   * it. The page is drawn again as a read the app does itself is: only where
+   * something changed, and not over what the person is typing or reading.
+   */
+  private async readAgain(): Promise<void> {
     const store = this.store;
-    if (!store) return;
-    again.disabled = true;
-    again.textContent = 'Reading…';
+    if (!store || this.readingAgain) return;
+    const focused = document.activeElement === this.viewsButton;
+    this.readingAgain = true;
+    this.viewsButton.disabled = true;
+    this.viewsButton.textContent = 'Reading…';
+    let failed: unknown = null;
     try {
       await store.reload();
     } catch (e) {
-      if (store !== this.store) return;
-      if (e instanceof FolderError && (e.kind === 'newer_reader' || e.kind === 'newer_format')) return this.outOfDate(e.message);
-      this.toast(`The records could not be read again, so these are from before. ${e instanceof Error ? e.message : 'unknown error'}`, 'error');
-      return this.renderBar();
+      failed = e;
+    } finally {
+      this.readingAgain = false;
+      this.viewsButton.disabled = false;
+      this.viewsButton.textContent = 'Read again';
     }
     if (store !== this.store) return;
-    if (store.viewsError?.kind === 'unreadable') this.toast(`medrec’s views still could not be read. ${store.viewsError.text}`, 'error');
-    this.render();
+    if (failed instanceof FolderError && (failed.kind === 'newer_reader' || failed.kind === 'newer_format')) return this.outOfDate(failed.message);
+    const err = store.viewsError;
+    if (failed) this.toast(`The records could not be read again, so these are from before. ${failed instanceof Error ? failed.message : 'unknown error'}`, 'error');
+    else if (err?.kind === 'unreadable') this.toast(`medrec’s views still could not be read: ${err.detail ?? 'unknown error'}`, 'error');
+    else if (err?.kind === 'newer_format') this.toast(err.text, 'error');
+    this.drawIfNew(store);
+    this.renderBar();
+    if (focused && this.viewsButton.isConnected) this.viewsButton.focus();
   }
 
   /** The one clock the views and the bar read. */

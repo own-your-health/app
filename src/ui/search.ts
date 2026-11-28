@@ -168,7 +168,9 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
   let run = 0;
   let kind = 'all';
   let who = opts.who && people.some((p) => p.id === opts.who) ? opts.who : 'all';
-  const address = () => history.replaceState(null, '', href(opts.route(lastQuery || undefined, words, who === 'all' ? undefined : who)));
+  // Once the page is left its address is another page's: a search typed just before then neither runs nor writes it.
+  const address = () => !ctx.leaving.aborted && history.replaceState(null, '', href(opts.route(lastQuery || undefined, words, who === 'all' ? undefined : who)));
+  ctx.leaving.addEventListener('abort', () => window.clearTimeout(timer));
 
   /** The store reads them once for each read of the records, which this page stays open through. */
   const loadTexts = async (): Promise<Map<string, PersonText | null>> => {
