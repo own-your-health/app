@@ -618,7 +618,8 @@ export class App {
     else if (err?.kind === 'newer_format') this.toast(err.text, 'error');
     this.drawIfNew(store);
     this.renderBar();
-    if (focused && this.viewsButton.isConnected) this.viewsButton.focus();
+    // Back to the button only where the person has not moved on meanwhile: the disabled button let focus fall to the page.
+    if (focused && this.viewsButton.isConnected && (document.activeElement === document.body || document.activeElement === this.viewsButton)) this.viewsButton.focus();
   }
 
   /** The one clock the views and the bar read. */

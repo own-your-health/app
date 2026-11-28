@@ -116,8 +116,7 @@ export class Store {
   status: StatusRead = { kind: 'missing' };
   indexes = new Map<string, PersonIndex>();
   indexErrors = new Map<string, string>();
-  /** views/views.json could not be read, and why: every person's visits are the app's own grouping, and their private items unknown. */
-  /** Why views.json can't be used: `text` says so in full, `detail` is the error alone, where it did not read. */
+  /** Why views.json can't be used: every person's visits are then the app's own grouping, and their private items unknown. `text` says so in full; `detail` is the error alone, where it did not read. */
   viewsError: { kind: 'newer_format' | 'unreadable'; text: string; detail?: string } | null = null;
   /** Each person whose visits are the app's own grouping although medrec wrote events for them, and why. */
   eventsNotes = new Map<string, EventsNote>();

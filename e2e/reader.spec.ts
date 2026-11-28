@@ -172,6 +172,13 @@ test('a views.json that does not read opens the folder, says so once with its it
   await expect(page.getByRole('searchbox')).toHaveValue('vaccine');
   await expect(again).toBeFocused();
   await expect(page.locator('.banner-views[data-first]')).toHaveCount(1);
+  // Moved on while it read: focus stays where the person put it.
+  await again.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('searchbox').focus();
+  await expect(toast).toHaveText(/^medrec’s views still could not be read: \S/);
+  await expect(again).toHaveText('Read again');
+  await expect(page.getByRole('searchbox')).toBeFocused();
   // medrec's views read: the note goes, and medrec's list of private items is in use.
   delete overlay[VIEWS];
   await again.click();
