@@ -32,6 +32,8 @@ export interface Said {
 export interface Filled {
   record: string;
   date?: string;
+  /** Known only from a payer's claim, which `record` is (medrec 0.9.11 and later): said wherever the fill is. */
+  fromClaim?: true;
 }
 
 export interface Standing {
@@ -99,7 +101,7 @@ function standing(id: string, raw: unknown): [string, Standing][] {
         ...(differsAfter ? { differsAfter } : {}),
         ...(until ? { until } : {}),
         ...(untilOf ? { untilOf } : {}),
-        filled: objects(raw.filled).flatMap((f): Filled[] => (text(f.record) ? [{ record: text(f.record)!, ...(text(f.date) ? { date: text(f.date)! } : {}) }] : [])),
+        filled: objects(raw.filled).flatMap((f): Filled[] => (text(f.record) ? [{ record: text(f.record)!, ...(text(f.date) ? { date: text(f.date)! } : {}), ...(f.from_claim === true ? { fromClaim: true as const } : {}) }] : [])),
       },
     ],
   ];

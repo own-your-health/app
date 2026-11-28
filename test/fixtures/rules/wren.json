@@ -39,7 +39,7 @@
           "fetched_at": "2026-11-14T20:03:00Z",
           "filed_at": "2026-11-14T20:03:00Z",
           "raw_path": "Wren Example/Records/uhc-example-health-plan/Coverage/coverage-b686bca6.json",
-          "filed_by": "medrec 0.9.10"
+          "filed_by": "medrec 0.9.11"
         }
       ]
     }

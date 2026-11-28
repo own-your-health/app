@@ -35,11 +35,11 @@ jobs:
       # Installing the app needs the manifest linked and every icon present.
       - name: Production build carries the manifest and its icons
         run: node scripts/check-install.mjs dist
-      # The sample is what medrec 0.9.10 writes, by this exact build.
-      - name: Install medrec 0.9.10
+      # The sample is what medrec 0.9.11 writes, by this exact build.
+      - name: Install medrec 0.9.11
         env:
-          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.10/medrec-x86_64-unknown-linux-gnu.tar.gz
-          MEDREC_SHA256: 5f676d81626b4803a2c40cc1c75425cf63b3639f06bd8f003e1aa85aac3b06b0
+          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.11/medrec-x86_64-unknown-linux-gnu.tar.gz
+          MEDREC_SHA256: 9b428f2bb9a31a06fbd3e0d65e441a4d3f60b48d5fcca68bd5c821c734f81776
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/medrec.tar.gz" "$MEDREC_URL"
           echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec.tar.gz" | sha256sum -c -

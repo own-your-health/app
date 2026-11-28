@@ -32,7 +32,7 @@ import { h, icon, type Child } from '../dom';
 import { bytes, count, dateText, dateTime, localDay } from '../format';
 import type { Route } from '../router';
 import { differChip, errorCard } from '../inError';
-import { differing, fillText, isText, saidLines } from '../standing';
+import { differing, fillDay, fillText, isText, saidLines } from '../standing';
 import { visitContents, visitWhen } from '../visit';
 import { called } from '../../model/people';
 
@@ -393,7 +393,7 @@ function standingOf(ctx: Ctx, idx: PersonIndex, r: MedRecord, item: { standing?:
   const today = localDay(ctx.now());
   // One entered in error is in no list.
   const lines = saidLines(s ?? saidOf(idx.standing!, { records: [r.id], against: [], unheard: of.unheard }));
-  return { is: isText(of, today, s?.filled), says: ['Each source says', lines.length ? h('ul', { class: 'said-list' }, lines.map((x) => h('li', null, x))) : undefined] };
+  return { is: isText(of, today, s?.filled, s?.filledFromClaim), says: ['Each source says', lines.length ? h('ul', { class: 'said-list' }, lines.map((x) => h('li', null, x))) : undefined] };
 }
 
 function medicationView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
@@ -425,7 +425,7 @@ function medicationView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
       str(r.fields.dosage) ? h('p', { class: 'result-value result-value-text' }, str(r.fields.dosage)) : null,
       kv([
         ['Prescribed by', prescriber ? [named('prescriber', prescriber), noted('prescriber', prescriber)] : undefined],
-        ['Last filled', m?.lastFill ? [dateText(m.lastFill.date), m.lastFill.pharmacy ? [' at ', named('pharmacy', m.lastFill.pharmacy)] : null, m.lastFill.daysSupply ? ` for ${m.lastFill.daysSupply} days` : null, noted('pharmacy', m.lastFill.pharmacy)] : undefined],
+        ['Last filled', m?.lastFill ? [fillDay(m.lastFill), m.lastFill.pharmacy ? [' at ', named('pharmacy', m.lastFill.pharmacy)] : null, m.lastFill.daysSupply ? ` for ${m.lastFill.daysSupply} days` : null, noted('pharmacy', m.lastFill.pharmacy)] : undefined],
         ['How the records know of it', m?.known.length ? m.known.join(', ') : undefined],
         ...(st ? [st.says] : []),
       ]),

@@ -4,7 +4,7 @@
   "updated_at": "2026-11-22T19:58:00Z",
   "refresher": {
     "machine": "h_ft5ytns6qzpjjh2seg6x",
-    "medrec_version": "0.9.10",
+    "medrec_version": "0.9.11",
     "last_pass_at": "2026-11-22T19:58:00Z",
     "next_pass_at": "2026-11-22T20:03:00Z",
     "pass_every_secs": 300,

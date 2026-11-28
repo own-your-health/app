@@ -68,7 +68,7 @@ interface StandingRecord {
  * `hidden` names the records medrec's list has as private; `change` alters
  * records, `line` what medrec says is one medicine, and `schema` the layout.
  */
-export function standingCase(person: string, { standing = true, hidden = [], schema, change, line }: { standing?: boolean; hidden?: string[]; schema?: string; change?: (r: StandingRecord) => void; line?: (id: string, line: string) => string } = {}): Overlay {
+export function standingCase(person: string, { standing = true, hidden = [], schema, change, line, said: saying }: { standing?: boolean; hidden?: string[]; schema?: string; change?: (r: StandingRecord) => void; said?: (records: Record<string, Record<string, unknown>>) => void; line?: (id: string, line: string) => string } = {}): Overlay {
   const { people } = demoJson<{ people: { id: string; folder: string }[] }>('household.json');
   const views = demoJson<{ people: Record<string, { index: string; text: string | null; linked: Record<string, { index: string; text: string | null }>; files: Record<string, string> }> }>('views/views.json');
   const folder = people.find((p) => p.id === person)!.folder;
@@ -99,6 +99,7 @@ export function standingCase(person: string, { standing = true, hidden = [], sch
   for (const file of ['code-names', 'providers'] as const) delete v.files[`${file}.json`];
   const said = fixture<{ records: Record<string, { line: string }>; in_error: object }>('standing/medrec/standing.json');
   if (line) for (const [id, r] of Object.entries(said.records)) r.line = line(id, r.line);
+  saying?.(said.records);
   if (standing) {
     view('standing', { ...said, person, ...(schema ? { schema } : {}) });
     Object.assign(v, { in_error: said.in_error });
