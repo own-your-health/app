@@ -128,21 +128,28 @@ test('a table of vaccine codes that stalls does not hold the folder back: the cl
 
 test('a table of vaccine codes that could not be read is read again when the app comes to the front, and the vaccines are named', async ({ page }) => {
   await page.unroute(TABLE);
-  let failed = false;
+  let refused = 0;
+  let serve = false;
   await page.route(TABLE, (route) => {
-    if (failed) return route.fulfill({ contentType: 'text/plain', body: INVENTED });
-    failed = true;
+    if (serve) return route.fulfill({ contentType: 'text/plain', body: INVENTED });
+    refused += 1;
     return route.abort();
   });
   await lay(page, vaccineCase());
   await go(page, `#/p/${ROBIN}/immunizations`);
   await expect(doses(page).locator('.row-title').first()).toHaveText('SAMPLE VACCINE A');
   await expect(doses(page).locator('details', { hasText: 'Technical details' })).toContainText('could not be read, so vaccines from claims are named by their claims’ words');
+  // The open app's own try comes on its next look, and fails too; with the clock standing still the next is never due.
+  await expect.poll(() => refused).toBe(2);
+  await expect(doses(page).locator('.row-title').first()).toHaveText('SAMPLE VACCINE A');
+  // Only coming to the front reads it again now.
+  serve = true;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(doses(page).locator('.row-title')).toHaveText(['Sample A', 'Sample A', 'Sample A and Sample B', 'Sample B', 'Sample flu vaccine']);
   await expect(doses(page).locator('details', { hasText: 'Technical details' })).toHaveCount(0);
-  // The browser's word on the request the test refused, and nothing else.
-  expect(problems.filter((m) => m.includes('ERR_FAILED'))).toEqual(['Failed to load resource: net::ERR_FAILED']);
+  expect(refused).toBe(2);
+  // The browser's word on the requests the test refused, and nothing else.
+  expect(problems.filter((m) => m.includes('ERR_FAILED'))).toEqual(Array(2).fill('Failed to load resource: net::ERR_FAILED'));
   problems = problems.filter((m) => !m.includes('ERR_FAILED'));
 });
 
