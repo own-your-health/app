@@ -13,7 +13,7 @@ import { href, type Route } from '../ui/router';
 import { barPart, errorsLeft, householdEvents, inMonth, isMonth, listPage, markShape, monthLabel, monthOf, MONTHS, monthWeeks, onDay, shiftMonth, shown, type PersonEvent } from './calendar';
 import { doseCount } from './event';
 import { knownArea } from '../model/private';
-import { anyLeftOff, heldNotes } from './shared';
+import { heldNotes } from './shared';
 import { aheadView } from './aheadView';
 import { signInWords } from '../ui/views/sources';
 import { eventNumber, eventRoute, headline } from './eventView';
@@ -234,7 +234,8 @@ export function calendarView(ctx: Ctx, route: CalendarRoute): HTMLElement {
   const said = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
   const body = h('div', { class: 'stack' });
 
-  const left = !who && anyLeftOff(ctx.store);
+  // Everyone's calendar words an empty month the same whether or not anything is left off.
+  const left = !who;
   const draw = (focusToggle = false) => {
     const { events } = shown(all, who, showPrivate);
     // The same line whether or not anything is private, so it tells no one whether there is.

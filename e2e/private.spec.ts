@@ -53,11 +53,11 @@ test('someone whose private list can’t be used is left off every shared screen
     // Nothing held back is counted as private, and showing private events does not bring it back.
     await expect(page.locator('main'), path).not.toContainText(/\d private (item|event|paper|claim)/);
     const show = page.getByRole('button', { name: 'Show private events' });
-    if (await show.count()) {
+    if (/^#\/calendar\?(month|view=list)/.test(path)) {
       await show.click();
       await expect(page.locator('main'), path).not.toContainText(SAMS);
       await page.getByRole('button', { name: 'Hide private events' }).click();
-    }
+    } else await expect(show, path).toHaveCount(0);
   }
   // Everyone's search: none of Sam's, whatever is searched for.
   await go(page, '#/search?q=vitamin');
@@ -202,9 +202,9 @@ async function holds(page: Page, path: string, without?: string): Promise<string
 }
 
 /** The pages everyone's lists are on, whose words say nothing of how many private items there are. */
-const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/costs'], ['#/search?q=example']];
+const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=list'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/costs'], ['#/search?q=example']];
 
-const PARTS: typeof LISTS = [...LISTS, ['#/calendar?view=list', '.cal-private']];
+const PARTS: typeof LISTS = LISTS;
 /** Everyone's pages of providers the sample's open items name. */
 const PROVIDERS = [
   ['provider', ROBIN, itemId(ROBIN, 'records', (r) => r.kind === 'claim' && r.date === '2026-11-18')],

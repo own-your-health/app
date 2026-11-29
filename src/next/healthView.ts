@@ -4,7 +4,7 @@
 // noticing, Recently, then Quiet, which counts what is not news and links to
 // it. Hand to a doctor is a dense sheet in a clinician's terms. Private items
 // show on their person's own page, marked; they stay off everyone's view,
-// counted, and off the sheet unless turned on.
+// which says so in one fixed line, and off the sheet unless turned on.
 
 import { rangeText, rangeWords, unitText, verdict } from '../model/result';
 import { rangeFor } from '../model/flags';
@@ -23,7 +23,7 @@ import { ageWords, refillRow, vaccinesDueRow, visitRow } from './homeView';
 import { coverageOf, currentOf, doctorSheet, healthOf, icdOf, openTo, privateOf, resultPrivate, trendOf, type HealthItems, type SheetSection } from './health';
 import { privateChip } from './moneyParts';
 import { refillsDue, vaccineNeeds } from './needs';
-import { anyLeftOff, heldNotes } from './shared';
+import { heldNotes } from './shared';
 import { conditionName, secondTitle } from '../model/codeNames';
 import { isHeld, whyHeld } from '../model/private';
 import { called } from '../model/people';
@@ -205,7 +205,8 @@ function personPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
 function everyonePage(ctx: Ctx): HTMLElement {
   const store = ctx.store;
   const today = localDay(ctx.now());
-  const nothing = (words: string) => (anyLeftOff(store) ? 'Nothing listed here' : words);
+  // The same words whether or not anything is left off.
+  const nothing = () => 'Nothing listed here';
   const cards = store.household.people.map((p) => {
     const idx = store.index(p.id);
     if (!idx) return card({ title: called(p) }, h('p', { class: 'small muted' }, store.indexErrors.has(p.id) ? 'Their records could not be read.' : 'Loading their records…'));
@@ -225,9 +226,9 @@ function everyonePage(ctx: Ctx): HTMLElement {
     const one = next?.doses.length === 1 ? next.doses[0] : undefined;
     const coming = next ? `${one ? `${one.name}, dose ${one.next.dose}` : next.months !== undefined ? `${next.months}-month vaccines` : count(next.doses.length, 'vaccine dose')} from ${dateText(next.from)}` : null;
     const lines: [string, Child][] = [
-      ['Due', [dueNames.length ? `${count(dueNames.length, 'item')}: ${dueNames.join(', ')}` : nothing('Nothing now'), coming ? `. Next: ${coming}` : ''].join('')],
-      ['Current', [conditions.length ? count(conditions.length, 'condition') : null, medicines.length ? count(medicines.length, 'medicine') : null, allergies.length ? count(allergies.length, 'allergy', 'allergies') : null].filter(Boolean).join(', ') || nothing('Nothing in these records')],
-      ['Worth noticing', noticing.length ? noticing.map((x) => x.series.name).join(', ') : nothing('Nothing out of range')],
+      ['Due', [dueNames.length ? `${count(dueNames.length, 'item')}: ${dueNames.join(', ')}` : nothing(), coming ? `. Next: ${coming}` : ''].join('')],
+      ['Current', [conditions.length ? count(conditions.length, 'condition') : null, medicines.length ? count(medicines.length, 'medicine') : null, allergies.length ? count(allergies.length, 'allergy', 'allergies') : null].filter(Boolean).join(', ') || nothing()],
+      ['Worth noticing', noticing.length ? noticing.map((x) => x.series.name).join(', ') : nothing()],
     ];
     return card(
       { title: called(p), actions: chip(cov.words, cov.kind === 'records_and_claims' ? 'ok' : 'attention') },

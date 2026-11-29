@@ -941,7 +941,7 @@ dropped from the address.
   ICD-10 codes, vaccines, two years of labs and vital signs as tables, and
   the care team (who was seen in two years, and who prescribes the current
   medicines). It prints on its own. Private items stay off everyone's view,
-  counted. The sheet leaves them off, and any doctor known only from them,
+  which says so in one line, the same whether or not anything is private. The sheet leaves them off, and any doctor known only from them,
   until Include brings them back; leaving the sheet leaves them off again.
 - **Names for codes.** medrec 0.9.4 and later give each person's conditions
   and claim diagnoses the published ICD-10-CM title of their code, in
@@ -1236,8 +1236,8 @@ page count. Papers took the place of each person's list of documents. A
   them. The Everyone calendar and Health each say so in one fixed line, the
   same whether or not anything is private, and the calendar always has Show
   private events, which brings them back there until the calendar is left or
-  the page reloaded. Nothing about it is stored. While anything is left off, an empty list on either says that nothing
-  is listed there, not that there is nothing. The doctor's sheet
+  the page reloaded. Nothing about it is stored. An empty list on either says that nothing
+  is listed there, whether or not anything is left off. The doctor's sheet
   leaves private items off until they are included. A section it left
   something out of says "None listed here", never that nothing is known.
 
