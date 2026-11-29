@@ -44,6 +44,8 @@ export interface MedicinePage {
   /** How many records the medicine has in all, and its newest. */
   records: number;
   newest: string;
+  /** The prescription record medrec takes the dose, refills and good-until date from: its newest with a fill. */
+  factsOf?: string;
   name: string;
   dosage?: string;
   prescriber?: string;
@@ -171,6 +173,7 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
   return {
     ...base,
     name: line.name,
+    ...(p ? { factsOf: p.record } : {}),
     ...(dosage ? { dosage } : {}),
     ...(prescriber ? { prescriber } : {}),
     ...(prescribedBy ? { prescribedBy } : {}),

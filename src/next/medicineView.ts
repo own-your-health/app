@@ -10,7 +10,8 @@ import { card, chip, empty, kv, link, row, type Ctx } from '../ui/components';
 import { h, icon } from '../ui/dom';
 import { count, dateText, localDay } from '../ui/format';
 import type { Route } from '../ui/router';
-import { differing, isText, prescriptionOf, saidLines } from '../ui/standing';
+import { differChips, differing, isText, prescriptionOf, saidLines } from '../ui/standing';
+import type { PersonIndex } from '../model/types';
 import { medicinePage, paidText, refillsText, type MedicineFill, type MedicinePage } from './medicine';
 import { privateChip } from './moneyParts';
 import { privateOf } from './health';
@@ -55,7 +56,7 @@ function headCard(person: string, p: MedicinePage, area: string | undefined, tod
     p.dosage ? h('p', null, p.dosage) : null,
     prescriber ? h('p', { class: 'muted' }, 'Prescribed by ', prescriber) : null,
     st ? differing(st) : null,
-    p.prescriptions.length > 1 ? h('p', { class: 'small muted' }, `Its status is that of ${typeof p.item.latest.fields.dosage === 'string' ? p.item.latest.fields.dosage : prescriptionOf(p.item).replace(/^P/, 'the p')}, one of the ${p.prescriptions.length} prescriptions below.`) : null,
+    p.prescriptions.length > 1 ? h('p', { class: 'small muted' }, whoseText(p)) : null,
     kv([
       // The newest record's day is when it was last recorded, not when it was stopped.
       ['Taking', st || p.taking ? undefined : p.since ? `No; last recorded ${dateText(p.since)}` : 'No'],
@@ -73,8 +74,17 @@ function headCard(person: string, p: MedicinePage, area: string | undefined, tod
   );
 }
 
+const prescriptionName = (m: MedicinePage['item']) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : prescriptionOf(m).replace(/^P/, 'the p'));
+
+/** With several prescriptions: whose the status is, and whose the dose, refills and good-until date are where medrec takes them from another. */
+function whoseText(p: MedicinePage): string {
+  const facts = p.factsOf ? p.prescriptions.find((m) => m.latest.id === p.factsOf || m.records.some((r) => r.id === p.factsOf)) : undefined;
+  const status = `Its status is that of ${prescriptionName(p.item)}, one of the ${p.prescriptions.length} prescriptions below`;
+  return facts && facts !== p.item ? `${status}; the dose, refills and good-until date are those of ${prescriptionName(facts)}, the newest filled.` : `${status}.`;
+}
+
 /** Where medrec puts several prescriptions under one medicine: each with what the records say of it, opening its record, the one above marked. */
-function prescriptionsCard(person: string, p: MedicinePage, today: string): HTMLElement {
+function prescriptionsCard(person: string, idx: PersonIndex, p: MedicinePage, today: string): HTMLElement {
   const dosage = (m: MedicinePage['item']) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : null);
   return card(
     { title: 'Prescriptions' },
@@ -83,7 +93,8 @@ function prescriptionsCard(person: string, p: MedicinePage, today: string): HTML
         route: { name: 'item', person, id: m.latest.id },
         title: dosage(m) ?? prescriptionOf(m),
         meta: dotted([m.standing ? isText(m.standing.of, today) : m.active ? 'Taking' : 'Not taking', dosage(m) ? prescriptionOf(m) : null, m.prescriber ? `prescribed by ${m.prescriber}` : null]),
-        aside: m === p.item ? chip('Shown above', 'muted') : null,
+        // Marked as Health and the Medicines list mark them: private, and where the sources differ or one is not heard.
+        aside: [privateChip(privateOf(idx, m)), ...differChips(m.standing), m === p.item ? chip('Shown above', 'muted') : null],
       }),
     ),
   );
@@ -104,7 +115,7 @@ export function medicineView(ctx: Ctx, route: MedicineRoute): HTMLElement {
     headCard(route.person, p, privateOf(idx, p.item), today),
     card({ title: 'Fills' }, p.fills.length ? p.fills.map((f) => fillRow(route.person, f)) : empty('No fill of it is in these records.')),
     p.changes.length ? card({ title: 'Changes' }, p.changes.map((c) => row({ route: { name: 'item', person: route.person, id: c.id }, title: c.text, meta: c.date ? dateText(c.date) : null }))) : null,
-    p.prescriptions.length > 1 ? prescriptionsCard(route.person, p, today) : null,
+    p.prescriptions.length > 1 ? prescriptionsCard(route.person, idx, p, today) : null,
     card({ title: 'Its records' }, h('p', null, link({ name: 'item', person: route.person, id: p.newest }, 'The newest record of it'), h('span', { class: 'small muted' }, ` · ${count(p.records, 'record')} in all`))),
   );
 }
