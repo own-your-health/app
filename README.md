@@ -1215,7 +1215,7 @@ page count. Papers took the place of each person's list of documents. A
 
   A private item shows on its person's own pages, marked Private, and is
   kept off every shared screen: Home, the Everyone calendar, Money, Papers,
-  Health, Costs and everyone's search. Home, Money, Papers and Costs say so in
+  Health, Costs and everyone's search. Home, the calendar, Money, Papers, Health and Costs say so in
   a line that is the same whether or not anything is private, and so is every
   other word there about an item that is private whole: a list reads as it would
   without those items in the folder, and an empty one always says that nothing
@@ -1233,10 +1233,10 @@ page count. Papers took the place of each person's list of documents. A
   screen with the same folder's, its private items renamed and on other days
   of the month, or gone. Search never looks at private items and always says
   so, with how many imaging studies it leaves off because no report judges
-  them. The calendar and Health say how many they left off, without naming
-  them; the calendar gives the areas, and Show them brings the events back
-  there until the calendar is left or the page reloaded. Nothing about it is
-  stored. While anything is left off, an empty list on either says that nothing
+  them. The Everyone calendar and Health each say so in one fixed line, the
+  same whether or not anything is private, and the calendar always has Show
+  private events, which brings them back there until the calendar is left or
+  the page reloaded. Nothing about it is stored. While anything is left off, an empty list on either says that nothing
   is listed there, not that there is nothing. The doctor's sheet
   leaves private items off until they are included. A section it left
   something out of says "None listed here", never that nothing is known.

@@ -201,12 +201,10 @@ function personPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
   );
 }
 
-/** Everyone: a card per person, private items left off and counted. */
+/** Everyone: a card per person, private items left off, with one line that says so whether or not any is. */
 function everyonePage(ctx: Ctx): HTMLElement {
   const store = ctx.store;
   const today = localDay(ctx.now());
-  // Each private item once, by person and item: a medicine and its refill are one.
-  const kept = new Set<string>();
   const nothing = (words: string) => (anyLeftOff(store) ? 'Nothing listed here' : words);
   const cards = store.household.people.map((p) => {
     const idx = store.index(p.id);
@@ -216,18 +214,11 @@ function everyonePage(ctx: Ctx): HTMLElement {
     // What is current of the records a shared screen may show.
     const current = currentOf(idx, today, openTo(idx));
     const cov = coverageOf(idx);
-    const shared = <T>(xs: T[], priv: (x: T) => string | undefined, key: (x: T) => string) =>
-      xs.filter((x) => {
-        if (!priv(x)) return true;
-        kept.add(`${p.id}|${key(x)}`);
-        return false;
-      });
-    for (const x of [...h0.conditions, ...h0.allergies]) if (privateOf(idx, x)) kept.add(`${p.id}|${x.key}`);
-    for (const m of [...h0.medicines, ...h0.onHold, ...h0.endedByDate]) if (privateOf(idx, m)) kept.add(`${p.id}|${m.heading}`);
+    const shared = <T>(xs: T[], priv: (x: T) => string | undefined) => xs.filter((x) => !priv(x));
     const [conditions, medicines, allergies] = [current.conditions, underHeadings(current.medicines), current.allergies];
-    const noticing = shared(h0.noticing, (x) => resultPrivate(idx, x), (x) => x.series.key);
+    const noticing = shared(h0.noticing, (x) => resultPrivate(idx, x));
     const v = vaccineNeeds(p.birth_date, idx, today);
-    const refills = shared(refillsDue(idx, today), (r) => r.private, (r) => r.medicine.heading);
+    const refills = shared(refillsDue(idx, today), (r) => r.private);
     const dueNames = [...(v?.due ?? []).map((d) => d.name), ...(v?.flu ? ['Flu'] : []), ...refills.map((r) => `${r.medicine.name} refill`)];
     const next = v?.visits[0];
     // Named as on the person's own Due: one dose by name, several by the visit's age.
@@ -250,7 +241,7 @@ function everyonePage(ctx: Ctx): HTMLElement {
     { class: 'stack health' },
     ...head(ctx, 'Health', 'Where each person stands: what is due, what is current, and what is worth a look.', undefined),
     ...cards,
-    kept.size ? h('p', { class: 'small muted' }, `${count(kept.size, 'private item')} ${kept.size === 1 ? 'is' : 'are'} kept off this shared view. Each shows on its person’s own Health.`) : null,
+    h('p', { class: 'small muted' }, 'Private items show only on their person’s own Health.'),
     ...heldNotes(ctx, 'this shared view'),
   );
 }
