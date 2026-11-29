@@ -72,7 +72,7 @@ export function visitRow(p: Person, v: DoseVisit, own: boolean): HTMLElement {
 export function refillRow(p: Person, r: Refill, own: boolean): HTMLElement {
   const f = r.medicine.lastFill!;
   return needRow('Refill', r.days < 0 ? 'attention' : 'soon', {
-    route: { name: 'item', person: p.id, id: r.medicine.latest.id },
+    route: { name: 'medicine', person: p.id, id: r.medicine.latest.id },
     title: r.medicine.name,
     meta: [own ? null : called(p), `${r.days < 0 ? 'ran' : 'runs'} out about ${dateText(r.runsOut)}`, `${f.daysSupply} days filled ${dateText(f.date)}${f.pharmacy ? ` at ${f.pharmacy}` : ''}`].filter(Boolean).join(' · '),
     aside: chip(inDays(r.days), r.days < 0 ? 'attention' : 'muted'),

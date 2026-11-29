@@ -17,6 +17,7 @@ describe('coverage', () => {
     const claimsOnly: PersonIndex = { ...sam, records: sam.records.filter((r) => r.kind === 'claim' || r.kind === 'medication') };
     expect(coverageOf(claimsOnly)).toMatchObject({ kind: 'claims_only', words: 'Claims and papers only' });
     expect(coverageOf({ ...sam, records: [], documents: [] }).kind).toBe('none');
+    expect(coverageOf({ ...sam, records: sam.records.filter((r) => r.kind === 'medication'), documents: [] })).toMatchObject({ kind: 'medicines_only', words: 'Medicines only' });
   });
 });
 

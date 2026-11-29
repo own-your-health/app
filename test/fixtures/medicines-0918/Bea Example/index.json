@@ -1,0 +1,149 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "rev": 2,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_uq67qddqtvexy63fhpyp",
+      "kind": "medication",
+      "key": "medication|http://www.nlm.nih.gov/research/umls/rxnorm|402014|2026-10-01",
+      "date": "2026-10-01",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "402014",
+        "display": "Omeprazole 20 mg capsule"
+      },
+      "display": "Omeprazole 20 mg capsule",
+      "status": "active",
+      "fields": {
+        "when": "2026-10-01",
+        "start": "2026-10-01",
+        "end": "2027-10-01",
+        "end_of": "prescription",
+        "dosage": "Take 1 capsule by mouth before breakfast",
+        "prescriber": "Jordan Placeholder, MD",
+        "intent": "order",
+        "refills_allowed": 1,
+        "valid": {
+          "start": "2026-10-01",
+          "end": "2027-10-01"
+        },
+        "source": "request"
+      },
+      "words": [
+        {
+          "raw_path": "Bea Example/Records/mychart-example-health/MedicationRequest/medicationrequest-ae30718f.json",
+          "status": "active",
+          "end": "2027-10-01",
+          "end_of": "prescription",
+          "version": "659bc7cbf36c23e5"
+        }
+      ],
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationRequest",
+            "id": "medicationrequest-ae30718f",
+            "last_updated": "2026-10-01T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/MedicationRequest/medicationrequest-ae30718f.json",
+          "filed_by": "medrec 0.9.18"
+        }
+      ]
+    },
+    {
+      "id": "r_gf354lklikf3xwnvl4lz",
+      "kind": "medication",
+      "key": "medication-dispense|id|https://fhir.example.org/r4|mychart|example-health|medicationdispense-2a0f5986|2026-10-02",
+      "date": "2026-10-02",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "402014",
+        "display": "Omeprazole 20 mg capsule"
+      },
+      "display": "Omeprazole 20 mg capsule",
+      "status": "completed",
+      "fields": {
+        "when": "2026-10-02",
+        "quantity": {
+          "value": 30,
+          "unit": "TAB"
+        },
+        "days_supply": 30,
+        "pharmacy": "Example Pharmacy",
+        "type": "FF",
+        "ndc": "00000-4444-30",
+        "product": "Omeprazole 20 mg capsule",
+        "refill": false,
+        "prescription_ref": "MedicationRequest/medicationrequest-ae30718f",
+        "paid": {
+          "amount": "4",
+          "currency": "USD"
+        },
+        "source": "dispense",
+        "prescriber": "Jordan Placeholder, MD"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationDispense",
+            "id": "medicationdispense-2a0f5986",
+            "last_updated": "2026-10-02T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/MedicationDispense/medicationdispense-2a0f5986.json",
+          "filed_by": "medrec 0.9.18"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_azs5mlyo7w2vkckfsymn",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "13444a48a54471e4c2b400d9cf011d7a9fd9ec9c34f11654abbbbd09bd1ef6e9",
+      "stream_bytes": 2141,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "MedicationDispense": 1,
+        "MedicationRequest": 1,
+        "Patient": 1
+      },
+      "records_added": 2,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 3,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 import type { Unsure } from './aboutAnother';
 import type { MedrecBills } from './bills';
+import type { MedrecMedicine } from './medicines';
 import type { CodeNames } from './codeNames';
 import type { ProviderLabels } from './providerLabels';
 import type { Standings } from './standing';
@@ -276,6 +277,10 @@ export interface PersonIndex {
   standing?: Standings;
   /** What medrec says of these bills (src/model/bills.ts), when the store found it written from this index: without it, the receipts say what is paid. */
   bills?: MedrecBills;
+  /** What medrec says of these medicines (src/model/medicines.ts, 0.9.18 and later), when the store found it written from this index: without it, the records alone say. */
+  medicines?: MedrecMedicine[];
+  /** Why medicines.json was not read, for the medicine pages. */
+  medicinesUnread?: string;
 }
 
 export interface PersonText {

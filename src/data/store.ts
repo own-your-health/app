@@ -7,6 +7,7 @@ import { FolderError, isObject, parseAttempts, parseHousehold, parseIndex, parse
 import { buildMark, buildRequest, markRecorded, requestFileName, sameScope } from '../model/requests';
 import { macState, sourceViews, type MacState, type SourceView } from '../model/sources';
 import { parseBills } from '../model/bills';
+import { parseMedicines } from '../model/medicines';
 import { parseMedrecEvents } from '../model/events';
 import { atLeast, held, isHeld, noList, parsePrivate, type HeldWhy, type Privacy } from '../model/private';
 import { parseCodeNames } from '../model/codeNames';
@@ -290,7 +291,7 @@ export class Store {
     // Whoever compares with it says why it could not be read; with no view to compare, nobody does.
     household.catch(() => undefined);
     await this.leaveOutAbout(views, household);
-    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadClaimVaccines(views, household)]);
+    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadMedicines(views, household), this.loadClaimVaccines(views, household)]);
     this.loadedAt = Date.now();
     this.snapshot = JSON.stringify([
       this.household,
@@ -298,7 +299,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
       }),
     ]);
   }
@@ -554,6 +555,41 @@ export class Store {
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} bills`);
           this.billsNotes.set(p.id, `medrec’s list of what is paid could not be read: ${e instanceof Error ? e.message : 'unknown error'}`);
+        }
+      }),
+    );
+  }
+
+  /**
+   * What medrec says of each person's medicines (0.9.18 and later). Without
+   * a list that reads and matches the folder, the records alone say, and the
+   * medicine pages say why.
+   */
+  private async loadMedicines(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
+    const err = this.viewsError;
+    if (err)
+      for (const index of this.indexes.values())
+        index.medicinesUnread = err.kind === 'newer_format' ? 'This folder’s summary is written by a newer medrec, so refills, what was paid and when it runs out are not shown. Update the app.' : 'This folder’s summary couldn’t be read, so refills, what was paid and when it runs out are not shown.';
+    if (views === null || err) return;
+    await Promise.all(
+      this.household.people.map(async (p) => {
+        const index = this.indexes.get(p.id);
+        if (!index) return;
+        try {
+          const view = viewOf(views, p.id, 'medicines.json');
+          if (!view) return;
+          const state = await this.viewState(p, view, household);
+          const raw = state ? null : await readJson(this.folder, `views/${p.id}/${view.name}`);
+          if (raw === null) {
+            this.late.add(`${p.id} medicines`);
+            index.medicinesUnread = `medrec’s list of medicines ${state?.kind === 'behind' ? `is behind ${state.than}` : state?.kind === 'unchecked' ? 'could not be checked against the folder' : 'has not arrived yet'}, so refills, what was paid and when it runs out are not shown.`;
+          } else {
+            index.medicines = parseMedicines(raw, p.id);
+            delete index.medicinesUnread;
+          }
+        } catch (e) {
+          if (!(e instanceof FolderError)) this.late.add(`${p.id} medicines`);
+          index.medicinesUnread = `medrec’s list of medicines could not be read: ${e instanceof Error ? e.message : 'unknown error'}`;
         }
       }),
     );
