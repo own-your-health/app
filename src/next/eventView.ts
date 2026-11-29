@@ -243,6 +243,16 @@ function happenedCard(ctx: Ctx, idx: PersonIndex, e: CareEvent): HTMLElement {
   );
 }
 
+/** The portal's messages about the visit (medrec 0.9.14 and later), oldest first: what each is about, who wrote it and when. */
+function messagesCard(idx: PersonIndex, e: CareEvent): HTMLElement | null {
+  const messages = e.recorded.filter((r) => r.kind === 'message').sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+  if (!messages.length) return null;
+  return card(
+    { title: messages.length === 1 ? 'A message about it' : 'Messages about it' },
+    messages.map((r) => row({ route: itemRoute(idx.person, r.id), title: recordTitle(r), meta: [str(r.fields.from) ? `from ${str(r.fields.from)}` : null, dateText(r.date)].filter(Boolean).join(' · ') })),
+  );
+}
+
 /** Each result of the event, with what the plan priced its test at, where a claim line names it. */
 function resultsCard(idx: PersonIndex, e: CareEvent): HTMLElement | null {
   const results = e.recorded.filter((r) => r.kind === 'result');
@@ -490,6 +500,7 @@ export function eventView(ctx: Ctx, personId: string, id: string): HTMLElement {
     headCard(ctx, idx, e, m),
     happenedCard(ctx, idx, e),
     resultsCard(idx, e),
+    messagesCard(idx, e),
     costCard(e, m),
     changedCard(idx, e),
     chargesCard(ctx, idx, e, m),

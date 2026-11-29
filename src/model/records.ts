@@ -19,6 +19,7 @@ export const KIND_LABELS: Record<string, string> = {
   procedure: 'Procedure',
   coverage: 'Coverage',
   claim: 'Claim',
+  message: 'Message',
   document: 'Document',
   study: 'Imaging',
 };

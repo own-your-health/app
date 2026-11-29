@@ -70,7 +70,7 @@ describe('what a paper is', () => {
 
   it('goes by its type where the bytes do not say', () => {
     const of = (type: string | undefined) => paperType(type, latin('words')).kind;
-    expect(['text/html', 'TEXT/HTML; charset=utf-8', 'application/xhtml+xml', 'text/xml', 'application/xml', 'application/hl7-cda+xml', 'text/plain', 'image/png', 'application/pdf', undefined].map(of)).toEqual(['html', 'html', 'html', 'xml', 'xml', 'xml', 'text', 'other', 'other', 'other']);
+    expect(['text/html', 'TEXT/HTML; charset=utf-8', 'application/xhtml+xml', 'text/xml', 'application/xml', 'application/hl7-cda+xml', 'text/plain', 'application/json', 'image/png', 'application/pdf', undefined].map(of)).toEqual(['html', 'html', 'html', 'xml', 'xml', 'xml', 'text', 'text', 'other', 'other', 'other']);
   });
 
   it('offers none of a type no browser shows', () => {

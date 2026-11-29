@@ -35,7 +35,7 @@ describe('places', () => {
   });
 
   it('are never a portal platform’s name, which stands for a sign-in', () => {
-    for (const name of ['Example Records (all practices)', 'athenahealth', 'MyChart', 'MyChart (Example Health)', 'Patient Portal', 'Veradigm', 'Example Health (all locations)']) expect(placeName(name)).toBeUndefined();
+    for (const name of ['Example Records (all practices)', 'athenahealth', 'MyChart', 'MyChart (Example Health)', 'Patient Portal', 'Veradigm', 'Example Health (all locations)', 'Artemis', 'eCW', 'My Care Plan', 'MyCarePlan']) expect(placeName(name)).toBeUndefined();
     for (const name of ['Example Dental Studio', 'Epic Eyewear Example', 'Example Clinic (Placeholder Lane)']) expect(placeName(name)).toBe(name);
     expect(placeName('Example Optical #602 602')).toBe('Example Optical #602');
   });

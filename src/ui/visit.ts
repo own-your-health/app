@@ -26,6 +26,7 @@ const RECORDED_LABEL: Record<string, [string, string]> = {
   immunization: ['Vaccine', 'Vaccines'],
   allergy: ['Allergy', 'Allergies'],
   report: ['Report', 'Reports'],
+  message: ['Message', 'Messages'],
 };
 
 /** What belongs to a visit: its documents, then what was recorded, its claim and imaging. */

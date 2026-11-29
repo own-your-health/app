@@ -67,11 +67,22 @@ jobs:
           echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.9.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/medrec-0.9.9"
           tar xzf "$RUNNER_TEMP/medrec-0.9.9.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.9"
+      # The messages case is what medrec 0.9.14 writes, the first release with messages.
+      - name: Install medrec 0.9.14
+        env:
+          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.14/medrec-x86_64-unknown-linux-gnu.tar.gz
+          MEDREC_SHA256: 6eb546d223f050d2233c806440b09cc92d23e7b9c17d20e9d54c8db3adc771f0
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/medrec-0.9.14.tar.gz" "$MEDREC_URL"
+          echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.14.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/medrec-0.9.14"
+          tar xzf "$RUNNER_TEMP/medrec-0.9.14.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.14"
       # So are the cases the tests read: medrec writes each, never a hand.
-      - name: Private-items, bill, label, vaccine, rule, entered-in-error and result cases match their generators
+      - name: Private-items, bill, label, vaccine, rule, entered-in-error, result and message cases match their generators
         env:
           MEDREC: ${{ runner.temp }}/medrec/medrec
           MEDREC_099: ${{ runner.temp }}/medrec-0.9.9/medrec
+          MEDREC_0914: ${{ runner.temp }}/medrec-0.9.14/medrec
         run: |
           node scripts/private-fixtures.mjs
           node scripts/bill-fixtures.mjs
@@ -80,6 +91,7 @@ jobs:
           node scripts/rule-fixtures.mjs
           node scripts/result-fixtures.mjs
           MEDREC="$MEDREC_099" node scripts/error-fixtures.mjs
+          MEDREC="$MEDREC_0914" node scripts/message-fixtures.mjs
           git diff --exit-code -- test/fixtures
           test -z "$(git status --porcelain -- test/fixtures)"
 

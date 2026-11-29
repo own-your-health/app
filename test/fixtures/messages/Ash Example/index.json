@@ -1,0 +1,265 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_soqla6thvmu2i3ooajo7",
+  "rev": 2,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_p2obict6ga4cjm7piebb",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-09-03",
+      "date": "2026-09-03",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-09-03T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Health Clinic",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Checkup",
+        "period": {
+          "start": "2026-09-03T14:00:00Z",
+          "end": "2026-09-03T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-2e5e90a4",
+            "last_updated": "2026-09-03T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Encounter/encounter-2e5e90a4.json",
+          "filed_by": "medrec 0.9.14"
+        }
+      ]
+    },
+    {
+      "id": "r_opi6gma6yljraopkvw7m",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-10-08",
+      "date": "2026-10-08",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-10-08T15:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Health Clinic",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Follow-up",
+        "period": {
+          "start": "2026-10-08T15:00:00Z",
+          "end": "2026-10-08T15:30:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-222f8ede",
+            "last_updated": "2026-10-08T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Encounter/encounter-222f8ede.json",
+          "filed_by": "medrec 0.9.14"
+        }
+      ]
+    },
+    {
+      "id": "r_2uxm6e7dcq7if4gin4xa",
+      "kind": "message",
+      "key": "message|id|https://fhir.example.org/r4|mychart|example-health|communication-0bead12f|2026-09-04",
+      "date": "2026-09-04",
+      "display": "Your visit on Sep 3",
+      "status": "completed",
+      "fields": {
+        "when": "2026-09-04T13:05:00Z",
+        "sent": "2026-09-04T13:05:00Z",
+        "received": "2026-09-04T13:06:00Z",
+        "from": "Jordan Placeholder, MD",
+        "to": [
+          "Ash Example"
+        ],
+        "category": "Patient message",
+        "text": [
+          "Thank you for coming in yesterday.",
+          "Your blood pressure looked fine. See you next year."
+        ],
+        "attachments": [
+          "Visit summary"
+        ],
+        "visit": "r_p2obict6ga4cjm7piebb"
+      },
+      "lists": {
+        "Ash Example/Records/mychart-example-health/Communication/communication-0bead12f.json": [
+          "Encounter/encounter-2e5e90a4.json"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Communication",
+            "id": "communication-0bead12f",
+            "last_updated": "2026-09-04T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Communication/communication-0bead12f.json",
+          "filed_by": "medrec 0.9.14"
+        }
+      ]
+    },
+    {
+      "id": "r_x6o2pqsjkxjopm4wa62f",
+      "kind": "message",
+      "key": "message|id|https://fhir.example.org/r4|mychart|example-health|communication-c75294a5|2026-09-20",
+      "date": "2026-09-20",
+      "display": "Refill question",
+      "status": "completed",
+      "fields": {
+        "when": "2026-09-20T09:30:00Z",
+        "sent": "2026-09-20T09:30:00Z",
+        "from": "Ash Example",
+        "to": [
+          "Example Health Clinic"
+        ],
+        "text": [
+          "Can the clinic send the refill to the usual pharmacy?"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Communication",
+            "id": "communication-c75294a5",
+            "last_updated": "2026-09-20T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Communication/communication-c75294a5.json",
+          "filed_by": "medrec 0.9.14"
+        }
+      ]
+    },
+    {
+      "id": "r_jlr7wbkgp3rrcxadxki6",
+      "kind": "message",
+      "key": "message|id|https://fhir.example.org/r4|mychart|example-health|communication-2190753e|2026-10-09",
+      "date": "2026-10-09",
+      "display": "Follow-up notes",
+      "status": "completed",
+      "fields": {
+        "when": "2026-10-09T12:00:00Z",
+        "sent": "2026-10-09T12:00:00Z",
+        "from": "Jordan Placeholder, MD",
+        "to": [
+          "Ash Example"
+        ],
+        "text": [
+          "Notes from the follow-up are attached."
+        ],
+        "visit": "r_opi6gma6yljraopkvw7m"
+      },
+      "lists": {
+        "Ash Example/Records/mychart-example-health/Communication/communication-2190753e.json": [
+          "Encounter/encounter-222f8ede.json"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Communication",
+            "id": "communication-2190753e",
+            "last_updated": "2026-10-09T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Communication/communication-2190753e.json",
+          "filed_by": "medrec 0.9.14"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_qnz2jolv256kefihl7sw",
+      "source_dir": "Ash Example/Records/mychart-example-health",
+      "stream_sha256": "5bc7993695bd7b19f0379928612d3b7fd6a9f8a6b8073e6da961ed936e1c4f6e",
+      "stream_bytes": 3416,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-65a1f47a",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "Communication": 3,
+        "Encounter": 2,
+        "Patient": 1
+      },
+      "records_added": 5,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 6,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}
