@@ -8,7 +8,7 @@ import { FolderError } from './model/parse';
 const SHARED_MAX = 40;
 
 /** Whether Drive says the account may not see it: not there for it, or refused for its role, and not for a limit of Drive's or a setting of the household's client. */
-const noAccess = (e: unknown): boolean => e instanceof DriveError && (e.status === 404 || (e.status === 403 && e.reason === 'insufficientFilePermissions'));
+export const noAccess = (e: unknown): boolean => e instanceof DriveError && (e.status === 404 || (e.status === 403 && e.reason === 'insufficientFilePermissions'));
 
 export interface Candidate {
   id: string;

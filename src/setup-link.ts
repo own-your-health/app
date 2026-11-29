@@ -45,7 +45,8 @@ export function readSetupLink(address: Address, current: string | null): SetupLi
 }
 
 export type Paste =
-  | { kind: 'client'; clientId: string }
+  /** `route` is the link's own route, as `#/join/<folder>` in an invitation. */
+  | { kind: 'client'; clientId: string; route?: string }
   /** This app's link, without a valid client id: cut short when copied. */
   | { kind: 'bad_link' }
   /** A link to another site. */
@@ -69,7 +70,11 @@ export function readPaste(text: string, origin: string): Paste {
   }
   if (url.origin !== origin) return { kind: 'other_site' };
   const link = readSetupLink(url, null);
-  return link.kind === 'new' ? { kind: 'client', clientId: link.clientId } : { kind: 'bad_link' };
+  if (link.kind !== 'new') return { kind: 'bad_link' };
+  // After the client in the link the app gives; the whole fragment in an older one.
+  const setup = SETUP.exec(url.hash);
+  const route = setup ? setup[2] : url.hash.replace(/^#/, '');
+  return { kind: 'client', clientId: link.clientId, ...(route ? { route: `#${route}` } : {}) };
 }
 
 /** The address without the client, in either form, keeping any other parameter and the route. */
@@ -85,4 +90,12 @@ export function withoutClient(loc: Address & { pathname: string }): string {
 /** The setup link for another device: `base` is the app's own address. */
 export function setupLinkFor(clientId: string, base: string): string {
   return `${base}#/setup/${encodeURIComponent(clientId)}`;
+}
+
+/**
+ * The link for someone the folder was shared with: the setup link, then the
+ * folder to open. The folder's id is after the #, which browsers send no server.
+ */
+export function joinLinkFor(clientId: string, base: string, folderId: string): string {
+  return `${setupLinkFor(clientId, base)}/join/${encodeURIComponent(folderId)}`;
 }

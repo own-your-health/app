@@ -4,10 +4,11 @@ import { completeSignIn, SCOPE_READ, SCOPE_WRITE, signInErrorText, startSignIn, 
 import { startDemoMac } from '../data/demo-mac';
 import { Rereads } from '../data/rereads';
 import { Store } from '../data/store';
-import { Drive, DriveError } from '../drive';
-import { whyNotOpened } from '../find-folder';
+import { Drive, DriveError, type FolderAccess } from '../drive';
+import { noAccess, whyNotOpened } from '../find-folder';
 import { DemoFolder, DriveFolder } from '../folder';
 import { FolderError } from '../model/parse';
+import { called } from '../model/people';
 import { needsAttention } from '../model/sources';
 import type { RequestScope } from '../model/types';
 import { getAccount, getClientId, getFolder, setAccount, setClientId, setFolder } from '../settings';
@@ -22,6 +23,8 @@ import { homeView } from './views/home';
 import { itemView } from './views/item';
 import { personView } from './views/person';
 import { folderView, messageView, signInView, welcomeView } from './views/setup';
+import { forgetInvite, inviteView, peopleView, removeView } from './views/access';
+import { joinedView, joinView, type Joined } from './views/join';
 import { settingsView } from './views/settings';
 import { sourceView } from './views/source';
 import { sourcesView } from './views/sources';
@@ -52,6 +55,10 @@ type Phase =
   | { name: 'folder' }
   | { name: 'loading'; text?: string }
   | { name: 'ready' }
+  /** An invitation's link, before signing in. */
+  | { name: 'join' }
+  /** The folder an invitation named, open: whose records these are. */
+  | { name: 'joined'; joined: Joined }
   | { name: 'message'; title: string; text: string; actions?: HTMLElement[]; focus?: boolean };
 
 /** What the page says while medrec's views do not read, in words a family member knows; medrec's term is under Technical details. */
@@ -173,8 +180,9 @@ export class App {
       switch (link.kind) {
         case 'new':
           setClientId(link.clientId);
-          return this.signIn(false, true);
+          return this.joining() ? this.show({ name: 'join' }) : this.signIn(false, true);
         case 'same':
+          if (this.joining()) return this.show({ name: 'join' });
           return getFolder() ? this.signIn(true) : this.signIn(false, true);
         case 'different':
           return this.askClient(link, () => this.resume());
@@ -189,6 +197,7 @@ export class App {
     const clientId = getClientId();
     if (!clientId) return this.show({ name: 'welcome' });
     if (answer.kind === 'signed_in') return this.signedIn(answer.token, clientId, answer.unsent);
+    if (answer.kind === 'none' && this.joining()) return this.show({ name: 'join' });
     if (answer.kind === 'failed') {
       // A silent attempt on opening that needs the person is not an error to
       // show; one renewing an ended sign-in says why the app stopped.
@@ -273,6 +282,8 @@ export class App {
     );
     this.user = await this.drive.about().catch(() => ({}));
     if (this.user.email) setAccount(this.user.email);
+    const join = this.joining();
+    if (join) return this.join(join);
     const folder = getFolder();
     if (!folder) return this.show({ name: 'folder' });
     await this.openFolder(folder);
@@ -313,8 +324,49 @@ export class App {
     this.signIn(true, false, true, this.writing ?? undefined);
   }
 
+  /** The folder an invitation's link names, when the address is one. */
+  private joining(): string | undefined {
+    const r = parseRoute(location.hash);
+    return r.name === 'join' ? r.folder : undefined;
+  }
+
+  /**
+   * Opens the folder an invitation names, as the account signed in, and says
+   * whose records these are; an account it is not shared with is told so.
+   */
+  private async join(id: string): Promise<void> {
+    if (!this.drive) return this.show({ name: 'join' });
+    this.show({ name: 'loading', text: 'Opening the folder shared with you…' });
+    let access: FolderAccess;
+    try {
+      access = await this.drive.access(id);
+    } catch (e) {
+      const again = button('Try again', () => void this.join(id));
+      if (!noAccess(e)) return this.show({ name: 'message', title: 'The folder could not be opened', text: e instanceof Error ? e.message : 'Google Drive did not answer.', actions: [again] });
+      return this.show({
+        name: 'message',
+        title: 'This account cannot open that folder',
+        text: `You signed in as ${this.user.email ?? 'an account'}. Either the folder was shared with another of your addresses, or it is not shared yet. Ask the person who sent you the link which address they used.`,
+        actions: [button('Use a different account', () => this.differentAccount(), { primary: true }), again],
+      });
+    }
+    // The invitation is taken: the folder opens on Home, and the link is not followed again.
+    history.replaceState(null, '', href({ name: 'home' }));
+    await this.openFolder({ id: access.id, name: access.name });
+    if (this.phase.name !== 'ready' || !this.store) return;
+    const joined: Joined = {
+      names: this.store.household.people.map(called),
+      folder: access.name,
+      ...(access.owners[0] ? { owner: access.owners[0] } : {}),
+      ...(this.user.email ? { account: this.user.email } : {}),
+      editor: access.canAdd,
+    };
+    this.show({ name: 'joined', joined });
+  }
+
   private async openFolder(f: { id: string; name: string }): Promise<void> {
     if (!this.drive) return;
+    forgetInvite();
     this.show({ name: 'loading' });
     const store = new Store(new DriveFolder(this.drive, f.id, f.name));
     try {
@@ -709,11 +761,19 @@ export class App {
         return;
       case 'welcome':
         this.main.append(
-          welcomeView((id) => {
+          welcomeView((id, route) => {
             setClientId(id);
-            this.show({ name: 'signin' });
+            if (route) history.replaceState(null, '', `${location.pathname}${location.search}${route}`);
+            this.show({ name: this.joining() ? 'join' : 'signin' });
           }, p.error),
         );
+        return;
+      case 'join':
+        this.main.append(joinView(() => this.signIn(false, true)));
+        return;
+      case 'joined':
+        this.main.append(joinedView(p.joined, () => this.show({ name: 'ready' })));
+        this.main.querySelector<HTMLElement>('h1')?.focus();
         return;
       case 'signin':
         this.main.append(
@@ -795,6 +855,19 @@ export class App {
         }
         return messageView('Not linked yet', 'No one in this records folder is linked to that Huishouden Health person. Link them on the Mac with medrec.');
       }
+      case 'access':
+      case 'invite':
+      case 'remove': {
+        const folder = getFolder();
+        const drive = this.drive;
+        if (this.demo || !drive || !folder) return messageView('People with access', 'The sample records are in no one’s Google Drive, so no one has access to them. With your own records folder, this page lists who Drive says can open it.');
+        const opts = { folder, clientId: getClientId(), base: this.redirectUri(), read: () => drive.access(folder.id) };
+        return r.name === 'access' ? peopleView(ctx, opts) : r.name === 'invite' ? inviteView(ctx, opts, r) : removeView(ctx, opts, r.id);
+      }
+      case 'join':
+        // An invitation opened while signed in: open the folder it names.
+        queueMicrotask(() => void this.join(r.folder));
+        return h('div', { class: 'loading', role: 'status' }, h('div', { class: 'spinner', 'aria-hidden': 'true' }));
       case 'not_found':
         return messageView('Page not found', 'That link does not match anything in the app.', [h('a', { class: 'button button-primary', href: '#/' }, 'Home')]);
     }
