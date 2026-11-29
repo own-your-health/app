@@ -27,6 +27,12 @@ let last: { at: Date; access: FolderAccess } | undefined;
 let before: Set<string> | undefined;
 /** Every adult was asked, as ticked in step 1 for this page. */
 let asked = false;
+/**
+ * Step 1 was shown in place of a later step, as after a reload partway
+ * through: sharing may already have happened, so no start is taken until a
+ * new invitation begins.
+ */
+let lost = false;
 /** Viewer or Editor, as chosen in step 2, so a redraw keeps it. */
 let chosen: InviteRole | undefined;
 
@@ -159,14 +165,15 @@ function stepHead(n: number, title: string): HTMLElement[] {
 }
 
 /** Step 1: what they will have, and the adults to ask first. */
-function beforeStep(ctx: Ctx, opts: AccessOpts): HTMLElement[] {
+function beforeStep(ctx: Ctx, opts: AccessOpts, fallback: boolean): HTMLElement[] {
+  if (fallback) lost = true;
   const people = ctx.store.household.people;
   const names = andList(people.map(called));
   const today = ctx.now().toISOString().slice(0, 10);
   const adults = people.filter((p) => isAdult(p, today)).map(called);
   // Who Drive lists when the invitation begins, so the last step can say who
   // is new. Taken once: coming back to this step after sharing keeps it.
-  if (!before)
+  if (!before && !lost)
     void opts.read().then(
       (a) => void (before ??= new Set((a.permissions ?? []).map((p) => p.id))),
       () => undefined,
@@ -176,7 +183,9 @@ function beforeStep(ctx: Ctx, opts: AccessOpts): HTMLElement[] {
     { class: 'button button-primary', href: href({ name: 'invite', step: 'role' }), 'aria-disabled': asked ? 'false' : 'true', on: { click: (ev: Event) => void (asked || ev.preventDefault()) } },
     'Continue',
   );
-  const note = small(asked ? 'Nothing has been shared yet.' : 'Tick the box to continue. Nothing has been shared.');
+  const unshared = lost ? '' : ' Nothing has been shared yet.';
+  const noteText = () => (asked ? unshared.trim() : `Tick the box to continue.${unshared}`);
+  const note = small(noteText());
   const box = h('input', {
     type: 'checkbox',
     checked: asked,
@@ -184,7 +193,7 @@ function beforeStep(ctx: Ctx, opts: AccessOpts): HTMLElement[] {
       change: (ev: Event) => {
         asked = (ev.currentTarget as HTMLInputElement).checked;
         go2.setAttribute('aria-disabled', asked ? 'false' : 'true');
-        note.textContent = asked ? 'Nothing has been shared yet.' : 'Tick the box to continue. Nothing has been shared.';
+        note.textContent = noteText();
       },
     },
   });
@@ -320,14 +329,14 @@ function doneStep(ctx: Ctx, opts: AccessOpts, route: Extract<Route, { name: 'inv
 }
 
 export function inviteView(ctx: Ctx, opts: AccessOpts, route: Extract<Route, { name: 'invite' }>): HTMLElement {
+  // Choosing and sharing come after every adult was asked; what Drive says after can be looked at again any time.
+  const step = (route.step === 'role' || route.step === 'drive') && !asked ? 'before' : route.step;
   const steps: Record<InviteStep, () => (HTMLElement | null)[]> = {
-    before: () => beforeStep(ctx, opts),
+    before: () => beforeStep(ctx, opts, step !== route.step),
     role: () => roleStep(route),
     drive: () => driveStep(ctx, opts, route),
     done: () => doneStep(ctx, opts, route),
   };
-  // Choosing and sharing come after every adult was asked; what Drive says after can be looked at again any time.
-  const step = (route.step === 'role' || route.step === 'drive') && !asked ? 'before' : route.step;
   return h('div', { class: 'stack narrow access' }, ...steps[step]());
 }
 
@@ -400,6 +409,7 @@ export function accessCard(): HTMLElement {
 /** A new invitation, from People with access: nothing carried over from the last one. */
 function startInvite(): void {
   before = undefined;
+  lost = false;
   asked = false;
   chosen = undefined;
 }

@@ -126,6 +126,27 @@ test('the owner sees who Drive says has access, invites someone in three steps, 
   await expect(look).toBeFocused();
 });
 
+test('a reload after sharing, partway through, says it cannot tell who is new', async ({ page }) => {
+  await signIn(page);
+  await open(page, '#/access');
+  await page.getByRole('link', { name: 'Invite someone' }).click();
+  await page.getByLabel('I have asked every adult whose records are in this folder.').check();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Continue as Viewer' }).click();
+  await expect(page.locator('main h1')).toHaveText('Share the folder in Drive');
+  // Shared on Google's page, then the page reloads before "I have shared it".
+  google.sharedWith.push(PAT);
+  await page.reload();
+  await expect(page.locator('main h1')).toHaveText('Before you invite someone');
+  await expect(page.locator('main')).not.toContainText('Nothing has been shared');
+  await page.getByLabel('I have asked every adult whose records are in this folder.').check();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Continue as Viewer' }).click();
+  await page.getByRole('link', { name: 'I have shared it' }).click();
+  await expect(page.locator('main')).toContainText('The app cannot tell who is new');
+  await expect(rows(page).locator('.row-title')).toHaveText(['Robin Example', 'Pat Sample', 'Sam Example']);
+});
+
 test('a new invitation starts afresh, and one whose start is lost calls no one new', async ({ page }) => {
   await signIn(page);
   // Straight to the end, as after a reload: everyone is listed, no one marked.
@@ -192,6 +213,13 @@ test('the invited person reads what the link is, signs in, and is told whose rec
   await expect(page).toHaveURL(/#\/$/);
 });
 
+test('an invitation opened on the folder chooser, signed in, is followed from there', async ({ page }) => {
+  await page.goto(`./?client=${CLIENT}`);
+  await expect(page.locator('.row', { hasText: FOLDER_NAME })).toBeVisible();
+  await open(page, `#/join/${google.rootId}`);
+  await expect(page.locator('main h1')).toHaveText('These are the records of Robin, Sam, Alex and Drew');
+});
+
 test('an invitation to another folder asks before taking the place of the one this device has', async ({ page }) => {
   await signIn(page);
   const other = google.addFolder('Someone Else’s Records');
@@ -219,6 +247,13 @@ test('an invitation naming another client still explains itself, and one cut sho
   expect(google.signIns).toEqual([]);
 
   await page.goto(`./#/setup/${CLIENT}/join/1AbC`);
+  await expect(page.locator('main h2')).toHaveText('This invitation link is cut short');
+  expect(google.signIns).toEqual([]);
+
+  // Cut short and naming another client: said before Google too.
+  await page.evaluate((c) => localStorage.setItem('own-your-health-app.client_id', c), OTHER_CLIENT);
+  await page.goto(`./#/setup/${CLIENT}/join/`);
+  await page.getByRole('button', { name: 'Use the link’s client' }).click();
   await expect(page.locator('main h2')).toHaveText('This invitation link is cut short');
   expect(google.signIns).toEqual([]);
 });

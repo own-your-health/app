@@ -223,7 +223,10 @@ export class App {
       title: 'Use the client in this link?',
       text: `This browser signs in through the Google client ${link.current}. The link you opened names ${link.clientId}. Use the link’s client if this device belongs to that household.`,
       // An invitation still explains itself before Google's sign-in.
-      actions: [button('Use the link’s client', () => (setClientId(link.clientId), this.joining() ? this.show({ name: 'join' }) : this.signIn(false, true)), { primary: true }), button('Keep the current one', keep)],
+      actions: [
+        button('Use the link’s client', () => (setClientId(link.clientId), this.cutShort() ? this.showCutShort() : this.joining() ? this.show({ name: 'join' }) : this.signIn(false, true)), { primary: true }),
+        button('Keep the current one', keep),
+      ],
     });
   }
 
@@ -425,8 +428,9 @@ export class App {
       await store.load();
     } catch (e) {
       if (e instanceof FolderError && (e.kind === 'newer_format' || e.kind === 'newer_reader')) {
-        // Kept, so the updated app opens it.
-        setFolder(f);
+        // Kept, so the updated app opens it; an invitation's folder is not,
+        // as its address still names it and the device keeps the one it had.
+        if (!invited) setFolder(f);
         return this.outOfDate(e.message);
       }
       const text = await whyNotOpened(this.drive, f.id, e, this.user.email);
@@ -683,7 +687,14 @@ export class App {
     if (this.phase.name === 'ready') {
       this.render();
       window.scrollTo(0, 0);
+      return;
     }
+    // Signed in, on the folder chooser or a message: an invitation opened in
+    // this tab is followed from there too.
+    if (this.demo || !this.drive || !this.token || this.phase.name === 'loading') return;
+    const join = this.joining();
+    if (join) return void this.join(join);
+    if (this.cutShort()) this.showCutShort();
   }
 
   private renderKeepingScroll(): void {

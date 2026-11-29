@@ -93,7 +93,10 @@ every adult whose records are there was asked; Viewer or Editor, which the one
 sharing chooses ("Continue as Viewer"); and the steps on Google's own sharing
 page, naming that role (and, for a Viewer, leaving downloading on). The app
 shares with no one and removes no one: Google's page does. After, it reads back
-who Drive lists that it did not before, and gives the link to send them:
+everyone Drive lists, marking New those it did not list when the invitation
+began, with a warning first if anyone with the link, or anyone at a domain, can
+open the folder. When that start is gone, as after a reload partway through,
+it says it cannot tell who is new. Then it gives the link to send them:
 the setup link with the folder after it,
 `#/setup/<client id>/join/<folder id>`, all after the `#`, so no server gets
 it. **How to remove** gives the steps on Google's page and reads back whether
