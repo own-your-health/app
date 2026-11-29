@@ -21,7 +21,7 @@ import type { ImagingStudy, Json, MedDocument, MedRecord, PersonIndex, Provenanc
 import { claimContext, visitKind, visitOf } from '../../model/visits';
 import { tidyName } from '../../model/words';
 import { markedList, notShared, partNote, partOfEvent } from '../../next/eventView';
-import { markedPayments, paidControl, viewOnlyNote } from '../../next/markPaid';
+import { apartControl, markedPayments, paidControl, viewOnlyNote } from '../../next/markPaid';
 import { disputed, paymentText, selfPay, unreadText } from '../../next/money';
 import { conflictNote, otherVisit } from '../../next/conflict';
 import { labelNote } from '../../next/labelView';
@@ -675,7 +675,7 @@ function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
         ['Paid', bill?.payments.length ? bill.payments.map((p) => paymentText(p, true)).join(', ') : undefined],
         ['Left to pay', bill && !gone ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
       ]),
-      bill ? [markedPayments(ctx, idx, bill), gone ? null : paidControl(ctx, idx, bill), gone ? null : viewOnlyNote(ctx, idx, bill)] : null,
+      bill ? [markedPayments(ctx, idx, bill), gone ? apartControl(ctx, idx, bill) : paidControl(ctx, idx, bill), gone ? null : viewOnlyNote(ctx, idx, bill)] : null,
     ),
     event ? card({ title: 'For the visit' }, h('p', null, link({ name: 'event', person: idx.person, id: event }, 'The visit this bill is for'))) : null,
     papers.length ? card({ title: 'Statements' }, papers.map((d) => row({ route: itemRoute(idx.person, d.id), title: documentTitle(d), meta: [docTypeLabel(d.doc_type), dateText(d.date)].filter(Boolean).join(' · ') }))) : null,

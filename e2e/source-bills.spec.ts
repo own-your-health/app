@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -101,4 +102,37 @@ test('a provider’s page counts what a payment paid toward a share with no bill
   await expect(main(page)).toContainText('Not billed yet');
   await expect(main(page)).not.toContainText('$60.00');
   await expect(main(page)).toContainText('$40.00');
+});
+
+test('a mark waiting on a statement a portal’s bill lists shows on the bill, not counted, open, paid or cancelled', async ({ page }) => {
+  const bills = readdirSync(join('test', 'fixtures', 'source-bills', 'views', ASH)).find((f) => f.startsWith('bills.'))!;
+  const statement = fixture<{ documents: { id: string; doc_type: string }[] }>('source-bills/Ash Example/index.json').documents.find((d) => d.doc_type === 'bill')!.id;
+  const checkup = record('bill', '2026-09-03');
+  const waiting = {
+    '_requests/20261128T120000Z_x_abcdefghijklmnopqrst.json': JSON.stringify({ schema: 'medrec-request/v1', id: 'x_abcdefghijklmnopqrst', requested_at: '2026-11-28T12:00:00Z', requested_by: { name: 'Another device' }, app: { name: 'own-your-health-app', version: '0.1.0' }, paid: { person: ASH, document: statement, on: '2026-11-27', amount: '10.00' } }),
+  };
+  // Each case under a name of its own, as medrec names a changed view, so none is read from the app's copy of another.
+  const as = (state: Record<string, unknown>) => {
+    const view = fixture<{ bills: Record<string, Record<string, unknown>> }>(`source-bills/views/${ASH}/${bills}`);
+    Object.assign(view.bills[checkup]!, state);
+    const body = JSON.stringify(view);
+    const hash = createHash('md5').update(body).digest('hex');
+    const views = fixture<{ people: Record<string, { files: Record<string, string> }> }>('source-bills/views/views.json');
+    views.people[ASH]!.files['bills.json'] = hash;
+    return { 'views/views.json': JSON.stringify(views), [`views/${ASH}/bills.${hash.slice(0, 12)}.json`]: body };
+  };
+  const cases: [string, Record<string, unknown>][] = [
+    ['paid', { status: 'balanced', amount_due: '0.00', left: '0.00', settled: true }],
+    ['cancelled', { status: 'cancelled' }],
+    ['open', {}],
+  ];
+  for (const [name, state] of cases) {
+    await lay(page, { ...sourceBillFiles(), ...as(state), ...waiting });
+    // A new page each time: going to the same address with another hash would keep the folder already read.
+    await page.goto('about:blank');
+    await go(page, `#/p/${ASH}/r/${checkup}`);
+    const line = main(page).locator('.mark-line');
+    await expect(line, name).toContainText('$10.00 marked paid, Nov 27, 2026, not counted: Example Health’s own records say what is paid on this bill. Waiting for the Mac.');
+    await expect(main(page).locator('.chip').first(), name).toHaveText({ open: '$10.00 left', paid: 'Paid', cancelled: 'Cancelled' }[name]!);
+  }
 });

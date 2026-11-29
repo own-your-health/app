@@ -91,10 +91,24 @@ export function markNote(ctx: Ctx, idx: PersonIndex, bill: Bill): string | null 
  * provider on the button, where several bills share a row. Null when there is
  * neither.
  */
+/**
+ * The marks waiting on a statement a portal's bill lists, each with its Undo:
+ * shown whether the bill is open, paid or cancelled, since none of them counts.
+ */
+function apartLines(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement[] {
+  return apartMarks(idx, bill, ctx.store.marks).map((m) => waitingLine(ctx, m, bill.provider ?? 'the provider'));
+}
+
+/** Those lines alone, for a bill that asks for nothing more: paid, or cancelled by its provider. */
+export function apartControl(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
+  const apart = apartLines(ctx, idx, bill);
+  return apart.length ? h('div', { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' }, apart) : null;
+}
+
 export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
-  if (bill.settled || bill.replacedBy) return null;
+  if (bill.settled || bill.replacedBy) return apartControl(ctx, idx, bill);
+  const apart = apartLines(ctx, idx, bill);
   const marks = billMarks(idx, bill, ctx.store.marks);
-  const apart = apartMarks(idx, bill, ctx.store.marks);
   const failed = notRecorded(ctx, idx, bill);
   const mark = markButton(ctx, idx, bill, named);
   if (!marks.length && !apart.length && !failed && !mark) return null;
@@ -102,7 +116,7 @@ export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = fals
     'div',
     { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' },
     marks.map((m) => waitingLine(ctx, m)),
-    apart.map((m) => waitingLine(ctx, m, bill.provider ?? 'the provider')),
+    apart,
     failed ? h('p', { class: 'small attention' }, `The payment marked for ${dateText(failed.paid!.on)} was not recorded. ${failed.handled?.message ?? ''}`.trim()) : null,
     mark,
   );
