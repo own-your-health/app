@@ -244,7 +244,7 @@ function costsOf(ctx: Ctx, d: YearData, who: string | undefined, order: CostOrde
   return d.chosen ? eventCosts(events, d.lines, d.chosen.id, order) : [];
 }
 
-/** "$4,181.40 off $6,417.00 charged, 65%": what the network took off, against what was charged. */
+/** "$600.00 off $1,000.00 charged, 60%" (invented figures): what the network took off, against what was charged. */
 export function offText(discount: number, charged: number): string {
   if (!discount) return `Nothing off the ${money(charged)} charged`;
   return `${money(discount)} off ${money(charged)} charged, ${Math.round((discount / charged) * 100)}%`;

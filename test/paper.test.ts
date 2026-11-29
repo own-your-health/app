@@ -127,7 +127,7 @@ describe('a paper in HTML', () => {
   it('shows a link as its words and its address, and the address once', () => {
     expect(text).toContain('(212) 555-0100, the desk (desk@example.com), portal.example');
     expect(text).not.toMatch(/javascript|subject=/);
-    expect(html('<a href="tel:+442071838750">020 7183 8750</a> <a href="tel:555">us</a> <a href="http://portal.example/a/">PORTAL.example/a</a> <a href="#top">top</a> <a>none</a>')).toBe('020 7183 8750 (+442071838750) us (555) PORTAL.example/a top none');
+    expect(html('<a href="tel:+442079460000">020 7946 0000</a> <a href="tel:555">us</a> <a href="http://portal.example/a/">PORTAL.example/a</a> <a href="#top">top</a> <a>none</a>')).toBe('020 7946 0000 (+442079460000) us (555) PORTAL.example/a top none');
   });
 
   it('keeps nothing that would run, load, frame or send, nor what is hidden', () => {
