@@ -140,6 +140,10 @@ test('a reload after sharing, partway through, says it cannot tell who is new', 
   await page.reload();
   await expect(page.locator('main h1')).toHaveText('Before you invite someone');
   await expect(page.locator('main')).not.toContainText('Nothing has been shared');
+  // A second reload, now on step 1's own address, still takes no start.
+  await page.reload();
+  await expect(page.locator('main h1')).toHaveText('Before you invite someone');
+  await expect(page.locator('main')).not.toContainText('Nothing has been shared');
   await page.getByLabel('I have asked every adult whose records are in this folder.').check();
   await page.getByRole('link', { name: 'Continue' }).click();
   await page.getByRole('link', { name: 'Continue as Viewer' }).click();

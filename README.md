@@ -638,7 +638,10 @@ tested.
   newer medrec. Update the app to see them.", with that button, and **Choose
   a folder** when signed in to Drive. It adds that there is no newer app yet,
   or that the site could not be reached. Focus moves to its heading, which
-  reads with the text.
+  reads with the text. A folder opened from an invitation link is not saved
+  until it opens: the address still names the invitation, so the updated app
+  follows it, and the device keeps the folder it had. The page then offers to
+  open that folder in place of **Choose a folder**.
 - The site says which contract it follows at
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer

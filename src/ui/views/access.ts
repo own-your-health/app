@@ -28,11 +28,12 @@ let before: Set<string> | undefined;
 /** Every adult was asked, as ticked in step 1 for this page. */
 let asked = false;
 /**
- * Step 1 was shown in place of a later step, as after a reload partway
- * through: sharing may already have happened, so no start is taken until a
- * new invitation begins.
+ * An invitation was begun with Invite someone in this page load. Step 1
+ * reached any other way (a reload, a sign-in renewal, a typed address) may
+ * come after sharing, so it takes no start, and the last step says it
+ * cannot tell who is new.
  */
-let lost = false;
+let started = false;
 /** Viewer or Editor, as chosen in step 2, so a redraw keeps it. */
 let chosen: InviteRole | undefined;
 
@@ -165,15 +166,14 @@ function stepHead(n: number, title: string): HTMLElement[] {
 }
 
 /** Step 1: what they will have, and the adults to ask first. */
-function beforeStep(ctx: Ctx, opts: AccessOpts, fallback: boolean): HTMLElement[] {
-  if (fallback) lost = true;
+function beforeStep(ctx: Ctx, opts: AccessOpts): HTMLElement[] {
   const people = ctx.store.household.people;
   const names = andList(people.map(called));
   const today = ctx.now().toISOString().slice(0, 10);
   const adults = people.filter((p) => isAdult(p, today)).map(called);
   // Who Drive lists when the invitation begins, so the last step can say who
   // is new. Taken once: coming back to this step after sharing keeps it.
-  if (!before && !lost)
+  if (!before && started)
     void opts.read().then(
       (a) => void (before ??= new Set((a.permissions ?? []).map((p) => p.id))),
       () => undefined,
@@ -183,7 +183,7 @@ function beforeStep(ctx: Ctx, opts: AccessOpts, fallback: boolean): HTMLElement[
     { class: 'button button-primary', href: href({ name: 'invite', step: 'role' }), 'aria-disabled': asked ? 'false' : 'true', on: { click: (ev: Event) => void (asked || ev.preventDefault()) } },
     'Continue',
   );
-  const unshared = lost ? '' : ' Nothing has been shared yet.';
+  const unshared = started ? ' Nothing has been shared yet.' : '';
   const noteText = () => (asked ? unshared.trim() : `Tick the box to continue.${unshared}`);
   const note = small(noteText());
   const box = h('input', {
@@ -334,7 +334,7 @@ export function inviteView(ctx: Ctx, opts: AccessOpts, route: Extract<Route, { n
   // The address says step 1 too, or its Continue would link to where it already is.
   if (step !== route.step) history.replaceState(null, '', href({ name: 'invite', step: 'before' }));
   const steps: Record<InviteStep, () => (HTMLElement | null)[]> = {
-    before: () => beforeStep(ctx, opts, step !== route.step),
+    before: () => beforeStep(ctx, opts),
     role: () => roleStep(route),
     drive: () => driveStep(ctx, opts, route),
     done: () => doneStep(ctx, opts, route),
@@ -408,16 +408,21 @@ export function accessCard(): HTMLElement {
   return card({ title: 'People with access' }, h('p', null, 'Who Google Drive says can open the records folder, and how to invite someone or take access away.'), actions(go({ name: 'access' }, 'People with access')));
 }
 
-/** A new invitation, from People with access: nothing carried over from the last one. */
-function startInvite(): void {
+function clearInvite(): void {
   before = undefined;
-  lost = false;
   asked = false;
   chosen = undefined;
+}
+
+/** A new invitation, from People with access: nothing carried over from the last one. */
+function startInvite(): void {
+  clearInvite();
+  started = true;
 }
 
 /** Forgets the invitation's state: a sign-out or another folder starts it again. */
 export function forgetInvite(): void {
   last = undefined;
-  startInvite();
+  clearInvite();
+  started = false;
 }
