@@ -182,7 +182,9 @@ export function openSupply(index: PersonIndex, ids: readonly string[]): { runsOu
   const line = lineOf(index, ids);
   if (!line) return {};
   const p = current(line.prescriptions);
-  const shown = !!p && !recordsPrivate(index, [p.record, ...p.fills]) && p.refillsLeft !== undefined && p.refillsAllowed !== undefined;
+  // A fill is private when its record or the claim it is joined with is.
+  const claims = p ? line.fills.flatMap((f) => (p.fills.includes(f.record) && f.claim ? [f.claim] : [])) : [];
+  const shown = !!p && !recordsPrivate(index, [p.record, ...p.fills, ...claims]) && p.refillsLeft !== undefined && p.refillsAllowed !== undefined;
   return { ...(line.open.runsOut ? { runsOut: line.open.runsOut } : {}), ...(shown ? { refills: { left: p.refillsLeft!, allowed: p.refillsAllowed! } } : {}) };
 }
 
