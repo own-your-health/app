@@ -86,12 +86,6 @@ export function markNote(ctx: Ctx, idx: PersonIndex, bill: Bill): string | null 
 }
 
 /**
- * What marks a bill paid: the payments that wait for the Mac, and the button
- * for what is left, where medrec's list says what that is. `named` puts the
- * provider on the button, where several bills share a row. Null when there is
- * neither.
- */
-/**
  * The marks waiting on a statement a portal's bill lists, each with its Undo:
  * shown whether the bill is open, paid or cancelled, since none of them counts.
  */
@@ -105,6 +99,13 @@ export function apartControl(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElemen
   return apart.length ? h('div', { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' }, apart) : null;
 }
 
+/**
+ * What marks a bill paid: the payments that wait for the Mac, and the button
+ * for what is left, where medrec's list says what that is. `named` puts the
+ * provider on the button, where several bills share a row. Of a paid or
+ * replaced bill, only the marks waiting on a statement a portal's bill lists
+ * (`apartControl`). Null when there is none of these.
+ */
 export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
   if (bill.settled || bill.replacedBy) return apartControl(ctx, idx, bill);
   const apart = apartLines(ctx, idx, bill);

@@ -87,6 +87,16 @@ jobs:
           echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.15.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/medrec-0.9.15"
           tar xzf "$RUNNER_TEMP/medrec-0.9.15.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.15"
+      # And again as medrec 0.9.17 writes it: a portal's bills and payments in its events, and how each payment was matched.
+      - name: Install medrec 0.9.17
+        env:
+          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.17/medrec-x86_64-unknown-linux-gnu.tar.gz
+          MEDREC_SHA256: 860626e5e56d446d9a880497f8e4ad5171ce754c063f4b9ad16e8c69a0740401
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/medrec-0.9.17.tar.gz" "$MEDREC_URL"
+          echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.17.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/medrec-0.9.17"
+          tar xzf "$RUNNER_TEMP/medrec-0.9.17.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.17"
       # So are the cases the tests read: medrec writes each, never a hand.
       - name: Private-items, bill, label, vaccine, rule, entered-in-error, result, message and source-bill cases match their generators
         env:
@@ -94,6 +104,7 @@ jobs:
           MEDREC_099: ${{ runner.temp }}/medrec-0.9.9/medrec
           MEDREC_0914: ${{ runner.temp }}/medrec-0.9.14/medrec
           MEDREC_0915: ${{ runner.temp }}/medrec-0.9.15/medrec
+          MEDREC_0917: ${{ runner.temp }}/medrec-0.9.17/medrec
         run: |
           node scripts/private-fixtures.mjs
           node scripts/bill-fixtures.mjs
@@ -104,6 +115,7 @@ jobs:
           MEDREC="$MEDREC_099" node scripts/error-fixtures.mjs
           MEDREC="$MEDREC_0914" node scripts/message-fixtures.mjs
           MEDREC="$MEDREC_0915" node scripts/source-bill-fixtures.mjs
+          MEDREC="$MEDREC_0917" node scripts/source-bill-fixtures.mjs 0.9.17
           git diff --exit-code -- test/fixtures
           test -z "$(git status --porcelain -- test/fixtures)"
 

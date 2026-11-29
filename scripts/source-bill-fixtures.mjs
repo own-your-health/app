@@ -4,6 +4,12 @@
 // invented records below. No field of them is set here.
 //
 //   MEDREC=<medrec 0.9.15> node scripts/source-bill-fixtures.mjs
+//   MEDREC=<medrec 0.9.17> node scripts/source-bill-fixtures.mjs 0.9.17
+//
+// The first writes test/fixtures/source-bills/, the second
+// test/fixtures/source-bills-0917/: the same records as 0.9.17 places them in
+// its events (a portal's bills, their statements and payments as members) and
+// says how each payment met a bill (`by`).
 //
 // Two people, so a search is everyone's. Ash's portal at Example Health
 // serves the visits, its bills, its payments and a statement; Ash's plan
@@ -29,7 +35,11 @@ import { APP_VIEW } from './medrec.mjs';
 import { machineWith } from './providers.mjs';
 import { claim, encounter, line, resource, rid } from './sample/fhir.mjs';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'test', 'fixtures', 'source-bills');
+const RELEASES = { '0.9.15': 'source-bills', '0.9.17': 'source-bills-0917' };
+const RELEASE = process.argv[2] ?? '0.9.15';
+const CASE = RELEASES[RELEASE];
+if (!CASE) throw new Error(`no case for medrec ${RELEASE}: one of ${Object.keys(RELEASES).join(', ')}`);
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'test', 'fixtures', CASE);
 const DAY = 24 * 60 * 60;
 
 const PEOPLE = { ash: { name: 'Ash Example', born: '1980-02-14', args: ['--adult'] }, bea: { name: 'Bea Example', born: '1982-07-21', args: ['--adult'] } };
@@ -110,7 +120,7 @@ const CHART = [
 ];
 const CLAIMS = [claimOf('ash checkup claim', '2026-09-03', 150, 30), claimOf('ash recheck claim', '2026-09-17', 150, 30), claimOf('ash sprain claim', '2026-10-08', 150, 25), claimOf('ash cast claim', '2026-10-20', 150, 50), claimOf('ash cough claim', '2026-11-12', 150, 10)];
 
-const { root, at, imports } = machineWith(PEOPLE, SOURCES, '0.9.15');
+const { root, at, imports } = machineWith(PEOPLE, SOURCES, RELEASE);
 at(12 * DAY, 'profiles', 'add', 'demo');
 at(12 * DAY, 'init', root);
 for (const p of Object.values(PEOPLE)) at(12 * DAY, 'people', 'add', p.name, '--birth-date', p.born, ...p.args);
@@ -140,5 +150,5 @@ for (const file of keep) {
   mkdirSync(join(OUT, dirname(file)), { recursive: true });
   cpSync(join(root, file), join(OUT, file));
 }
-console.log(`wrote ${keep.length} files under test/fixtures/source-bills/`);
-holdsOnly('source-bills', keep);
+console.log(`wrote ${keep.length} files under test/fixtures/${CASE}/`);
+holdsOnly(CASE, keep);

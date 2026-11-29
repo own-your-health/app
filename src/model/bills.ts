@@ -113,6 +113,8 @@ export interface Applied {
   claims: string[];
   event?: string;
   amount?: Money;
+  /** How medrec matched it (0.9.17 and later): the payment's own detail names it, it equals what was owed or paid, or it is the only visit of its provider that day. */
+  by?: 'detail' | 'equal' | 'day';
 }
 
 /** A payment a source gives (0.9.15 and later). */
@@ -238,7 +240,9 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
     const applied = list(v.applied).flatMap((a): Applied[] => {
       if (!isObject(a)) return [];
       const [bill, visit, event, paid] = [text(a.bill), text(a.visit), text(a.event), moneyOf(a.amount, v.currency)];
-      return [{ ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}) }];
+      // A way of matching this app does not know is left unsaid, so the payment's record is read instead.
+      const by = a.by === 'detail' || a.by === 'equal' || a.by === 'day' ? a.by : undefined;
+      return [{ ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}), ...(by ? { by } : {}) }];
     });
     return [{ record, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), applied, ...(v.refunded === true ? { refunded: true as const } : {}), ...(v.refund === true ? { refund: true as const } : {}), ...(v.self_paid === true ? { selfPaid: true as const } : {}) }];
   });
