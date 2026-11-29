@@ -272,8 +272,9 @@ insurer starting on the same day is one coverage, whichever source names it:
 the insurer's own record and a provider portal's copy show once, even when
 they spell the name differently ("Example Health Plan" and "EXAMPLE HEALTH
 PLAN, INC."). An end of 9999-12-31 means the coverage runs on. When a coverage
-started on the day someone in the household was born, it says so ("Changed on
-May 17, 2016, the day Casey was born") as a date the two share. No
+started on the day someone in the household was born, it says so (in an
+invented example, "Changed on May 17, 2016, the day Casey was born") as a
+date the two share. No
 source gives a reason for a change, and FHIR's Coverage has no element for
 one. Costs names the changes inside the period it shows: the plan, and so
 the deductible, can differ on either side of one. The rules are `src/model/coverage.ts`.
