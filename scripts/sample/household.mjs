@@ -1,5 +1,6 @@
-// The sample's household: four invented people, and where each one's records
-// come from.
+// The sample's household: four invented people, each with an invented birth
+// date, and where each one's records come from. Every fixture that copies the
+// sample's household.json has these people and dates.
 
 export const PEOPLE = {
   robin: { name: 'Robin Example', born: '1980-01-01', args: ['--adult', '--alias', 'Robin Q Example', '--huishouden-health-person', 'hh-demo-robin'] },
