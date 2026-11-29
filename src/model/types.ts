@@ -102,6 +102,8 @@ export interface Amount {
 export interface Statement {
   statement_date?: string;
   amount_due?: Amount;
+  /** Where medrec took `amount_due` from when no label gives it (0.9.13 and later): `only_amount`, an invoice's only amount. Any value says it was inferred. */
+  amount_due_from?: unknown;
   due_date?: string;
   account?: string;
   /** The number the paper gives to call. */

@@ -4,7 +4,7 @@
 // from the same provider after the date of service, preferring one whose
 // amount is the claim's share. Money stays in whole cents, never floats.
 
-import type { BillState, Payment } from './bills';
+import type { BillConflict, BillState, Payment } from './bills';
 import { claimAmounts, type ClaimAmounts, type ClaimPart, claimProvider, isPharmacyClaim } from './claims';
 import { providerKey, sameProvider } from './providers';
 import { fromCents, isWithdrawn, sortByDateDesc, str, toCents, type Money } from './records';
@@ -32,7 +32,17 @@ export interface Bill {
   replacedBy?: string;
   /** What medrec says of it; without it, the receipts say what is paid. */
   medrec?: BillState;
+  /** Its amount was inferred, the invoice's only amount: said wherever the amount is. */
+  inferred?: true;
+  /** What was paid is what another visit's claim says you owe, so it may not be for its own visit. */
+  conflict?: BillConflict;
 }
+
+/** What is said beside an amount medrec inferred. */
+export const INFERRED = 'inferred: the invoice’s only amount';
+
+/** Whether a paper's amount due was inferred (medrec 0.9.13 and later): `amount_due_from` says where from, and a value this app does not know says so too. */
+export const inferredDue = (d: MedDocument): boolean => d.statement?.amount_due_from !== undefined && d.statement.amount_due_from !== null;
 
 export interface BillPayment extends Payment {
   receipt?: MedDocument;
@@ -78,11 +88,11 @@ export function billList(index: PersonIndex): Bill[] {
     index.documents
       .filter((d) => d.doc_type === 'bill' && !(d.same_statement_as && docs.has(d.same_statement_as)))
       .map((doc): Bill => {
-        const bill: Bill = { doc, provider: doc.organization, date: doc.statement?.statement_date ?? doc.date, amount: doc.statement?.amount_due, due: doc.statement?.due_date, account: doc.statement?.account, payments: [], unread: [], settled: false };
+        const bill: Bill = { doc, provider: doc.organization, date: doc.statement?.statement_date ?? doc.date, amount: doc.statement?.amount_due, due: doc.statement?.due_date, account: doc.statement?.account, payments: [], unread: [], settled: false, ...(inferredDue(doc) ? { inferred: true } : {}) };
         const medrec = index.bills?.states.get(doc.id);
         if (!medrec) return bill;
         const payments = medrec.payments.map((p) => ({ ...p, ...(p.document && docs.has(p.document) ? { receipt: docs.get(p.document)! } : {}) }));
-        return { ...bill, medrec, payments, settled: medrec.settled, left: medrec.left, ...(medrec.replacedBy && docs.has(medrec.replacedBy) ? { replacedBy: medrec.replacedBy } : {}) };
+        return { ...bill, medrec, payments, settled: medrec.settled, left: medrec.left, ...(medrec.replacedBy && docs.has(medrec.replacedBy) ? { replacedBy: medrec.replacedBy } : {}), ...(medrec.inferred ? { inferred: true } : {}), ...(medrec.conflict ? { conflict: medrec.conflict } : {}) };
       }),
   );
   const read = receipts.filter((r) => toCents(r.statement?.amount_paid) !== undefined);
