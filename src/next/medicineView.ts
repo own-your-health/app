@@ -76,12 +76,22 @@ function headCard(person: string, p: MedicinePage, area: string | undefined, tod
 
 const prescriptionName = (m: MedicinePage['item']) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : prescriptionOf(m).replace(/^P/, 'the p'));
 
-/** With several prescriptions: whose the status is, and whose the dose, refills and good-until date are where medrec takes them from another. */
+/**
+ * With several prescriptions: whose the status is; which of what the card
+ * shows (the dose, prescriber, refills, good-until date) are another
+ * prescription's, where medrec takes them from it; and where the dose shown
+ * is the newest record's that gives one, not the opened prescription's.
+ */
 export function whoseText(p: MedicinePage): string {
   const facts = p.factsOf ? p.prescriptions.find((m) => m.latest.id === p.factsOf || m.records.some((r) => r.id === p.factsOf)) : undefined;
-  const status = `Its status is that of ${prescriptionName(p.item)}, one of the ${p.prescriptions.length} prescriptions below`;
-  if (facts && facts !== p.item) return `${status}; the dose, ${p.factsPrescriber ? 'prescriber, ' : ''}refills and good-until date are those of ${prescriptionName(facts)}, the newest${p.factsFilled ? ' filled' : ''}.`;
-  return p.doseFromNewest ? `${status}; the dose is that of the newest record of it.` : `${status}.`;
+  const parts = [`Its status is that of ${prescriptionName(p.item)}, one of the ${p.prescriptions.length} prescriptions below`];
+  if (facts && facts !== p.item) {
+    const shown = [p.factsDose && p.dosage ? 'dose' : null, p.factsPrescriber && p.prescriber ? 'prescriber' : null, p.refills ? 'refills' : null, p.validUntil ? 'good-until date' : null].filter((x): x is string => !!x);
+    const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown[0];
+    if (list) parts.push(`the ${list} ${shown.length > 1 || list === 'refills' ? 'are those' : 'is that'} of ${prescriptionName(facts)}, the newest${p.factsFilled ? ' filled' : ''}`);
+  }
+  if (p.doseFromNewest) parts.push('the dose is that of the newest record of it that gives one');
+  return `${parts.join('; ')}.`;
 }
 
 /** Where medrec puts several prescriptions under one medicine: each with what the records say of it, opening its record, the one above marked. */

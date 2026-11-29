@@ -46,10 +46,11 @@ export interface MedicinePage {
   newest: string;
   /** The prescription record medrec takes the dose, prescriber, refills and good-until date from: its newest with a fill, else its newest. */
   factsOf?: string;
-  /** Whether that prescription has a fill, and whether the prescriber shown is its. */
+  /** Whether that prescription has a fill, and whether the dose and prescriber shown are its. */
   factsFilled?: boolean;
+  factsDose?: boolean;
   factsPrescriber?: boolean;
-  /** Without medrec's list: the dose shown is the medicine's newest record's, not the prescription the page was opened by. */
+  /** The dose shown is that of the newest record of the medicine that gives one, and not the prescription the page was opened by. */
   doseFromNewest?: boolean;
   name: string;
   dosage?: string;
@@ -174,12 +175,14 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
   const d: MedrecDerived = line.derived;
   const paid = d.paidByYear.get(year);
   const dosage = p?.dosage ?? newest.map((r) => str(r.fields.dosage)).find(Boolean);
+  const borrowed = !p?.dosage && !!dosage && dosage !== str(item.latest.fields.dosage);
   const prescriber = p?.prescriber ?? item.prescriber;
   const prescribedBy = p?.prescriber ? p.record : newest.find((r) => str(r.fields.prescriber))?.id;
   return {
     ...base,
     name: line.name,
-    ...(p ? { factsOf: p.record, factsFilled: p.fills.length > 0, factsPrescriber: !!p.prescriber } : {}),
+    ...(p ? { factsOf: p.record, factsFilled: p.fills.length > 0, factsDose: !!p.dosage, factsPrescriber: !!p.prescriber } : {}),
+    ...(borrowed ? { doseFromNewest: true } : {}),
     ...(dosage ? { dosage } : {}),
     ...(prescriber ? { prescriber } : {}),
     ...(prescribedBy ? { prescribedBy } : {}),

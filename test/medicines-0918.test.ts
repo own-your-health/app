@@ -111,14 +111,12 @@ describe('a medicine’s page with several prescriptions', () => {
   it('says whose the dose, prescriber, refills and good-until date are, and that it was filled only where it was', () => {
     const opened = { ...page, item: other, prescriptions: [page.item, other] };
     expect(whoseText(opened)).toBe('Its status is that of Take 2 tablets by mouth daily, one of the 2 prescriptions below; the dose, prescriber, refills and good-until date are those of Take 1 tablet by mouth daily, the newest filled.');
+    // Only what the card shows: no refills or good-until date, no dose that prescription gives.
+    expect(whoseText({ ...opened, refills: undefined, validUntil: undefined, factsDose: false })).toBe('Its status is that of Take 2 tablets by mouth daily, one of the 2 prescriptions below; the prescriber is that of Take 1 tablet by mouth daily, the newest filled.');
     // Two prescriptions with no fill: the one medrec takes the facts from is the newest, not the newest filled.
     const noFills = medicinePage({ ...ash, medicines: ash.medicines!.map((m) => ({ ...m, prescriptions: m.prescriptions.map((p) => ({ ...p, fills: [] })) })) }, twenty.id, TODAY)!;
     expect(noFills.factsFilled).toBe(false);
     expect(whoseText({ ...noFills, item: other, prescriptions: [noFills.item, other] })).toMatch(/those of Take 1 tablet by mouth daily, the newest\.$/);
   });
 
-  it('says, without medrec’s list, when the dose shown is the newest record’s', () => {
-    const fallback = { ...page, factsOf: undefined, doseFromNewest: true as const, prescriptions: [page.item, other] };
-    expect(whoseText(fallback)).toBe('Its status is that of Take 1 tablet by mouth daily, one of the 2 prescriptions below; the dose is that of the newest record of it.');
-  });
 });
