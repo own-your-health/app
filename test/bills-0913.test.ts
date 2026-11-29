@@ -62,6 +62,8 @@ describe('an inferred amount', () => {
   it('is the paper’s, by its statement, or medrec’s list’s', () => {
     const inferred = robin.documents.map((d) => (d.id === paidDoc.id ? { ...d, statement: { ...d.statement, amount_due_from: 'only_amount' } } : d));
     expect([inferredDue(paidDoc), inferredDue(inferred.find((d) => d.id === paidDoc.id)!)]).toEqual([false, true]);
+    const from = (v: unknown) => inferredDue({ ...paidDoc, statement: { ...paidDoc.statement, amount_due_from: v } });
+    expect([from('a_later_way'), from(null), from(undefined)]).toEqual([true, false, false]);
     expect([billOf(robin).inferred, billOf({ ...robin, documents: inferred }).inferred, billOf({ ...robin, documents: inferred, bills: undefined }).inferred, billOf(withState({ inferred: true })).inferred]).toEqual([undefined, true, true, true]);
     expect(INFERRED).toBe('inferred: the invoice’s only amount');
   });

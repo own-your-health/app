@@ -670,7 +670,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
       h('div', { class: 'row-actions' }, paper.button, driveLink(ctx, d.path, 'Open in Drive')),
       paper.panel,
       kv([
-        ['Amount due', formatMoney(d.statement?.amount_due) && inferredDue(d) ? `${formatMoney(d.statement?.amount_due)}, ${INFERRED}` : formatMoney(d.statement?.amount_due)],
+        ['Amount due', formatMoney(d.statement?.amount_due) && (inferredDue(d) || bill?.inferred) ? `${formatMoney(d.statement?.amount_due)}, ${INFERRED}` : formatMoney(d.statement?.amount_due)],
         ['Due', d.statement?.due_date ? dateText(d.statement.due_date) : undefined],
         ['Call', d.statement?.phone ? phoneLink(d.statement.phone) : undefined],
         ['Statement date', d.statement?.statement_date ? dateText(d.statement.statement_date) : undefined],

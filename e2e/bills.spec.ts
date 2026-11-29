@@ -272,3 +272,58 @@ test('bills fit a 360px phone, light and dark', async ({ page }) => {
     }
   }
 });
+
+// medrec 0.9.13: an amount due inferred as the invoice's only amount, and a
+// payment that matches what another visit's claim says you owe (`conflict`).
+test.describe('medrec 0.9.13’s bills', () => {
+  const LAB = docOf('Robin Example', '19.28');
+  const PAID = docOf('Robin Example', '51.18');
+  // Robin's Oct 1, 2026 office visit, and its claim.
+  const OTHER = 'e_k4hb4mcxxivvx2bny4nr';
+  const CLAIM = 'r_cvpurfvrhsic24iszcvy';
+  const SENTENCE = /^Paid \$51\.18\. That matches what you owed for another visit, Office visit, Oct 1, 2026, so it may not be for this one\.$/;
+  const both = (base: Overlay = {}): Overlay =>
+    withBills(ROBIN, base, (b) => {
+      Object.assign(b.bills[LAB]!, { amount_due_from: 'only_amount' });
+      Object.assign(b.bills[PAID]!, { conflict: { reason: 'paid_equals_another_claim', claim: CLAIM, event: OTHER } });
+    });
+
+  test('an inferred amount says so on Bills and on its paper', async ({ page }) => {
+    await lay(page, both());
+    await go(page, `#/money/bills?who=${ROBIN}`);
+    await expect(card(page, 'Due now').locator('.row', { hasText: 'Example Lab' })).toContainText('amount inferred: the invoice’s only amount');
+    await go(page, `#/p/${ROBIN}/r/${LAB}`);
+    await expect(kv(page, 'Amount due')).toHaveText('$19.28, inferred: the invoice’s only amount');
+  });
+
+  test('a payment that matches another visit leaves the bill paid, under its own card, and its visit not settled by it', async ({ page }) => {
+    await lay(page, both());
+    await go(page, `#/money/bills?who=${ROBIN}`);
+    const doubt = card(page, 'Paid, maybe for another visit');
+    await expect(doubt).toContainText('Paid $51.18. That matches what you owed for another visit (Office visit, Oct 1, 2026), so it may not be for this one.');
+    await expect(card(page, /^Paid$/)).toHaveCount(0);
+    await go(page, `#/p/${ROBIN}/r/${PAID}`);
+    await expect(page.locator('.bill-conflict')).toHaveText(SENTENCE);
+    await expect(kv(page, 'Left to pay')).toHaveText('Nothing');
+    await expect(page.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
+    await page.locator('.bill-conflict a').click();
+    await expect(page).toHaveURL(new RegExp(`#/p/${ROBIN}/e/${OTHER}$`));
+    await go(page, `#/p/${ROBIN}/e/e_6yojkanaxfkqwn6hbmq6`);
+    await expect(page.locator('.bill-conflict')).toHaveText(SENTENCE);
+    await expect(page.locator('.event-settled')).toHaveCount(0);
+  });
+
+  test('everyone’s Bills does not name the other visit when it is private', async ({ page }) => {
+    const views = demoJson<{ people: Record<string, { files: Record<string, string> }> }>('views/views.json');
+    const was = `views/${ROBIN}/private.${views.people[ROBIN]!.files['private.json']!.slice(0, 12)}.json`;
+    const text = JSON.stringify({ ...demoJson<object>(was), events: { [OTHER]: { area: 'mental_health' } } });
+    const md5 = createHash('md5').update(text).digest('hex');
+    views.people[ROBIN]!.files['private.json'] = md5;
+    await lay(page, both({ 'views/views.json': JSON.stringify(views), [`views/${ROBIN}/private.${md5.slice(0, 12)}.json`]: text }));
+    await go(page, '#/money/bills');
+    await expect(card(page, 'Paid, maybe for another visit')).toContainText('Paid $51.18. That matches what you owed for another visit, so it may not be for this one.');
+    await expect(page.locator('main')).not.toContainText('Oct 1, 2026');
+    await go(page, `#/money/bills?who=${ROBIN}`);
+    await expect(card(page, 'Paid, maybe for another visit')).toContainText('(Office visit, Oct 1, 2026)');
+  });
+});
