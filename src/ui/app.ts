@@ -19,6 +19,8 @@ import { tabBar } from './tabs';
 import { buildOf, fetchAppPage, siteBuild, updateWatcher } from './update';
 import { costsView } from './views/costs';
 import { homeView } from './views/home';
+import { newsUnseen, newsView } from './views/news';
+import { updatesView } from '../next/updatesView';
 import { itemView } from './views/item';
 import { personView } from './views/person';
 import { folderView, messageView, signInView, welcomeView } from './views/setup';
@@ -671,6 +673,7 @@ export class App {
   /** The menu: the sources and the settings, with a dot while a source needs attention at the Mac. */
   private menuButton(): HTMLElement {
     const alert = this.store ? needsAttention(this.store.sources(this.now())).length > 0 : false;
+    const fresh = newsUnseen() && parseRoute(location.hash).name !== 'news';
     const open = () => {
       const close = () => panel.querySelector<HTMLElement>('.sheet-head .icon-button')?.click();
       const item = (route: Route, text: string, extra?: string) => h('a', { class: 'menu-item', href: href(route), on: { click: close } }, text, extra ? h('span', { class: 'menu-note' }, extra) : null);
@@ -678,6 +681,7 @@ export class App {
         'div',
         { class: 'menu-list' },
         item({ name: 'sources' }, 'Sources', alert ? 'A source needs attention' : undefined),
+        item({ name: 'news' }, 'What’s new', fresh ? 'New' : undefined),
         item({ name: 'settings' }, 'Settings'),
       );
       const panel = sheet('Menu', body, () => menu.focus());
@@ -686,7 +690,13 @@ export class App {
     };
     const menu = h(
       'button',
-      { type: 'button', class: ['icon-button', alert ? 'icon-button-alert' : null], 'aria-label': alert ? 'Menu: a source needs attention' : 'Menu', 'aria-haspopup': 'dialog', on: { click: open } },
+      {
+        type: 'button',
+        class: ['icon-button', alert ? 'icon-button-alert' : fresh ? 'icon-button-new' : null],
+        'aria-label': alert ? 'Menu: a source needs attention' : fresh ? 'Menu: what’s new in the app' : 'Menu',
+        'aria-haspopup': 'dialog',
+        on: { click: open },
+      },
       icon('menu'),
     );
     return menu;
@@ -781,6 +791,10 @@ export class App {
         return healthView(ctx, r);
       case 'papers':
         return papersView(ctx, r);
+      case 'news':
+        return newsView();
+      case 'updates':
+        return updatesView(ctx, r);
       case 'money':
         return moneyView(ctx, r);
       case 'calendar':

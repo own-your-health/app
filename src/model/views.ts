@@ -9,7 +9,7 @@ import { FolderError, isObject } from './parse';
 export type Md5 = string | null;
 
 /** A view the app reads. */
-export type ViewFile = 'events.json' | 'bills.json' | 'private.json' | 'code-names.json' | 'providers.json' | 'standing.json' | `records-immunization-${string}.json`;
+export type ViewFile = 'events.json' | 'bills.json' | 'private.json' | 'code-names.json' | 'providers.json' | 'standing.json' | 'changes.json' | `changes-${string}.json` | `records-immunization-${string}.json`;
 
 /** A person's immunization views, each shard and the undated one, as views.json names them. */
 export function immunizationViews(views: Record<string, unknown> | null, person: string): ViewFile[] {

@@ -4,6 +4,7 @@
 
 import type { Unsure } from './aboutAnother';
 import type { MedrecBills } from './bills';
+import type { ChangeEntry, ChangeMonth } from './changes';
 import type { CodeNames } from './codeNames';
 import type { ProviderLabels } from './providerLabels';
 import type { Standings } from './standing';
@@ -276,6 +277,10 @@ export interface PersonIndex {
   standing?: Standings;
   /** What medrec says of these bills (src/model/bills.ts), when the store found it written from this index: without it, the receipts say what is paid. */
   bills?: MedrecBills;
+  /** What medrec says changed, newest first, from the newest two months it lists (src/model/changes.ts, 0.9.19 and later). */
+  changes?: ChangeEntry[];
+  /** The months medrec lists changes for, newest first. */
+  changeMonths?: ChangeMonth[];
 }
 
 export interface PersonText {

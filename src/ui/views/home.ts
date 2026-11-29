@@ -8,6 +8,7 @@ import { card, empty, link, refreshControl, type Ctx } from '../components';
 import { relative } from '../format';
 import { nextHome } from '../../next/homeView';
 import { moneyLine } from '../../next/moneyYear';
+import { updatesLink } from '../../next/updatesView';
 import { macLine, requestAnswer, signInWords } from './sources';
 
 const JUST_NOW_MS = 15 * 60_000;
@@ -39,5 +40,5 @@ export function homeView(ctx: Ctx): HTMLElement {
 
   // Quiet until something needs you.
   if (!people.length) return h('div', { class: 'stack' }, h('h1', { class: 'sr-only' }, 'Own Your Health'), card({ title: 'People' }, empty('No people in this records folder yet. Add them on the Mac with medrec people add.')), card({}, freshness));
-  return h('div', { class: 'stack home' }, h('h1', { class: 'sr-only' }, 'Own Your Health'), ...nextHome(ctx, signInWords(views)), card({ class: 'home-lines' }, moneyLine(ctx), freshness));
+  return h('div', { class: 'stack home' }, h('h1', { class: 'sr-only' }, 'Own Your Health'), ...nextHome(ctx, signInWords(views)), card({ class: 'home-lines' }, moneyLine(ctx), updatesLink(ctx), freshness));
 }

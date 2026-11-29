@@ -484,12 +484,15 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   sign out a medrec that signs in to Drive through the household's project.
   Removing the app's access in the Google Account does the same, and the
   privacy policy says so.
-- **Local storage holds five settings, nothing else:** your client id
+- **Local storage holds seven settings, nothing else:** your client id
   (`own-your-health-app.client_id`), the chosen folder's id and name
   (`own-your-health-app.folder`), the email of the Google account that last
   signed in (`own-your-health-app.account`), the theme, when you choose
   one (`own-your-health-app.theme`), and the month your plan year starts,
-  when you set it (`own-your-health-app.plan_year_start`). None is a secret. The client
+  when you set it (`own-your-health-app.plan_year_start`), and when this
+  browser last opened What's new (`own-your-health-app.news_seen`, a day) and
+  Updates (`own-your-health-app.updates_seen`, a time), so each can mark what
+  came since. None is a secret. The client
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.

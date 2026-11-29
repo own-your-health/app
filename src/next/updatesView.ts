@@ -1,0 +1,110 @@
+// Updates: what changed in everyone's records, newest first, the lines since
+// this browser last opened it on top. Each line opens what it names: the one
+// item, or a page of its own listing them. Older months are one tap away.
+
+import { card, empty, link, row, type Ctx } from '../ui/components';
+import { h } from '../ui/dom';
+import { dateText, monthDayText } from '../ui/format';
+import type { Route } from '../ui/router';
+import { getUpdatesSeen, setUpdatesSeen } from '../settings';
+import type { PersonIndex } from '../model/types';
+import { privateLine } from './shared';
+import { lineOf, noun, updateLines, type UpdateLine } from './updates';
+
+type UpdatesRoute = Extract<Route, { name: 'updates' }>;
+
+const SHOWN = 8;
+
+/** When this browser last opened Updates, as it was when this page load first opened it. */
+let sinceAtOpen: string | null | undefined;
+
+/** The time Updates was last opened, before this page load opened it. */
+export function updatesSince(): string | null {
+  return sinceAtOpen === undefined ? getUpdatesSeen() : sinceAtOpen;
+}
+
+export function linesOf(ctx: Ctx): UpdateLine[] {
+  return updateLines(ctx.store.household, (id) => ctx.store.index(id), ctx.store.household.sources);
+}
+
+const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function lineRow(l: UpdateLine): HTMLElement {
+  return row({ route: l.route, title: l.text, meta: `${monthDayText(l.day)} · ${l.source}` });
+}
+
+function linePage(ctx: Ctx, l: UpdateLine, idx: PersonIndex): HTMLElement {
+  const name = (id: string) => idx.records.find((r) => r.id === id)?.display ?? idx.documents.find((d) => d.id === id)?.title ?? 'A paper';
+  const kindOf = (id: string) => idx.records.find((r) => r.id === id)?.kind ?? (idx.documents.some((d) => d.id === id) ? 'document' : 'record');
+  const what = (id: string) => noun(kindOf(id), 1).replace(/^1 /, '');
+  const item = (id: string, meta: string): HTMLElement => row({ route: { name: 'item', person: l.person.id, id }, title: name(id), meta });
+  const added = [...new Set(l.entries.flatMap((e) => e.added))];
+  const changed = l.entries.flatMap((e) => e.changed);
+  const removed = l.entries.flatMap((e) => e.removed);
+  const derived = l.entries.flatMap((e) => e.derived);
+  const WORKED: Record<string, string> = { bill_settled: 'Settled', no_longer_current: 'No longer listed as current', now_current: 'Now listed as current', result_flagged: 'Flagged out of range', new_share_owed: 'A new share owed' };
+  const backfilled = l.entries.find((e) => e.by.backfilled);
+  return h(
+    'div',
+    { class: 'stack' },
+    h('p', null, link({ name: 'updates' }, 'Updates')),
+    card(
+      {},
+      h('h1', null, l.source),
+      h('p', { class: 'muted' }, `${dateText(l.day)} · ${l.person.name}`),
+      h('p', null, l.text.replace(/ · backfilled.*$/, '')),
+      backfilled ? h('p', { class: 'small muted' }, `medrec counted these when it was updated from ${backfilled.by.from ?? 'an older version'}, so they name no records (backfilled from the sitting’s count).`) : null,
+    ),
+    added.length ? card({ title: 'New' }, added.map((id) => item(id, what(id)))) : null,
+    changed.length ? card({ title: 'Changed' }, changed.map((c) => item(c.id, c.fields.length ? `${c.fields.join(', ').replace(/, ([^,]*)$/, ' and $1')} changed` : (c.why ?? 'changed')))) : null,
+    removed.length ? card({ title: 'Removed' }, removed.map((r) => row({ title: 'A record removed', meta: r.why ?? 'medrec no longer has it' }))) : null,
+    derived.length ? card({ title: 'Worked out by medrec' }, derived.map((d) => item(d.id, [WORKED[d.what], d.flag ?? null, d.why ?? null].filter(Boolean).join(' · ')))) : null,
+    privateLine('Private items show only on their person’s own pages.'),
+  );
+}
+
+export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
+  const lines = linesOf(ctx);
+  if (route.person && route.entry) {
+    const l = lineOf(lines, route.person, route.entry);
+    const idx = ctx.store.index(route.person);
+    if (l && idx) return linePage(ctx, l, idx);
+    return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), card({}, empty('This update is not in the records now.')));
+  }
+  if (sinceAtOpen === undefined) {
+    sinceAtOpen = getUpdatesSeen();
+    setUpdatesSeen(ctx.now().toISOString().replace(/\.\d+Z$/, 'Z'));
+  }
+  const since = sinceAtOpen;
+  const months = [...new Set(ctx.store.household.people.flatMap((p) => (ctx.store.index(p.id)?.changeMonths ?? []).map((m) => m.month)))].sort().reverse();
+  const anyView = ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changeMonths);
+  const head = h('h1', null, 'Updates');
+  if (!anyView) return h('div', { class: 'stack' }, head, card({}, empty('medrec 0.9.19 and later say what each load added, changed and removed. These records were written by an older medrec.')));
+  if (route.month) {
+    const of = lines.filter((l) => l.day.startsWith(route.month!));
+    return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), h('h1', null, monthName(route.month)), card({}, of.length ? of.map(lineRow) : empty('Nothing changed this month, or it is older than the app reads.')), privateLine('Private items show only on their person’s own pages.'));
+  }
+  const fresh = since ? lines.filter((l) => l.entries.some((e) => e.at > since)) : [];
+  const rest = lines.filter((l) => !fresh.includes(l));
+  const older = months.slice(1);
+  return h(
+    'div',
+    { class: 'stack' },
+    head,
+    since ? card({ title: 'Since your last visit' }, fresh.length ? fresh.map(lineRow) : empty(`Nothing has changed since ${dateText(since.slice(0, 10))}.`)) : null,
+    card(
+      { title: since ? 'Earlier' : 'Recently' },
+      rest.length ? rest.slice(0, SHOWN).map(lineRow) : empty('Nothing earlier.'),
+      older.length ? h('p', { class: 'card-all' }, ...older.slice(0, 3).flatMap((m, i) => [i ? ' · ' : '', link({ name: 'updates', month: m }, monthName(m))])) : null,
+    ),
+    privateLine('Private items show only on their person’s own pages.'),
+  );
+}
+
+/** Home's line: how many lines are new since Updates was last opened. */
+export function updatesLink(ctx: Ctx): HTMLElement | null {
+  if (!ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changeMonths)) return null;
+  const since = updatesSince();
+  const n = since ? linesOf(ctx).filter((l) => l.entries.some((e) => e.at > since)).length : 0;
+  return row({ route: { name: 'updates' }, title: 'Updates', aside: since ? (n ? h('span', { class: 'num' }, `${n} since your last visit`) : h('span', { class: 'small muted' }, 'Nothing new')) : null, class: 'home-updates' });
+}

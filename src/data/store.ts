@@ -7,6 +7,7 @@ import { FolderError, isObject, parseAttempts, parseHousehold, parseIndex, parse
 import { buildMark, buildRequest, markRecorded, requestFileName, sameScope } from '../model/requests';
 import { macState, sourceViews, type MacState, type SourceView } from '../model/sources';
 import { parseBills } from '../model/bills';
+import { parseChangeIndex, parseChanges } from '../model/changes';
 import { parseMedrecEvents } from '../model/events';
 import { atLeast, held, isHeld, noList, parsePrivate, type HeldWhy, type Privacy } from '../model/private';
 import { parseCodeNames } from '../model/codeNames';
@@ -290,7 +291,7 @@ export class Store {
     // Whoever compares with it says why it could not be read; with no view to compare, nobody does.
     household.catch(() => undefined);
     await this.leaveOutAbout(views, household);
-    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadClaimVaccines(views, household)]);
+    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadChanges(views, household), this.loadClaimVaccines(views, household)]);
     this.loadedAt = Date.now();
     this.snapshot = JSON.stringify([
       this.household,
@@ -554,6 +555,42 @@ export class Store {
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} bills`);
           this.billsNotes.set(p.id, `medrec’s list of what is paid could not be read: ${e instanceof Error ? e.message : 'unknown error'}`);
+        }
+      }),
+    );
+  }
+
+  /**
+   * What medrec says changed in each person's records (0.9.19 and later):
+   * the months it lists, and the newest two months' entries. Without them
+   * Updates says nothing for that person; an older month is read when asked.
+   */
+  private async loadChanges(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
+    if (views === null || this.viewsError) return;
+    await Promise.all(
+      this.household.people.map(async (p) => {
+        const index = this.indexes.get(p.id);
+        if (!index) return;
+        try {
+          const read = async (file: ViewFile): Promise<unknown> => {
+            const view = viewOf(views, p.id, file);
+            if (!view) return undefined;
+            const state = await this.viewState(p, view, household);
+            const raw = state ? null : await readJson(this.folder, `views/${p.id}/${view.name}`);
+            if (raw === null) this.late.add(`${p.id} ${file}`);
+            return raw ?? undefined;
+          };
+          const months = await read('changes.json');
+          if (months === undefined) return;
+          index.changeMonths = parseChangeIndex(months);
+          const entries = [];
+          for (const m of index.changeMonths.slice(0, 2)) {
+            const raw = await read(`changes-${m.month}.json`);
+            if (raw !== undefined) entries.push(...parseChanges(raw, p.id));
+          }
+          index.changes = entries.sort((a, b) => b.at.localeCompare(a.at));
+        } catch (e) {
+          if (!(e instanceof FolderError)) this.late.add(`${p.id} changes`);
         }
       }),
     );

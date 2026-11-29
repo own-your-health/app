@@ -74,6 +74,8 @@ export type Route =
   // Health: each person's standing, one person's page, or the sheet to hand their doctor.
   | { name: 'health'; view?: 'doctor'; who?: string }
   | { name: 'papers'; who?: string }
+  | { name: 'news' }
+  | { name: 'updates'; month?: string; person?: string; entry?: string }
   | { name: 'huishouden'; hh: string }
   | { name: 'not_found' };
 
@@ -98,6 +100,12 @@ export function parseRoute(hash: string): Route {
   const [head, a, b, c] = parts;
   if (head === 'settings' && parts.length === 1) return { name: 'settings' };
   if (head === 'sources' && parts.length === 1) return { name: 'sources' };
+  if (head === 'new' && parts.length === 1) return { name: 'news' };
+  if (head === 'updates' && parts.length === 1) {
+    const month = query.get('month') ?? '';
+    return { name: 'updates', ...(/^\d{4}-\d{2}$/.test(month) ? { month } : {}) };
+  }
+  if (head === 'updates' && a && ID.test(a) && b && ID.test(b) && parts.length === 3) return { name: 'updates', person: a, entry: b };
   if (head === 'costs' && parts.length === 1) return costsRoute(query);
   if (head === 'calendar' && parts.length === 1) return calendarRoute(query);
   if (head === 'health' && (parts.length === 1 || (parts.length === 2 && a === 'doctor'))) {
@@ -264,6 +272,10 @@ export function href(route: Route): string {
       return `#/money${route.view ? `/${route.view}` : ''}${moneyQuery(route)}`;
     case 'health':
       return `#/health${route.view ? `/${route.view}` : ''}${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
+    case 'news':
+      return '#/new';
+    case 'updates':
+      return route.person && route.entry ? `#/updates/${encodeURIComponent(route.person)}/${encodeURIComponent(route.entry)}` : `#/updates${route.month ? `?${new URLSearchParams({ month: route.month })}` : ''}`;
     case 'papers':
       return `#/papers${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
     case 'search':
