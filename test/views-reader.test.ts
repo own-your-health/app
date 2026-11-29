@@ -40,29 +40,29 @@ describe('a medrec version', () => {
 });
 
 describe('views.json’s reader', () => {
-  it('is what this app follows: 0.9.13', () => {
-    expect(FOLLOWS).toBe('0.9.13');
+  it('is what this app follows: 0.9.14', () => {
+    expect(FOLLOWS).toBe('0.9.14');
   });
 
-  it('absent, gives way to the medrec that wrote the views: 0.9.5’s, 0.9.11’s and 0.9.13’s are read', () => {
-    expect([read(views({ medrec: '0.9.5' })), read(views({ medrec: '0.9.11' })), read(views({ medrec: '0.9.13' }))]).toEqual(['read', 'read', 'read']);
+  it('absent, gives way to the medrec that wrote the views: 0.9.5’s, 0.9.11’s and 0.9.14’s are read', () => {
+    expect([read(views({ medrec: '0.9.5' })), read(views({ medrec: '0.9.11' })), read(views({ medrec: '0.9.14' }))]).toEqual(['read', 'read', 'read']);
   });
 
   it('absent, with a medrec newer than this app follows, refuses the views', () => {
-    expect([read(views({ medrec: '0.9.14' })), read(views({ medrec: '0.10.0' }))]).toEqual([REFUSED, REFUSED]);
+    expect([read(views({ medrec: '0.9.15' })), read(views({ medrec: '0.10.0' }))]).toEqual([REFUSED, REFUSED]);
   });
 
   it('equal to what this app follows, is read, whatever medrec wrote the views', () => {
-    expect([read(views({ reader: '0.9.13', medrec: '0.9.13' })), read(views({ reader: '0.9.13', medrec: '0.9.14' })), read(views({ reader: '0.9.11', medrec: '1.4.2' }))]).toEqual(['read', 'read', 'read']);
+    expect([read(views({ reader: '0.9.14', medrec: '0.9.14' })), read(views({ reader: '0.9.14', medrec: '0.9.15' })), read(views({ reader: '0.9.11', medrec: '1.4.2' }))]).toEqual(['read', 'read', 'read']);
   });
 
-  it('is compared as numbers, part by part, never as text: 0.9.9 and 0.9.10 are older than 0.9.13', () => {
+  it('is compared as numbers, part by part, never as text: 0.9.9 and 0.9.10 are older than 0.9.14', () => {
     expect([read(views({ reader: '0.9.9' })), read(views({ reader: '0.9.10' })), read(views({ reader: '0.8.12' })), read(views({ reader: '0.0.100' }))]).toEqual(['read', 'read', 'read', 'read']);
-    expect([read(views({ reader: '0.9.14' })), read(views({ reader: '0.10.0' })), read(views({ reader: '1.0.0' }))]).toEqual([REFUSED, REFUSED, REFUSED]);
+    expect([read(views({ reader: '0.9.15' })), read(views({ reader: '0.10.0' })), read(views({ reader: '1.0.0' }))]).toEqual([REFUSED, REFUSED, REFUSED]);
   });
 
   it('newer than this app follows, refuses the views, even where an older medrec stands beside it', () => {
-    expect(read(views({ reader: '0.9.14', medrec: '0.9.5' }))).toBe(REFUSED);
+    expect(read(views({ reader: '0.9.15', medrec: '0.9.5' }))).toBe(REFUSED);
   });
 
   it('that does not parse, refuses the views, and so does a medrec that does not where it is absent', () => {
@@ -71,16 +71,16 @@ describe('views.json’s reader', () => {
   });
 
   it('newer, is read by an app updated to follow it', () => {
-    expect([read(views({ reader: '0.9.14' }), '0.9.14'), read(views({ reader: '0.10.0' }), '0.9.14')]).toEqual(['read', REFUSED]);
+    expect([read(views({ reader: '0.9.15' }), '0.9.15'), read(views({ reader: '0.10.0' }), '0.9.15')]).toEqual(['read', REFUSED]);
   });
 
   it('refuses the views before their layout is judged: a later layout with a newer reader is no layout to fall back from', () => {
-    expect([read(views({ reader: '0.9.14' }, 'medrec-views/v3')), read(views({ reader: '0.9.13' }, 'medrec-views/v3'))]).toEqual([REFUSED, 'newer_format: They are written by a newer medrec. Update the app.']);
+    expect([read(views({ reader: '0.9.15' }, 'medrec-views/v3')), read(views({ reader: '0.9.14' }, 'medrec-views/v3'))]).toEqual([REFUSED, 'newer_format: They are written by a newer medrec. Update the app.']);
   });
 });
 
 describe('a folder whose views need a newer app', () => {
-  const NEWER = { 'views/views.json': JSON.stringify(views({ reader: '0.9.14', medrec: '0.9.14' })) };
+  const NEWER = { 'views/views.json': JSON.stringify(views({ reader: '0.9.15', medrec: '0.9.15' })) };
 
   it('is not opened: nothing of it is read by the app’s own rules, its requests and status included', async () => {
     const read: string[] = [];

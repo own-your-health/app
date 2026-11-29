@@ -547,6 +547,33 @@ function encounterView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   ];
 }
 
+/** The strings of a field that is a list of them, or one. */
+const texts = (v: Json | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x.trim()) : str(v) ? [str(v)!] : []);
+
+/** A portal's message (medrec 0.9.14 and later), as it is: who wrote it to whom and when, its words, and the names of its attachments. */
+function messageView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
+  const from = str(r.fields.from);
+  const words = texts(r.fields.text);
+  const attachments = texts(r.fields.attachments);
+  return [
+    head(
+      recordTitle(r),
+      null,
+      ['Message', dateText(r.date), fromText(ctx, idx, r)],
+      kv([
+        ['From', from],
+        ['To', texts(r.fields.to).join(', ') || undefined],
+        ['Sent', str(r.fields.sent) ? dateTime(str(r.fields.sent)) : undefined],
+        ['Received', str(r.fields.received) ? dateTime(str(r.fields.received)) : undefined],
+        ['Category', str(r.fields.category)],
+      ]),
+    ),
+    card({ title: 'What it says' }, words.length ? words.map((t) => h('p', { class: 'message-text' }, t)) : empty('No words of this message are in these records.')),
+    attachments.length ? card({ title: attachments.length === 1 ? 'Attachment' : 'Attachments' }, h('p', null, attachments.join(', ')), h('p', { class: 'small muted' }, 'Only the names of attachments are in these records.')) : null,
+    recordTechnical(ctx, idx, r),
+  ];
+}
+
 function claimView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   const lines = claimLines(r);
   const a = claimAmounts(r);
@@ -635,6 +662,8 @@ function recordView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
       return encounterView(ctx, idx, r);
     case 'claim':
       return claimView(ctx, idx, r);
+    case 'message':
+      return messageView(ctx, idx, r);
     default:
       return otherView(ctx, idx, r);
   }

@@ -2969,3 +2969,9 @@ a[href^='tel:'] {
     overflow: visible;
   }
 }
+
+/* A portal message’s words, with its own line breaks; a long address breaks anywhere. */
+.message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
