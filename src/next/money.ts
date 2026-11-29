@@ -308,6 +308,9 @@ export function paidBills(idx: PersonIndex, events: PersonEvent[], doubt = false
 /** Whether a bill is paid but its payment matches what another visit's claim says you owe, so its own visit is not settled by it. */
 export const inDoubt = (b: Pick<Bill, 'settled' | 'conflict'>): boolean => b.settled && !!b.conflict;
 
+/** Whether what was paid on a bill, all of it or a part, matches what another visit's claim says you owe: said wherever its payments are. */
+export const disputed = (b: Pick<Bill, 'conflict' | 'payments'>): boolean => !!b.conflict && b.payments.length > 0;
+
 /** Worth a call's split of the open bills that don't match their claims. */
 export interface CallsSummary<T> {
   /** Bills that ask more than the claims say, or that no claim backs: the ones to call about. */

@@ -4,7 +4,8 @@
 // medrec says so, so nothing asks for it again; only which visit it is for is
 // in doubt. Its own visit is not settled by it, and every place that says it
 // was paid says the same sentence. A shared screen names the other visit only
-// when neither it nor its claim is private.
+// when neither it nor its claim is private, and by what is left of it once
+// its private parts are taken out, as every shared screen names a visit.
 
 import type { Bill } from '../model/billing';
 import { recordPrivate } from '../model/private';
@@ -12,7 +13,7 @@ import { formatMoney, fromCents, toCents } from '../model/records';
 import type { Household, PersonIndex } from '../model/types';
 import { link } from '../ui/components';
 import { h } from '../ui/dom';
-import { eventOf, eventPrivate, type CareEvent } from './event';
+import { eventOf, eventPrivate, sharedForm, type CareEvent } from './event';
 import { eventRoute, eventWhen, headline } from './eventView';
 import { personEvents } from './load';
 
@@ -28,13 +29,13 @@ const paidWords = (bill: Bill): string => {
   return cents === undefined ? 'Paid.' : `Paid ${formatMoney(fromCents(cents, bill.left?.currency ?? bill.amount?.currency ?? 'USD'))}.`;
 };
 
-/** The visit a bill's payment matches, when it is in these records and may be named here. */
+/** The visit a bill's payment matches, when it is in these records and may be named here: on a shared screen as such screens show it, without its private parts. */
 export function otherVisit(idx: PersonIndex, household: Household, today: string, bill: Bill, shared: boolean): CareEvent | undefined {
   const c = bill.conflict;
   if (!c?.event) return undefined;
   const e = eventOf(personEvents(idx, household, today), c.event);
   if (!e || (shared && (eventPrivate(e, idx) || (c.claim && recordPrivate(idx, c.claim))))) return undefined;
-  return e;
+  return shared ? sharedForm(e) : e;
 }
 
 /** How the other visit is named: "a checkup, Sep 3, 2026". */

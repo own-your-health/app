@@ -869,7 +869,7 @@ dropped from the address.
   A bill whose amount due medrec inferred, an invoice's only amount
   (`amount_due_from` on the paper's `statement` or in `bills.json`, medrec
   0.9.13 and later; any value counts), says "inferred: the invoice’s only
-  amount" wherever that amount shows: the paper, its visit, the provider page,
+  amount" wherever that amount shows: Home, the paper, its visit, the provider page,
   Bills, Worth a call (whose words to say then speak of an invoice that shows
   the amount) and search. A bill with a `conflict` in `bills.json` (0.9.13 and
   later; any `reason`) was put in its visit by its date alone, and what was

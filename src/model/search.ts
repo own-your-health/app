@@ -316,7 +316,7 @@ function candidates(index: PersonIndex, shared: boolean): Candidate[] {
   }
   for (const d of index.documents) {
     const fields: [string, string][] = [
-      ['Statement', d.statement ? [d.statement.account ? `account ${d.statement.account}` : '', d.statement.amount_due ? `amount due ${formatMoney(d.statement.amount_due)}${inferredDue(d) ? `, ${INFERRED}` : ''}` : '', d.statement.due_date ? `due ${d.statement.due_date}` : ''].filter(Boolean).join(' · ') : ''],
+      ['Statement', d.statement ? [d.statement.account ? `account ${d.statement.account}` : '', d.statement.amount_due ? `amount due ${formatMoney(d.statement.amount_due)}${inferredDue(d) || index.bills?.states.get(d.same_statement_as ?? d.id)?.inferred ? `, ${INFERRED}` : ''}` : '', d.statement.due_date ? `due ${d.statement.due_date}` : ''].filter(Boolean).join(' · ') : ''],
       ['Original name', d.original_name ?? ''],
     ];
     out.push(candidate(d.id, 'document', documentTitle(d), d.date, [documentTitle(d), docTypeLabel(d.doc_type), d.organization ?? ''], fields, documentConcept(d.doc_type), { docType: docTypeLabel(d.doc_type) }));

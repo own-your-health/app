@@ -15,7 +15,7 @@ import type { Route } from '../ui/router';
 import { paidControl } from './markPaid';
 import { daysBetween } from './needs';
 import { eventRoute, eventWhen, notShared } from './eventView';
-import { callsSummary, mayBePaid, NO_CLAIM_EXPECTED, overAsked, overdueLabel, PAID_ELSEWHERE, paymentText, partText, toPay, unreadText, worthACall, type OpenBill, type PaidBill } from './money';
+import { callsSummary, disputed, mayBePaid, NO_CLAIM_EXPECTED, overAsked, overdueLabel, PAID_ELSEWHERE, paymentText, partText, toPay, unreadText, worthACall, type OpenBill, type PaidBill } from './money';
 import { billErrors, billNotes, forBill, gather, head, listLine, money, num, privateChip, visitText, type Mine, type MoneyRoute } from './moneyParts';
 import { eventsPage, overviewPage } from './moneyYear';
 import { labelPhone } from './labelView';
@@ -52,7 +52,7 @@ function openRow(ctx: Ctx, m: Mine<OpenBill>, today: string, named: boolean): HT
   return row({
     route: e ? eventRoute(m.person.id, e.event.id) : { name: 'item', person: m.person.id, id: b.bill.doc.id },
     title: late ? [h('span', { class: 'need-kind need-attention' }, overdueLabel(b)), h('span', null, b.bill.provider ?? 'A provider')] : (b.bill.provider ?? 'A provider'),
-    meta: [named ? called(m.person) : null, e ? visitText(e) : null, billWhen(b), inferredText(b.bill), partText(b), unreadText(b.bill.unread), late && !b.bill.payments.length ? PAID_ELSEWHERE : null].filter(Boolean).join(' · '),
+    meta: [named ? called(m.person) : null, e ? visitText(e) : null, billWhen(b), inferredText(b.bill), disputed(b.bill) ? conflictText(b.bill, otherVisit(ctx.store.index(m.person.id)!, ctx.store.household, today, b.bill, named)) : partText(b), unreadText(b.bill.unread), late && !b.bill.payments.length ? PAID_ELSEWHERE : null].filter(Boolean).join(' · '),
     aside: num(b.cents),
     extra: [
       h(

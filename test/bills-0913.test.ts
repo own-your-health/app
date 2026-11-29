@@ -10,7 +10,8 @@ import type { Privacy } from '../src/model/private';
 import type { MedDocument, PersonIndex } from '../src/model/types';
 import { householdEvents } from '../src/next/calendar';
 import { conflictText, otherVisit } from '../src/next/conflict';
-import { inDoubt, paidBills } from '../src/next/money';
+import { disputed, inDoubt, paidBills } from '../src/next/money';
+import { toCents } from '../src/model/records';
 import { demo, personNamed } from './demo-data';
 import { fixture } from './helpers';
 
@@ -47,9 +48,6 @@ describe('bills.json of 0.9.13', () => {
 
 // Robin's bill from Mar 10, 2025's visit, paid by a receipt.
 const paidDoc = robin.documents.find((d) => d.statement?.amount_due?.amount === '51.18')!;
-const OTHER = events(robin).find((x) => x.event.start === '2026-10-01')!;
-const otherClaim = OTHER.event.claims[0]!.record.id;
-const CONFLICT = { reason: 'paid_equals_another_claim', claim: otherClaim, event: OTHER.event.id };
 
 /** Robin's records with medrec's list saying more of the paid bill. */
 function withState(extra: object, documents: MedDocument[] = robin.documents): PersonIndex {
@@ -69,28 +67,56 @@ describe('an inferred amount', () => {
   });
 });
 
+// A conflict that holds: Robin's Example Lab bill of Oct 28, 2026, which
+// medrec put in the Oct 3 lab visit by its date, asks $53.68 and was paid
+// $53.68 on Nov 2. That is what the Oct 1, 2026 office visit's claim, from
+// another provider, says Robin owes; the lab visit's own share is $19.28.
+const labDoc = robin.documents.find((d) => d.statement?.amount_due?.amount === '19.28')!;
+const OTHER = events(robin).find((x) => x.event.start === '2026-10-01')!;
+const otherClaim = OTHER.event.claims[0]!.record.id;
+const CONFLICT = { reason: 'paid_equals_another_claim', claim: otherClaim, event: OTHER.event.id };
+const usd = (amount: string) => ({ amount, currency: 'USD' });
+const asking = robin.documents.map((d) => (d.id === labDoc.id ? { ...d, statement: { ...d.statement, amount_due: usd('53.68') } } : d));
+const PAID = { from: 'household' as const, on: '2026-11-02', amount: usd('53.68') };
+/** Robin's records with the lab bill asking $53.68 and medrec's list saying this of it. */
+const labWith = (state: object): PersonIndex => ({ ...robin, documents: asking, bills: { ...robin.bills!, states: new Map([...robin.bills!.states, [labDoc.id, { payments: [PAID], settled: true, left: usd('0.00'), conflict: CONFLICT, ...state }]]) } });
+const labOf = (idx: PersonIndex) => billList(idx).find((b) => b.doc.id === labDoc.id)!;
+
 describe('a paid bill whose payment matches another visit’s claim', () => {
-  const doubt = withState({ conflict: CONFLICT });
+  const doubt = labWith({});
   const listed = (idx: PersonIndex, inDoubtToo = false) => paidBills(idx, events(idx), inDoubtToo).map((p) => p.bill.doc.id);
 
-  it('stays paid, with nothing left, and is listed as in doubt instead of paid', () => {
-    const b = billOf(doubt);
-    expect([b.settled, b.left, inDoubt(b), b.conflict]).toEqual([true, undefined, true, CONFLICT]);
-    expect([listed(robin), listed(robin, true), listed(doubt), listed(doubt, true)]).toEqual([[paidDoc.id], [], [], [paidDoc.id]]);
+  it('is one that holds: paid after the other visit, and just what its claim says you owe', () => {
+    const own = events(robin).find((x) => x.event.papers.some((p) => p.doc.id === labDoc.id))!;
+    expect(own.event.id).not.toBe(OTHER.event.id);
+    expect(OTHER.money.charges.reduce((t, c) => t + (c.share ?? 0), 0)).toBe(toCents(PAID.amount));
+    expect(own.money.charges.reduce((t, c) => t + (c.share ?? 0), 0)).not.toBe(toCents(PAID.amount));
+    expect(OTHER.event.end <= labOf(doubt).date! && labOf(doubt).date! <= PAID.on).toBe(true);
+    expect(OTHER.money.charges.map((c) => c.provider)).not.toContain(labDoc.organization);
   });
 
-  it('is not in doubt while it is not paid', () => {
-    expect(inDoubt(billOf(withState({ conflict: CONFLICT, settled: false, left: { amount: '51.18', currency: 'USD' } })))).toBe(false);
+  it('stays paid, with nothing left, and is listed as in doubt instead of paid', () => {
+    const b = labOf(doubt);
+    expect([b.settled, b.left, inDoubt(b), disputed(b), b.conflict]).toEqual([true, undefined, true, true, CONFLICT]);
+    expect([listed(doubt).includes(labDoc.id), listed(doubt, true)]).toEqual([false, [labDoc.id]]);
+    expect(listed(labWith({ conflict: undefined }))).toContain(labDoc.id);
+  });
+
+  it('partly paid, is not in doubt, but what was paid still says it matches another visit', () => {
+    const b = labOf(labWith({ settled: false, left: usd('33.68'), payments: [{ ...PAID, amount: usd('20.00') }] }));
+    expect([inDoubt(b), disputed(b)]).toEqual([false, true]);
+    expect(conflictText(b)).toBe('Paid $20.00. That matches what you owed for another visit, so it may not be for this one.');
+    expect(disputed(labOf(labWith({ settled: false, left: usd('53.68'), payments: [] })))).toBe(false);
   });
 
   it('says what was paid, that it matches what you owed for another visit, and names that visit where it may', () => {
-    const b = billOf(doubt);
+    const b = labOf(doubt);
     const other = otherVisit(doubt, household, TODAY, b, false);
     expect(other?.id).toBe(OTHER.event.id);
-    expect(conflictText(b, other)).toBe('Paid $51.18. That matches what you owed for another visit (Office visit, Oct 1, 2026), so it may not be for this one.');
-    expect(conflictText(b)).toBe('Paid $51.18. That matches what you owed for another visit, so it may not be for this one.');
+    expect(conflictText(b, other)).toBe('Paid $53.68. That matches what you owed for another visit (Office visit, Oct 1, 2026), so it may not be for this one.');
+    expect(conflictText(b)).toBe('Paid $53.68. That matches what you owed for another visit, so it may not be for this one.');
     // One not in these records is not named.
-    expect(otherVisit(doubt, household, TODAY, billOf(withState({ conflict: { ...CONFLICT, event: 'e_notinthese' } })), false)).toBeUndefined();
+    expect(otherVisit(doubt, household, TODAY, labOf(labWith({ conflict: { ...CONFLICT, event: 'e_notinthese' } })), false)).toBeUndefined();
   });
 
   it('names the other visit on a shared screen only when neither it nor its claim is private', () => {
@@ -98,7 +124,7 @@ describe('a paid bill whose payment matches another visit’s claim', () => {
     const privately = (p: Partial<Extract<Privacy, { kind: 'known' }>>): PersonIndex => ({ ...doubt, privacy: { ...known, ...p } });
     const visit = privately({ events: new Map([...known.events, [OTHER.event.id, 'mental_health']]) });
     const claim = privately({ records: new Map([...known.records, [otherClaim, 'mental_health']]) });
-    const named = (idx: PersonIndex, shared: boolean) => otherVisit(idx, household, TODAY, billOf(idx), shared)?.id;
+    const named = (idx: PersonIndex, shared: boolean) => otherVisit(idx, household, TODAY, labOf(idx), shared)?.id;
     expect([named(doubt, true), named(visit, true), named(claim, true), named(visit, false), named(claim, false)]).toEqual([OTHER.event.id, undefined, undefined, OTHER.event.id, OTHER.event.id]);
   });
 });

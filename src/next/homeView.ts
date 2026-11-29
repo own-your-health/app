@@ -19,6 +19,7 @@ import { sharedEvents, type PersonEvent } from './calendar';
 import { recentCard } from './calendarView';
 import { eventRoute, eventWhen } from './eventView';
 import { markButton, markNote } from './markPaid';
+import { INFERRED } from '../model/billing';
 import { mayBePaid, NO_CLAIM_EXPECTED, openBills, overdueLabel, PAID_ELSEWHERE, partText, sharedOpen, worthACall, type OpenBill } from './money';
 import { billNotes } from './moneyParts';
 import { heldNotes, privateLine } from './shared';
@@ -140,11 +141,14 @@ function billRow(ctx: Ctx, g: BillGroup, today: string): HTMLElement {
   const due = g.day === '9999' ? null : `${overdue ? 'was due' : 'due'} ${dayShort(g.day, today)}`;
   const kind = call ? 'Worth a call' : overdue ? overdueLabel(first, unpaid) : bs.length > 1 ? 'Bills to pay' : 'Bill to pay';
   const part = bs.length === 1 ? [partText(first), markNote(ctx, g.idx, first.bill)] : [];
+  // An amount medrec inferred is said to be, beside it, as everywhere it shows.
+  const inferred = bs.some((b) => b.bill.inferred) ? `${bs.length > 1 ? 'an amount' : 'amount'} ${INFERRED}` : null;
   const meta = call
-    ? [called(p), says, ...part, due]
+    ? [called(p), says, inferred, ...part, due]
     : [
         called(p),
         ...(bs.length > 1 ? [count(bs.length, 'bill')] : part),
+        inferred,
         due,
         bs.length > 1 ? null : first.verdict === 'matches' ? 'matches the claim' : first.verdict === 'self_pay' ? NO_CLAIM_EXPECTED.toLowerCase() : null,
         overdue && unpaid ? PAID_ELSEWHERE : null,

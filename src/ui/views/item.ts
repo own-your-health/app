@@ -22,7 +22,7 @@ import { claimContext, visitKind, visitOf } from '../../model/visits';
 import { tidyName } from '../../model/words';
 import { markedList, notShared, partNote, partOfEvent } from '../../next/eventView';
 import { markedPayments, paidControl, viewOnlyNote } from '../../next/markPaid';
-import { inDoubt, paymentText, selfPay, unreadText } from '../../next/money';
+import { disputed, paymentText, selfPay, unreadText } from '../../next/money';
 import { conflictNote, otherVisit } from '../../next/conflict';
 import { labelNote } from '../../next/labelView';
 import { providerLink } from '../../next/providerView';
@@ -682,7 +682,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
         ['Same statement as', same ? link({ name: 'item', person: idx.person, id: same.id }, documentTitle(same)) : undefined],
         ['Pages', d.pages !== undefined ? String(d.pages) : undefined],
       ]),
-      bill && inDoubt(bill) ? conflictNote(idx.person, bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : null,
+      bill && disputed(bill) ? conflictNote(idx.person, bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : null,
       bill ? [markedPayments(ctx, idx, bill), paidControl(ctx, idx, bill), viewOnlyNote(ctx, idx, bill)] : null,
       d.text?.chars ? h('div', null, showText, textBox) : null,
     ),
