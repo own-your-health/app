@@ -76,7 +76,7 @@ function scheduleNote(): HTMLElement {
   );
 }
 
-/** When the next dose falls: "at 2 months, from Jan 8, 2027". */
+/** When the next dose falls: "at 2 months, from Mar 1, 2025". */
 function whenText(next: NonNullable<ScheduleRow['next']>): string {
   return next.state === 'coming_up' || next.state === 'later' ? `${next.when}, from ${dateText(next.from)}` : next.when;
 }
