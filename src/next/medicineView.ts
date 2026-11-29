@@ -77,10 +77,11 @@ function headCard(person: string, p: MedicinePage, area: string | undefined, tod
 const prescriptionName = (m: MedicinePage['item']) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : prescriptionOf(m).replace(/^P/, 'the p'));
 
 /** With several prescriptions: whose the status is, and whose the dose, refills and good-until date are where medrec takes them from another. */
-function whoseText(p: MedicinePage): string {
+export function whoseText(p: MedicinePage): string {
   const facts = p.factsOf ? p.prescriptions.find((m) => m.latest.id === p.factsOf || m.records.some((r) => r.id === p.factsOf)) : undefined;
   const status = `Its status is that of ${prescriptionName(p.item)}, one of the ${p.prescriptions.length} prescriptions below`;
-  return facts && facts !== p.item ? `${status}; the dose, refills and good-until date are those of ${prescriptionName(facts)}, the newest filled.` : `${status}.`;
+  if (facts && facts !== p.item) return `${status}; the dose, ${p.factsPrescriber ? 'prescriber, ' : ''}refills and good-until date are those of ${prescriptionName(facts)}, the newest${p.factsFilled ? ' filled' : ''}.`;
+  return p.doseFromNewest ? `${status}; the dose is that of the newest record of it.` : `${status}.`;
 }
 
 /** Where medrec puts several prescriptions under one medicine: each with what the records say of it, opening its record, the one above marked. */
