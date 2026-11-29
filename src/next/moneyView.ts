@@ -5,7 +5,7 @@
 // shared screen: private bills stay off it, its words are the same whether or
 // not there are any, and they show on their person's own view.
 
-import { receiptDay } from '../model/billing';
+import { INFERRED, receiptDay, type Bill } from '../model/billing';
 import { formatMoney } from '../model/records';
 import { card, chip, driveLink, kv, link, phoneLink, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
@@ -23,6 +23,7 @@ import { sharedPaper } from './papers';
 import { providerLink } from './providerView';
 import { heldNotes } from './shared';
 import { called } from '../model/people';
+import { conflictText, otherVisit } from './conflict';
 
 const billWhen = (b: OpenBill | PaidBill) => {
   const d = b.bill.doc.statement?.statement_date ?? b.bill.date;
@@ -37,6 +38,9 @@ function dueChip(b: OpenBill, today: string): HTMLElement | null {
   return chip(late === 1 ? `Was due yesterday, ${dateText(due)}` : `Was due ${dateText(due)}`, 'attention');
 }
 
+/** What is said beside a bill whose amount medrec inferred. */
+const inferredText = (b: Pick<Bill, 'inferred'>): string | null => (b.inferred ? `amount ${INFERRED}` : null);
+
 /** What marks an open bill paid. */
 const markOf = (ctx: Ctx, m: Mine<OpenBill>): HTMLElement | null => paidControl(ctx, ctx.store.index(m.person.id)!, m.item.bill);
 
@@ -48,7 +52,7 @@ function openRow(ctx: Ctx, m: Mine<OpenBill>, today: string, named: boolean): HT
   return row({
     route: e ? eventRoute(m.person.id, e.event.id) : { name: 'item', person: m.person.id, id: b.bill.doc.id },
     title: late ? [h('span', { class: 'need-kind need-attention' }, overdueLabel(b)), h('span', null, b.bill.provider ?? 'A provider')] : (b.bill.provider ?? 'A provider'),
-    meta: [named ? called(m.person) : null, e ? visitText(e) : null, billWhen(b), partText(b), unreadText(b.bill.unread), late && !b.bill.payments.length ? PAID_ELSEWHERE : null].filter(Boolean).join(' · '),
+    meta: [named ? called(m.person) : null, e ? visitText(e) : null, billWhen(b), inferredText(b.bill), partText(b), unreadText(b.bill.unread), late && !b.bill.payments.length ? PAID_ELSEWHERE : null].filter(Boolean).join(' · '),
     aside: num(b.cents),
     extra: [
       h(
@@ -118,7 +122,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
           row({
             route: callsRoute(m.item.bill.doc.id),
             title: m.item.bill.provider ?? 'A provider',
-            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : null, `asks ${money(m.item.asked)}; ${saysText(m.item)}`, partText(m.item)].filter(Boolean).join(' · '),
+            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : null, `asks ${money(m.item.asked)}${m.item.bill.inferred ? ` (${INFERRED})` : ''}; ${saysText(m.item)}`, partText(m.item)].filter(Boolean).join(' · '),
             aside: [privateChip(m.item.private), num(m.item.cents)],
             extra: markOf(ctx, m),
           }),
@@ -165,10 +169,27 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
           row({
             route: m.item.event ? eventRoute(m.person.id, m.item.event.event.id) : { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
             title: m.item.bill.provider ?? 'A provider',
-            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : billWhen(m.item), ...m.item.bill.payments.map((p) => paymentText(p, m.item.bill.payments.length > 1))].filter(Boolean).join(' · '),
+            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : billWhen(m.item), inferredText(m.item.bill), ...m.item.bill.payments.map((p) => paymentText(p, m.item.bill.payments.length > 1))].filter(Boolean).join(' · '),
             aside: [differChip({ type: 'document', document: m.item.bill.doc }), privateChip(m.item.private), m.item.cents !== undefined ? num(m.item.cents) : null],
           }),
         ),
+      )
+    : null;
+
+  // Paid, but what was paid is another visit's share: not under Paid, as its own visit is not settled by it.
+  const doubtCard = g.doubt.length
+    ? card(
+        { title: 'Paid, maybe for another visit', actions: h('span', { class: 'small muted' }, String(g.doubt.length)) },
+        h('p', { class: 'small muted' }, 'Each of these is paid. Nothing more is owed on it. Check which visit it was for.'),
+        g.doubt.map((m) => {
+          const other = otherVisit(ctx.store.index(m.person.id)!, ctx.store.household, g.today, m.item.bill, named);
+          return row({
+            route: { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
+            title: m.item.bill.provider ?? 'A provider',
+            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : billWhen(m.item), inferredText(m.item.bill), conflictText(m.item.bill, other)].filter(Boolean).join(' · '),
+            aside: [differChip({ type: 'document', document: m.item.bill.doc }), privateChip(m.item.private), m.item.cents !== undefined ? num(m.item.cents) : null],
+          });
+        }),
       )
     : null;
 
@@ -183,12 +204,13 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     maybeCard,
     markedCard,
     unbilledCard,
+    doubtCard,
     paidCard,
     billErrors(ctx, who),
     ...billNotes(ctx, who),
     listLine(who, 'Bills'),
     ...(who ? [] : heldNotes(ctx, 'this shared view')),
-    !g.open.length && !g.unbilled.length && !g.paid.length ? card({}, h('p', null, 'No bills, receipts or claim shares to show here.')) : null,
+    !g.open.length && !g.unbilled.length && !g.paid.length && !g.doubt.length ? card({}, h('p', null, 'No bills, receipts or claim shares to show here.')) : null,
   );
 }
 
@@ -197,7 +219,7 @@ function script(b: OpenBill): string {
   const s = b.bill.doc.statement;
   const dated = s?.statement_date ?? b.bill.date;
   const visit = b.event ? ` for the visit on ${dateText(b.event.event.start)}` : '';
-  const opening = `I have a statement${dated ? ` dated ${dateText(dated)}` : ''} for ${money(b.asked)}${s?.account ? `, account ${s.account}${visit ? ',' : ''}` : ''}`;
+  const opening = `I have ${b.bill.inferred ? 'an invoice' : 'a statement'}${dated ? ` dated ${dateText(dated)}` : ''} ${b.bill.inferred ? 'that shows' : 'for'} ${money(b.asked)}${s?.account ? `, account ${s.account}${visit ? ',' : ''}` : ''}`;
   const paid = b.cents < b.asked ? ` I have paid ${money(b.asked - b.cents)} of it.` : '';
   if (b.claimSays === undefined) return `“${opening}${visit}.${paid} I can’t find an insurance claim for it. Was it billed to my insurance, and if so, under which claim?”`;
   if (b.claimSaysVisit) {
@@ -218,7 +240,8 @@ function callCard(ctx: Ctx, m: Mine<OpenBill>, shared?: (id: string) => boolean)
   const shares = (e?.money.charges ?? []).filter((c) => (c.share ?? 0) > 0);
   const el = card(
     { title: providerLink(ctx, ctx.store.index(m.person.id), b.bill.doc.id, ['organization'], b.bill.provider, named) ?? 'A provider', class: 'call', actions: privateChip(b.private) },
-    h('p', { class: 'call-claim' }, b.claimSays === undefined ? `Asks ${money(b.asked)}. No claim in these records is for it.` : `Asks ${money(b.asked)}. The ${b.claimSaysVisit ? 'visit’s claims say' : 'claim says'} ${money(b.claimSays)}.`),
+    h('p', { class: 'call-claim' }, `Asks ${money(b.asked)}.`, b.claimSays === undefined ? ' No claim in these records is for it.' : ` The ${b.claimSaysVisit ? 'visit’s claims say' : 'claim says'} ${money(b.claimSays)}.`),
+    b.bill.inferred ? h('p', { class: 'small' }, `That amount is ${INFERRED}. Check it on the paper.`) : null,
     over > 0 ? h('p', { class: 'call-number' }, num(over), h('span', null, ' may not be owed')) : null,
     b.claimSays === undefined ? h('p', { class: 'small' }, 'If it went through insurance, its claim may not be in these records yet. If it didn’t, it may not be an insurance bill.') : null,
     kv([
@@ -227,7 +250,7 @@ function callCard(ctx: Ctx, m: Mine<OpenBill>, shared?: (id: string) => boolean)
       ['Visit', e ? link(eventRoute(m.person.id, e.event.id), visitText(e)) : 'None in these records'],
       ['Statement', [dateText(s?.statement_date ?? b.bill.date), s?.account ? `account ${s.account}` : null, b.bill.due ? `${b.overdue ? 'was due' : 'due'} ${dateText(b.bill.due)}` : null].filter(Boolean).join(' · ')],
       ['The claims say', shares.length ? shares.map((c) => `${money(c.share!)} to ${c.provider}`).join(', ') : b.claimSays === undefined ? null : money(b.claimSays)],
-      ['The bill asks', money(b.asked)],
+      ['The bill asks', b.bill.inferred ? `${money(b.asked)}, ${INFERRED}` : money(b.asked)],
       ['Paid', b.bill.payments.length ? b.bill.payments.map((p) => paymentText(p, true)).join(', ') : null],
       ['Left to pay', b.cents < b.asked ? money(b.cents) : null],
     ]),
@@ -268,7 +291,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
             row({
               route: m.item.event ? eventRoute(m.person.id, m.item.event.event.id) : { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
               title: m.item.bill.provider ?? 'A provider',
-              meta: [named ? called(m.person) : null, `The bill asks ${money(m.item.claimSays! - m.item.asked)} less than ${saysText(m.item)}. Ask for an itemized bill if you want to be sure.`].filter(Boolean).join(' · '),
+              meta: [named ? called(m.person) : null, `The bill asks ${money(m.item.claimSays! - m.item.asked)} less than ${saysText(m.item)}. Ask for an itemized bill if you want to be sure.`, inferredText(m.item.bill)].filter(Boolean).join(' · '),
               aside: privateChip(m.item.private),
               extra: markOf(ctx, m),
             }),

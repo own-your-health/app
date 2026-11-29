@@ -32,6 +32,22 @@ export interface BillState {
   owed?: Money;
   /** It charges for what no insurer is billed for, whatever that is: no claim is to come. */
   selfPay?: true;
+  /** Its amount due was inferred, not labelled (0.9.13 and later). */
+  inferred?: true;
+  /** What was paid on it is what another visit's claim says you owe (0.9.13 and later). */
+  conflict?: BillConflict;
+}
+
+/**
+ * A bill medrec put in its visit by its date alone, whose payment is the share
+ * of one claim of another visit (`paid_equals_another_claim`). It is still
+ * paid, if `settled` says so; only which visit it is for is in doubt. A reason
+ * this app does not know is a conflict all the same.
+ */
+export interface BillConflict {
+  reason: string;
+  claim?: string;
+  event?: string;
 }
 
 /** A bill none of whose papers stands: entered in error, all of them. */
@@ -79,7 +95,15 @@ function payment(v: unknown): Payment {
 function state(v: unknown): BillState {
   if (!isObject(v) || typeof v.settled !== 'boolean' || !Array.isArray(v.paid)) throw new FolderError('malformed', 'a bill in it does not read.');
   const [left, claim, owed, replacedBy] = [moneyOf(v.left, v.currency), text(v.claim), moneyOf(v.claim_you_owe, v.currency), text(v.superseded_by)];
-  return { payments: v.paid.map(payment), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}) };
+  const conflict = conflictOf(v.conflict);
+  return { payments: v.paid.map(payment), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}), ...(v.amount_due_from !== undefined && v.amount_due_from !== null ? { inferred: true } : {}), ...(conflict ? { conflict } : {}) };
+}
+
+/** A bill's `conflict`: absent or null where there is none, and any other value one, with what of it reads. */
+function conflictOf(v: unknown): BillConflict | undefined {
+  if (v === undefined || v === null) return undefined;
+  const [reason, claim, event] = isObject(v) ? [text(v.reason), text(v.claim), text(v.event)] : [];
+  return { reason: reason ?? 'unknown', ...(claim ? { claim } : {}), ...(event ? { event } : {}) };
 }
 
 /** A person's bills.json. Refused when it is not one, is a newer format, or is another person's. */

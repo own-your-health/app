@@ -17,7 +17,9 @@ import { h, icon, type Child } from '../ui/dom';
 import { count, dateText, localDay } from '../ui/format';
 import { href, type Route } from '../ui/router';
 import { eventRoute, eventWhen, headline } from './eventView';
-import { mayBePaid, paidText, partText, unreadText } from './money';
+import { inDoubt, mayBePaid, paidText, partText, unreadText } from './money';
+import { conflictText, otherVisit } from './conflict';
+import { INFERRED } from '../model/billing';
 import { money, privateChip } from './moneyParts';
 import { providerPage, type Alike, type Mine, type ProviderPage, type Seen, type Visit } from './provider';
 import { noteOf } from './labelView';
@@ -162,7 +164,7 @@ export function providerView(ctx: Ctx, route: ProviderRoute): HTMLElement {
     return row({
       route: item(id, bill.doc.id),
       title: `Bill from ${bill.provider ?? 'a provider'}`,
-      meta: meta(dateText(bill.date), whose(id), bill.settled ? paidText(bill) : null, open ? partText(open) : null, open?.overdue && bill.due ? `was due ${dateText(bill.due)}` : open && bill.due ? `due ${dateText(bill.due)}` : null, unreadText(bill.unread), open?.marked ? 'marked paid, waiting for the Mac' : null, !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null),
+      meta: meta(dateText(bill.date), whose(id), bill.inferred ? `amount ${INFERRED}` : null, inDoubt(bill) ? conflictText(bill, otherVisit(store.index(id)!, store.household, localDay(ctx.now()), bill, everyone)) : bill.settled ? paidText(bill) : null, open ? partText(open) : null, open?.overdue && bill.due ? `was due ${dateText(bill.due)}` : open && bill.due ? `due ${dateText(bill.due)}` : null, unreadText(bill.unread), open?.marked ? 'marked paid, waiting for the Mac' : null, !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null),
       aside: [priv(x), open && !open.marked && !mayBePaid(open) ? num(open.cents) : bill.amount ? h('span', { class: 'num muted' }, formatMoney(bill.amount)) : null],
     });
   };

@@ -4,7 +4,7 @@
 // Technical details, whole, for the data-minded.
 
 import { readJson } from '../../folder';
-import { billList } from '../../model/billing';
+import { billList, INFERRED, inferredDue } from '../../model/billing';
 import { CATEGORY_LABELS, claimAmounts, claimDiagnoses, type ClaimLine, claimLines, claimProvider, placedNotes, revenueText } from '../../model/claims';
 import { conditionName, diagnosisNames, secondTitle } from '../../model/codeNames';
 import { isOutOfRange, rangeFor, resultFlag } from '../../model/flags';
@@ -22,7 +22,8 @@ import { claimContext, visitKind, visitOf } from '../../model/visits';
 import { tidyName } from '../../model/words';
 import { markedList, notShared, partNote, partOfEvent } from '../../next/eventView';
 import { markedPayments, paidControl, viewOnlyNote } from '../../next/markPaid';
-import { paymentText, selfPay, unreadText } from '../../next/money';
+import { inDoubt, paymentText, selfPay, unreadText } from '../../next/money';
+import { conflictNote, otherVisit } from '../../next/conflict';
 import { labelNote } from '../../next/labelView';
 import { providerLink } from '../../next/providerView';
 import { paperView } from '../../paper/view';
@@ -669,7 +670,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
       h('div', { class: 'row-actions' }, paper.button, driveLink(ctx, d.path, 'Open in Drive')),
       paper.panel,
       kv([
-        ['Amount due', formatMoney(d.statement?.amount_due)],
+        ['Amount due', formatMoney(d.statement?.amount_due) && inferredDue(d) ? `${formatMoney(d.statement?.amount_due)}, ${INFERRED}` : formatMoney(d.statement?.amount_due)],
         ['Due', d.statement?.due_date ? dateText(d.statement.due_date) : undefined],
         ['Call', d.statement?.phone ? phoneLink(d.statement.phone) : undefined],
         ['Statement date', d.statement?.statement_date ? dateText(d.statement.statement_date) : undefined],
@@ -681,6 +682,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
         ['Same statement as', same ? link({ name: 'item', person: idx.person, id: same.id }, documentTitle(same)) : undefined],
         ['Pages', d.pages !== undefined ? String(d.pages) : undefined],
       ]),
+      bill && inDoubt(bill) ? conflictNote(idx.person, bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : null,
       bill ? [markedPayments(ctx, idx, bill), paidControl(ctx, idx, bill), viewOnlyNote(ctx, idx, bill)] : null,
       d.text?.chars ? h('div', null, showText, textBox) : null,
     ),
