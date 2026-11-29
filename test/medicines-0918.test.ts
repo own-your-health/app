@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
 import type { PersonIndex } from '../src/model/types';
 import { fillPrivate, lineOf, medicinePage, openSupply } from '../src/next/medicine';
+import { whoseText } from '../src/next/medicineView';
 import { folderOf, medicineFiles } from './helpers';
 
 const store = new Store(folderOf(medicineFiles()));
@@ -101,4 +102,21 @@ describe('medicines, where medrec’s list of them is not read', () => {
     await broken.load();
     expect(medicinePage(broken.index(ash.person)!, twenty.id, TODAY)!.unsaid).toBe('This folder’s summary couldn’t be read, so refills, what was paid and when it runs out are not shown.');
   });
+});
+
+describe('a medicine’s page with several prescriptions', () => {
+  const page = medicinePage(ash, twenty.id, TODAY)!;
+  const other = { ...page.item, latest: { ...page.item.latest, id: 'r_other', fields: { ...page.item.latest.fields, dosage: 'Take 2 tablets by mouth daily' } } };
+
+  it('says whose the dose, prescriber, refills and good-until date are, and that it was filled only where it was', () => {
+    const opened = { ...page, item: other, prescriptions: [page.item, other] };
+    expect(whoseText(opened)).toBe('Its status is that of Take 2 tablets by mouth daily, one of the 2 prescriptions below; the dose, prescriber, refills and good-until date are those of Take 1 tablet by mouth daily, the newest filled.');
+    // Only what the card shows: no refills or good-until date, no dose that prescription gives.
+    expect(whoseText({ ...opened, refills: undefined, validUntil: undefined, factsDose: false })).toBe('Its status is that of Take 2 tablets by mouth daily, one of the 2 prescriptions below; the prescriber is that of Take 1 tablet by mouth daily, the newest filled.');
+    // Two prescriptions with no fill: the one medrec takes the facts from is the newest, not the newest filled.
+    const noFills = medicinePage({ ...ash, medicines: ash.medicines!.map((m) => ({ ...m, prescriptions: m.prescriptions.map((p) => ({ ...p, fills: [] })) })) }, twenty.id, TODAY)!;
+    expect(noFills.factsFilled).toBe(false);
+    expect(whoseText({ ...noFills, item: other, prescriptions: [noFills.item, other] })).toMatch(/those of Take 1 tablet by mouth daily, the newest\.$/);
+  });
+
 });

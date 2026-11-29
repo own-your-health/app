@@ -44,8 +44,14 @@ export interface MedicinePage {
   /** How many records the medicine has in all, and its newest. */
   records: number;
   newest: string;
-  /** The prescription record medrec takes the dose, refills and good-until date from: its newest with a fill. */
+  /** The prescription record medrec takes the dose, prescriber, refills and good-until date from: its newest with a fill, else its newest. */
   factsOf?: string;
+  /** Whether that prescription has a fill, and whether the dose and prescriber shown are its. */
+  factsFilled?: boolean;
+  factsDose?: boolean;
+  factsPrescriber?: boolean;
+  /** The dose shown is that of the newest record of the medicine that gives one, and not the prescription the page was opened by. */
+  doseFromNewest?: boolean;
   name: string;
   dosage?: string;
   prescriber?: string;
@@ -151,9 +157,10 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
     const dosage = newest.map((r) => str(r.fields.dosage)).find(Boolean);
     const prescribedBy = newest.find((r) => str(r.fields.prescriber));
     const pharmacy = newest.find((r) => isFill(r) && str(r.fields.pharmacy));
+    const own = str(item.latest.fields.dosage);
     return {
       ...base,
-      ...(dosage ? { dosage } : {}),
+      ...(dosage ? { dosage, ...(dosage !== own ? { doseFromNewest: true } : {}) } : {}),
       ...(item.prescriber ? { prescriber: item.prescriber } : {}),
       ...(prescribedBy ? { prescribedBy: prescribedBy.id } : {}),
       ...(pharmacy ? { pharmacy: { name: str(pharmacy.fields.pharmacy)!, record: pharmacy.id } } : {}),
@@ -168,12 +175,14 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
   const d: MedrecDerived = line.derived;
   const paid = d.paidByYear.get(year);
   const dosage = p?.dosage ?? newest.map((r) => str(r.fields.dosage)).find(Boolean);
+  const borrowed = !p?.dosage && !!dosage && dosage !== str(item.latest.fields.dosage);
   const prescriber = p?.prescriber ?? item.prescriber;
   const prescribedBy = p?.prescriber ? p.record : newest.find((r) => str(r.fields.prescriber))?.id;
   return {
     ...base,
     name: line.name,
-    ...(p ? { factsOf: p.record } : {}),
+    ...(p ? { factsOf: p.record, factsFilled: p.fills.length > 0, factsDose: !!p.dosage, factsPrescriber: !!p.prescriber } : {}),
+    ...(borrowed ? { doseFromNewest: true } : {}),
     ...(dosage ? { dosage } : {}),
     ...(prescriber ? { prescriber } : {}),
     ...(prescribedBy ? { prescribedBy } : {}),

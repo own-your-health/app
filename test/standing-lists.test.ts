@@ -8,6 +8,7 @@ import { recentVisits } from '../src/model/visits';
 import type { MedRecord, PersonIndex } from '../src/model/types';
 import { careTeam, currentOf, doctorSheet, healthOf, openTo, privateOf } from '../src/next/health';
 import { medicinePage } from '../src/next/medicine';
+import { whoseText } from '../src/next/medicineView';
 import { refillsDue } from '../src/next/needs';
 import { fillText, inErrorText, isText, noProblemListText, saidLines, wordText } from '../src/ui/standing';
 
@@ -111,6 +112,20 @@ describe('medicines', () => {
     // Its records are the medicine's, every prescription's and fill.
     expect(ended.records).toBe(recordsOf(both, ended.item).length);
     expect(ended.records).toBeGreaterThan(ended.item.records.length);
+  });
+
+  it('say, without medrec’s list, when the dose a medicine’s page shows is another prescription’s', () => {
+    const st = idx.standing!;
+    const doses: Record<string, string> = { [id('endsaaaa')]: 'Take 1 capsule daily', [id('noendtwice')]: 'Take 2 capsules daily' };
+    const both: PersonIndex = {
+      ...idx,
+      records: idx.records.map((r) => (doses[r.id] ? { ...r, fields: { ...r.fields, dosage: doses[r.id]! } } : r)),
+      standing: { ...st, records: new Map([...st.records].map(([k, s]) => [k, k === id('noendtwice') ? { ...s, line: st.records.get(id('endsaaaa'))!.line } : s])) },
+    };
+    const pages = [id('endsaaaa'), id('noendtwice')].map((x) => medicinePage(both, x, DAY)!);
+    // The page shows the newest record's dose: the one opened by the other prescription says so, the newest's own does not.
+    expect(pages.map((p) => !!p.doseFromNewest).sort()).toEqual([false, true]);
+    for (const p of pages) expect(whoseText(p).endsWith('the dose is that of the newest record of it that gives one.')).toBe(!!p.doseFromNewest);
   });
 
   it('put prescriptions of one medicine under its name', () => {
