@@ -45,12 +45,13 @@ const KIND_PLURAL: Record<string, string> = {
   procedure: 'Procedures',
   coverage: 'Coverage',
   claim: 'Claims',
+  message: 'Messages',
   document: 'Documents',
   study: 'Imaging',
 };
 
 /** The order of the groups: records first, claims last. */
-const KIND_ORDER = ['result', 'report', 'condition', 'medication', 'allergy', 'immunization', 'procedure', 'encounter', 'study', 'document', 'coverage', 'claim'];
+const KIND_ORDER = ['result', 'report', 'condition', 'medication', 'allergy', 'immunization', 'procedure', 'encounter', 'message', 'study', 'document', 'coverage', 'claim'];
 const kindRank = (k: string) => (KIND_ORDER.includes(k) ? KIND_ORDER.indexOf(k) : KIND_ORDER.length);
 
 /** One row of results: a test (every hit for it), or any other hit. */
