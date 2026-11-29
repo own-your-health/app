@@ -202,7 +202,8 @@ rules are `src/next/providerNames.ts` (which names are one provider) and
 
 A portal visit's page lists what belongs to it: its documents, what was
 recorded at it (diagnoses, results, procedures, medicines, vaccines,
-allergies and reports), its insurer claim and imaging. A
+allergies and reports), the portal's messages that name it (whatever day they
+were sent), its insurer claim and imaging. A
 document belongs to a visit when medrec linked it, or when it is dated within
 the visit (its day, or a stay's days) and comes from the same organization,
 by medrec's organization id or, for a document filed by hand, by name. Each
@@ -540,7 +541,7 @@ visit. What it is goes by its first bytes, as a portal's own type may be wrong.
 | PNG, JPEG, GIF, WebP | As a picture, from a blob URL that ends when it is closed. |
 | HTML, C-CDA XML | As headings, text, lists and tables built from text by the app. The file is never given to the browser to parse: the app reads it (`src/paper/markup.ts`), keeps a fixed set of parts and no attribute but a cell's span, and leaves out scripts, styles, frames, objects and forms' controls. A link is its words and its address, not a link. A picture outside the file is named and never loaded. |
 | RTF | Its text only, which the page says. |
-| Plain text, other XML | As text. |
+| Plain text, JSON, other XML | As text. medrec 0.9.14 and later file a portal's text and JSON files as `.txt` and `.json` papers. |
 
 A sandboxed frame was the other way for HTML. It would need `frame-src` opened,
 an inherited policy strips the styles a provider's page relies on anyway, and a
@@ -590,7 +591,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.13 (`follows` in
+- The app follows medrec's contract up to 0.9.14 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -614,7 +615,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.13"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.14"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -669,7 +670,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all eight scripts.
+  part of a case is named for a person to remove. CI runs all nine scripts.
+  `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
+  with a portal's messages, by `node scripts/message-fixtures.mjs` with
+  `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1023,6 +1027,21 @@ dropped from the address.
     behind their records, the folder opens as before with their filed
     vaccines alone, and their Immunizations says why under Technical details.
     One medrec may still be writing is read for again.
+- **Messages.** medrec 0.9.14 and later read a portal's messages (FHIR
+  Communication) as records of kind `message`: who wrote it to whom, when it
+  was sent and received, its category, its words, the names of its
+  attachments, and the visit it names. A message's page shows those, its words
+  with their own line breaks, and says that only the names of its attachments
+  are in the folder; it opens no link of its own and gets no "learn more" link.
+  A message that names a visit is part of that visit, whose page lists it under
+  **A message about it**, also where the app groups the visits itself, and the
+  visit record's **At this visit** names it; one that names none is in no
+  visit. Search finds a
+  message by its words, under **Messages**. A message is private as medrec's
+  `private.json` says (by who it is from or to, its words, its clinician, or
+  the private visit it names), and stays off everyone's screens and search like
+  any private record. The app does not read `same_visit` or `differences` in
+  `events.json`, so neither names a private item.
 - **About another person.** A chart can hold what is about somebody else: a
   screening a parent answers about themselves, or a result its source says is
   another's. medrec 0.9.9 and later name those items by id (`about_another` in

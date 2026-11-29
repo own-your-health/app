@@ -60,7 +60,9 @@ export function paperType(mediaType: string | undefined, bytes: Uint8Array): Pap
     case 'text/xml':
     case 'application/hl7-cda+xml':
       return { kind: 'xml' };
+    // A JSON file medrec files from a Binary (0.9.14 and later) is shown as the text it is.
     case 'text/plain':
+    case 'application/json':
       return { kind: 'text' };
     default:
       return { kind: 'other' };

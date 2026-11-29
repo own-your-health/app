@@ -26,12 +26,14 @@ export function sentenceCase(word: string): string {
 // Portal and records platforms, as medrec lists them (src/plain.rs): a platform's name stands for a sign-in, not a place.
 const PLATFORMS = new Set([
   'allscripts',
+  'artemis',
   'athena',
   'athenahealth',
   'athenaone',
   'athenapatient',
   'cerner',
   'eclinicalworks',
+  'ecw',
   'epic',
   'followmyhealth',
   'healow',
@@ -39,6 +41,8 @@ const PLATFORMS = new Set([
   'icanotes',
   'modmed',
   'modernizing medicine',
+  'my care plan',
+  'mycareplan',
   'mychart',
   'nextgen',
   'nextgen healthcare',

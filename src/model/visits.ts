@@ -2,7 +2,8 @@
 // what was recorded at it, and its claim. A document belongs to a visit
 // when medrec linked it, or when it is dated within the visit (one day, or
 // a stay's days) and comes from the same practice. A record belongs the same
-// way. Each document joins one visit at most. A claim belongs to the visit
+// way, but a portal's message, which belongs to the visit it names, whatever
+// its day. Each document joins one visit at most. A claim belongs to the visit
 // medrec linked it to, else to one of its days from a provider matching the
 // visit.
 
@@ -48,7 +49,7 @@ export interface Visit {
   through: Through[];
   /** Linked by medrec first, then the same days and practice. */
   documents: { doc: MedDocument; linked: boolean }[];
-  /** Records of the visit's days and practice, by kind in RECORDED order. */
+  /** Records of the visit's days and practice, by kind in RECORDED order, then the messages that name it. */
   recorded: { kind: string; records: MedRecord[] }[];
   /** Claims for it: those medrec linked to it, then the same days from a provider matching the visit's practice or location. */
   claims: MedRecord[];
@@ -129,6 +130,9 @@ export function visitTimeline(index: PersonIndex, household: Household, person: 
       const rs = mine.filter((r) => r.kind === kind && fromVisit(v, r.provenance));
       if (rs.length) v.recorded.push({ kind, records: rs });
     }
+    // A portal's message (medrec 0.9.14 and later) is of the visit it names, whatever its day.
+    const messages = index.records.filter((r) => r.kind === 'message' && !isWithdrawn(r) && r.fields.visit === v.record.id);
+    if (messages.length) v.recorded.push({ kind: 'message', records: messages });
     v.claims = claims.filter((r) => {
       if (isContractClaim(r)) return linkedVisit(r) === v.record.id;
       if (!mine.includes(r)) return false;
