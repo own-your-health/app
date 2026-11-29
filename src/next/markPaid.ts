@@ -14,7 +14,7 @@ import type { MarkRequest, PendingMark, PersonIndex } from '../model/types';
 import { button, command, sheet, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
 import { dateText, localDay } from '../ui/format';
-import { billMarks, unmarkedCents } from './money';
+import { apartMarks, billMarks, unmarkedCents } from './money';
 
 const RECENT_MS = 14 * 86_400_000;
 
@@ -35,9 +35,11 @@ function waitText(ctx: Ctx, m: PendingMark): string {
 }
 
 /** A payment that waits for the Mac, with its undo while the request is still there. */
-function waitingLine(ctx: Ctx, m: PendingMark): HTMLElement {
+function waitingLine(ctx: Ctx, m: PendingMark, apartFrom?: string): HTMLElement {
   const paid = m.request.paid!;
-  const what = `${formatMoney(markedAmount(paid))} marked paid, ${dateText(paid.on)}`;
+  const marked = `${formatMoney(markedAmount(paid))} marked paid, ${dateText(paid.on)}`;
+  // On a portal's bill, a mark made on its statement is not counted: the provider's records say what is paid.
+  const what = apartFrom ? `${marked}, not counted: ${apartFrom}’s own records say what is paid on this bill` : marked;
   const undo = button('Undo', () => void ctx.cancel(m), { small: true });
   undo.setAttribute('aria-label', `Undo: ${what}`);
   return h('div', { class: 'mark-line' }, h('span', { class: 'small' }, `${what}. ${waitText(ctx, m)}`), m.cancellable ? [undo, h('span', { class: 'small muted' }, 'You can undo this until it is filed.')] : null);
@@ -68,7 +70,8 @@ const billName = (bill: Bill): string => `${provider(bill)}${bill.date ? `, ${da
 
 /** The button that marks what is left of a bill paid, while there is something left and this account may. */
 export function markButton(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
-  const cents = bill.settled ? 0 : toMark(ctx, idx, bill);
+  // A source's own bill is paid where it was billed: its payments come with its records, never by a mark.
+  const cents = bill.settled || bill.source ? 0 : toMark(ctx, idx, bill);
   if (cents <= 0 || !canMark(ctx, idx)) return null;
   const mark = button(named ? `Mark paid: ${provider(bill)}` : 'Mark paid', (ev) => openForm(ctx, idx, bill, cents, ev.currentTarget as HTMLElement), { small: true });
   mark.setAttribute('aria-label', `Mark paid: ${billName(bill)}, ${formatMoney(fromCents(cents, bill.left!.currency))}`);
@@ -88,16 +91,32 @@ export function markNote(ctx: Ctx, idx: PersonIndex, bill: Bill): string | null 
  * provider on the button, where several bills share a row. Null when there is
  * neither.
  */
+/**
+ * The marks waiting on a statement a portal's bill lists, each with its Undo:
+ * shown whether the bill is open, paid or cancelled, since none of them counts.
+ */
+function apartLines(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement[] {
+  return apartMarks(idx, bill, ctx.store.marks).map((m) => waitingLine(ctx, m, bill.provider ?? 'the provider'));
+}
+
+/** Those lines alone, for a bill that asks for nothing more: paid, or cancelled by its provider. */
+export function apartControl(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
+  const apart = apartLines(ctx, idx, bill);
+  return apart.length ? h('div', { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' }, apart) : null;
+}
+
 export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
-  if (bill.settled || bill.replacedBy) return null;
+  if (bill.settled || bill.replacedBy) return apartControl(ctx, idx, bill);
+  const apart = apartLines(ctx, idx, bill);
   const marks = billMarks(idx, bill, ctx.store.marks);
   const failed = notRecorded(ctx, idx, bill);
   const mark = markButton(ctx, idx, bill, named);
-  if (!marks.length && !failed && !mark) return null;
+  if (!marks.length && !apart.length && !failed && !mark) return null;
   return h(
     'div',
     { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' },
     marks.map((m) => waitingLine(ctx, m)),
+    apart,
     failed ? h('p', { class: 'small attention' }, `The payment marked for ${dateText(failed.paid!.on)} was not recorded. ${failed.handled?.message ?? ''}`.trim()) : null,
     mark,
   );
@@ -105,6 +124,7 @@ export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = fals
 
 /** Why a bill with something left has no Mark paid, for its own page, where the account may only view the folder. */
 export function viewOnlyNote(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
+  if (bill.source && !bill.settled) return h('p', { class: 'small muted' }, `${bill.provider ?? 'The provider'} records the payments on this bill, so it is paid there and shows as paid once its records say so.`);
   if (ctx.store.mayRequest || bill.settled || toMark(ctx, idx, bill) <= 0) return null;
   return h('p', { class: 'small muted' }, 'This account can only view the records folder, so it cannot mark this bill paid.');
 }
@@ -112,10 +132,13 @@ export function viewOnlyNote(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElemen
 /** The payments the household marked on a bill, each with its undo, for the bill's own page. */
 export function markedPayments(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
   const undoing = new Map(ctx.store.marks.flatMap((m) => (m.request.unpaid?.person === idx.person ? [[m.request.unpaid.payment, m] as const] : [])));
-  const lines = bill.payments.flatMap((p): HTMLElement[] => {
+  // A mark medrec keeps apart on a portal's bill is listed too, saying it is not counted, so it can be undone.
+  const apart = new Set(bill.source?.marked ?? []);
+  const lines = [...bill.payments, ...apart].flatMap((p): HTMLElement[] => {
     const id = p.from === 'household' ? p.id : undefined;
     if (!id) return [];
-    const what = `${[formatMoney(p.amount), 'marked paid'].filter(Boolean).join(' ')}${p.on ? `, ${dateText(p.on)}` : ''}`;
+    const marked = `${[formatMoney(p.amount), 'marked paid'].filter(Boolean).join(' ')}${p.on ? `, ${dateText(p.on)}` : ''}`;
+    const what = apart.has(p) ? `${marked}, not counted: ${bill.provider ?? 'the provider'}’s own records say what is paid on this bill` : marked;
     const asked = undoing.get(id);
     if (asked)
       return [h('div', { class: 'mark-line' }, h('span', { class: 'small' }, asked.taken ? `${what}. ${asked.late ? 'The Mac had read the undo before you took it back, and has undone it.' : 'The Mac has undone it.'}` : `${what}. Undo asked; ${waitText(ctx, asked).replace(/^./, (c) => c.toLowerCase())}`), asked.cancellable ? button('Keep the payment', () => void ctx.cancel(asked), { small: true }) : null)];

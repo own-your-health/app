@@ -475,7 +475,7 @@ describe('what the household marked', () => {
       ['no_claim', true],
     ]);
     // A payment at that visit is listed for what its claims say alone, so it is not.
-    const paid = { receipt: cleared.bill.doc, provider: 'Example', cents: 5000, claimSays: 2500, event: cleared.event! };
+    const paid = { id: cleared.bill.doc.id, receipt: cleared.bill.doc, provider: 'Example', cents: 5000, claimSays: 2500, event: cleared.event! };
     expect([cleared.event!, visit, { ...visit, event: scope.event }].map((event) => sharedDesk([{ ...paid, event }]).length)).toEqual([0, 0, 1]);
   });
 

@@ -592,7 +592,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.14 (`follows` in
+- The app follows medrec's contract up to 0.9.15 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -616,7 +616,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.14"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.15"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -671,10 +671,13 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all nine scripts.
+  part of a case is named for a person to remove. CI runs all ten scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
+  `test/fixtures/source-bills/` is what medrec 0.9.15 writes of invented
+  records with a portal's own bills and payments, by
+  `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -797,7 +800,8 @@ dropped from the address.
     date. The bills of one visit share a row, but for those worth a call. One
     past its due date says "No payment on file", with "unless it was paid
     elsewhere" beside the claim's verdict, or "Not all paid" and what is paid
-    of it, and has **Mark paid**. The card's head gives how many are open and
+    of it, and has **Mark paid** (but for a portal's own bill, whose payments
+    come with its records). The card's head gives how many are open and
     what they ask. One whose payment is marked, or that a receipt whose amount
     could not be read may be for, is counted in a line of its own and asked
     for no more.
@@ -840,12 +844,14 @@ dropped from the address.
   open bills that ask what their claims say you owe, due date first; those
   to check before paying; the shares the claims say you owe with no bill or
   receipt from the provider yet (a pharmacy's are paid at the counter); and
-  the bills paid, by a receipt ("receipt Apr 20, 2025") or by a payment the
-  household marked ("Marked paid, Nov 20, 2026"). **Worth a call**
+  the bills paid, by a receipt ("receipt Apr 20, 2025"), by a payment in the
+  provider's records ("payment Sep 25, 2026") or by a payment the household
+  marked ("Marked paid, Nov 20, 2026"). **Worth a call**
   (`#/money/calls`) gives each bill that asks more than the claims, or that no
   claim backs, its figures and the words to say on the phone. It then lists
   the bills that ask less, the payments at a visit above what its claims say,
-  and the lines the plan left out of a claim's totals in the last year, which
+  the visits whose claim still asks a share though a subscription paid for
+  their time (**Paid by a subscription**), and the lines the plan left out of a claim's totals in the last year, which
   need nothing. A bill no insurer is billed for (medrec's `self_pay`, 0.9.6 and
   later) is to pay and not worth a call, says "No claim expected", and stands
   for no share of its visit's, whoever sent it. Everyone's view leaves private bills off, and a share whose
@@ -893,7 +899,8 @@ dropped from the address.
   A shared screen names it only when neither the visit nor its claim is
   private.
 
-  **Mark paid** is beside each bill with something left to pay: on Bills, on
+  **Mark paid** is beside each bill with something left to pay, but for a
+  portal's own bill, whose payments come with its records: on Bills, on
   Worth a call, on the visit, on the bill itself, and on Home past its due
   date. It asks for the day and the amount (the day starts from a receipt whose
   amount could not be read; a day to come is refused, since a scheduled payment
@@ -1043,6 +1050,41 @@ dropped from the address.
   the private visit it names), and stays off everyone's screens and search like
   any private record. The app does not read `same_visit` or `differences` in
   `events.json`, so neither names a private item.
+- **A portal's own bills and payments.** medrec 0.9.15 and later read a
+  portal's bills (FHIR Invoice) as records of kind `bill` and its payments
+  (FHIR PaymentReconciliation) as records of kind `payment`, and `bills.json`
+  lists each bill with its statements, the visit it is for, the payments on
+  it and what is left. The app lists such a bill among the bills, by its
+  record: what it asked is what medrec says it asks in all (`asked_in_all`,
+  0.9.16 and later), else what it says the person is responsible for, else
+  what it still owes plus what it says was paid on it, else plus what each
+  payment's own record says it paid of it (one `bills.json` put on it only
+  for equalling what is owed names no bill, and is not added back), as 0.9.16
+  works it out. Where `asked_in_all` is absent
+  (0.9.15), the app judges whether it asks more or less than its claim from
+  that amount, since 0.9.15 compared what was still due. A statement it lists is its
+  paper, not a bill of its own, and is in no visit's bills. A bill its source
+  cancelled is no bill, and nor is a statement it lists. Its visit is the
+  one `bills.json` names. It has no **Mark paid**: its payments come with its
+  records, and its page says so. A payment toward a visit with no bill lowers
+  what the visit's claims say is not billed yet, and meets it when it is all
+  of it. **Worth a call** lists a payment at a visit above what its claims say
+  (`paid_more`) with the receipts paid at the desk, and a subscription that
+  paid for the time of a visit whose claim still asks a share
+  (`subscription_and_share`). A bill's or payment's page shows its amounts,
+  its statements, and what each part of a payment paid for; a refund, or a
+  payment a refund undid, says it pays nothing. Both are private as
+  `private.json` says, by their record id and with a private visit; a bill also
+  with a private statement it lists, and a payment with the private claims it
+  paid toward. A statement's own page links to its bill and says whether it is
+  paid, what is left, or that the provider cancelled it; a cancelled bill's
+  page says so and asks for nothing. Payments the household marked on such a
+  statement before medrec read the portal's bill (`marked_on_source`) are on
+  the bill's page, not counted, each with its Undo; one still waiting for the
+  Mac is shown there the same way, not counted either, with its Undo while it
+  waits. A payment toward a private bill is private with it. What a visit's payments paid toward its
+  share is what `not_billed` says, else the payments the portal applied to its
+  claims, on Money, the visit and the provider's page alike.
 - **About another person.** A chart can hold what is about somebody else: a
   screening a parent answers about themselves, or a result its source says is
   another's. medrec 0.9.9 and later name those items by id (`about_another` in
@@ -1167,7 +1209,9 @@ page count. Papers took the place of each person's list of documents. A
   without those items in the folder, and an empty one always says that nothing
   is listed. Only Money's totals, months and limits count them. An open item
   with a private part is the exception: it says how much it leaves out, and its
-  amounts count, in Costs too (below). A visit that is not private can have
+  amounts count, in Costs too (below). A share that a private payment went
+  toward is left off shared screens altogether, rather than asked for again
+  there. A visit that is not private can have
   private items in it: there it is named, placed and priced by the others.
   medrec's words for it and its place show, unless a private paper says the
   place or, from medrec 0.9.9, the visit's entry in `parts` gives others or none

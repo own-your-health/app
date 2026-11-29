@@ -5,11 +5,11 @@
 // shared screen: private bills stay off it, its words are the same whether or
 // not there are any, and they show on their person's own view.
 
-import { INFERRED, receiptDay, type Bill } from '../model/billing';
+import { INFERRED, type Bill } from '../model/billing';
 import { formatMoney } from '../model/records';
 import { card, chip, driveLink, kv, link, phoneLink, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
-import { count, dateText, localDay } from '../ui/format';
+import { count, dateText, localDay, periodText } from '../ui/format';
 import { differChip } from '../ui/inError';
 import type { Route } from '../ui/router';
 import { paidControl } from './markPaid';
@@ -63,7 +63,8 @@ function openRow(ctx: Ctx, m: Mine<OpenBill>, today: string, named: boolean): HT
           'div',
           { class: 'bill-links' },
           link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'),
-          driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive'),
+          // A portal's bill with no statement has no file of its own.
+          b.bill.doc.path ? driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive') : null,
           b.bill.unread.map((r) => link({ name: 'item', person: m.person.id, id: r.id }, 'The receipt')),
         ),
       ),
@@ -164,7 +165,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
   const paidCard = g.paid.length
     ? card(
         { title: 'Paid' },
-        h('p', { class: 'small muted' }, 'Paid by a receipt in the folder, or by a payment the household marked.'),
+        h('p', { class: 'small muted' }, g.paid.some((m) => m.item.bill.payments.some((p) => p.from === 'payment')) ? 'Paid by a receipt in the folder, a payment in the provider’s records, or a payment the household marked.' : 'Paid by a receipt in the folder, or by a payment the household marked.'),
         g.paid.map((m) =>
           row({
             route: m.item.event ? eventRoute(m.person.id, m.item.event.event.id) : { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
@@ -257,7 +258,7 @@ function callCard(ctx: Ctx, m: Mine<OpenBill>, shared?: (id: string) => boolean)
     disputed(b.bill) ? conflictNote(m.person.id, b.bill, otherVisit(ctx.store.index(m.person.id)!, ctx.store.household, localDay(ctx.now()), b.bill, named)) : null,
     h('div', { class: 'call-script' }, h('p', { class: 'call-script-label' }, 'What to say'), h('p', null, script(b))),
     s?.phone ? null : h('p', { class: 'small muted' }, phone ? 'The bill’s own phone number isn’t in these records; it is on the paper.' : 'The bill’s phone number isn’t in these records; it is on the paper.'),
-    h('div', { class: 'bill-links' }, link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'), driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive')),
+    h('div', { class: 'bill-links' }, link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'), b.bill.doc.path ? driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive') : null),
     markOf(ctx, m),
   );
   return forBill(el, b.bill.doc.id);
@@ -308,10 +309,26 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
         h('p', { class: 'small muted' }, 'More was paid than the claims say you owe. Ask whether the rest was credited or comes back.'),
         g.desk.map(({ person, item: d }) =>
           row({
-            route: d.event ? eventRoute(person.id, d.event.event.id) : { name: 'item', person: person.id, id: d.receipt.id },
+            route: d.event ? eventRoute(person.id, d.event.event.id) : { name: 'item', person: person.id, id: d.id },
             title: d.provider,
-            meta: [named ? called(person) : null, d.event ? visitText(d.event) : null, `receipt ${dateText(receiptDay(d.receipt))}`, `paid ${money(d.cents)}; the claims say you owe ${money(d.claimSays)}`].filter(Boolean).join(' · '),
+            meta: [named ? called(person) : null, d.event ? visitText(d.event) : null, d.receipt ? `receipt ${dateText(d.on)}` : `paid ${dateText(d.on)}, as ${d.provider}’s records say`, `paid ${money(d.cents)}; the claims say you owe ${money(d.claimSays)}`].filter(Boolean).join(' · '),
             aside: [privateChip(d.private), num(d.cents - d.claimSays)],
+          }),
+        ),
+      )
+    : null;
+
+  // A subscription that paid for a period in which a claim says you owe a share: it may cover it.
+  const subscriptions = g.subscriptions.length
+    ? card(
+        { title: 'Paid by a subscription' },
+        h('p', { class: 'small muted' }, 'A subscription paid for the time of these visits, and a claim still says you owe a share. Ask whether the subscription covers it.'),
+        g.subscriptions.map(({ person, item: x }) =>
+          row({
+            route: x.event ? eventRoute(person.id, x.event.event.id) : { name: 'item', person: person.id, id: x.id },
+            title: x.provider,
+            meta: [named ? called(person) : null, x.event ? visitText(x.event) : null, `a subscription of ${money(x.cents)}${periodText(x.period)}; the claim says you owe ${money(x.claimSays)}`].filter(Boolean).join(' · '),
+            aside: [privateChip(x.private), num(x.claimSays)],
           }),
         ),
       )
@@ -341,6 +358,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     ...sum.asksMore.map((m) => callCard(ctx, m, mayName)),
     look,
     desk,
+    subscriptions,
     explained,
     ...billNotes(ctx, who),
     listLine(who, 'Worth a call'),

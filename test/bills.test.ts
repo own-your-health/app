@@ -49,11 +49,22 @@ describe('reading bills.json', () => {
       { reason: 'no_claim', document: THERAPY, asked: usd('30.00') },
       { reason: 'desk_copay', document: expect.stringMatching(/^d_/) as string, asked: usd('45.00'), owed: usd('25.00') },
     ];
-    expect(parseBills(raw(), PERSON).calls).toEqual(calls);
+    // With the claim and the visit each names, where it names them.
+    const ids = (cs: { claim?: string; event?: string }[]) => cs.map((c) => [!!c.claim, !!c.event]);
+    expect(ids(parseBills(raw(), PERSON).calls)).toEqual((raw().worth_a_call as { claim?: string | null; event?: string | null }[]).map((c) => [!!c.claim, !!c.event]));
+    const bare = (cs: object[]) => cs.map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'claim' && k !== 'event')));
+    expect(bare(parseBills(raw(), PERSON).calls)).toEqual(calls);
     // A medrec before 0.9.6 also lists a settled one.
     const before = [{ reason: 'no_claim', bill: DENTAL, claim: null, event: null, asked: '120.00', owed: null, currency: 'USD' }];
     const later = [{ reason: 'a_later_reason', bill: THERAPY, asked: '30.00', owed: null, currency: 'USD' }];
-    expect(parseBills({ ...raw(), worth_a_call: [...before, ...raw().worth_a_call, ...later] }, PERSON).calls).toEqual(calls);
+    expect(bare(parseBills({ ...raw(), worth_a_call: [...before, ...raw().worth_a_call, ...later] }, PERSON).calls)).toEqual(calls);
+  });
+
+  it('takes what a source’s bill asks in all, as medrec 0.9.16 and later set it, beside what is still due', () => {
+    const row = { reason: 'asks_less', bill: LAB, claim: null, event: null, asked: '10.00', asked_in_all: '25.00', owed: '30.00', currency: 'USD' };
+    const [call] = parseBills({ ...raw(), worth_a_call: [row] }, PERSON).calls;
+    expect([call?.asked, call?.askedInAll, call?.owed]).toEqual([usd('10.00'), usd('25.00'), usd('30.00')]);
+    expect(parseBills({ ...raw(), worth_a_call: [{ ...row, asked_in_all: undefined }] }, PERSON).calls[0]?.askedInAll).toBeUndefined();
   });
 
   it('says whether the household’s marks could be read', () => {

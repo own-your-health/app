@@ -1,19 +1,24 @@
 // What medrec says of each bill: what was paid against it and what is left,
 // whether it is settled, and what is worth a call
 // (views/<person id>/bills.json, `medrec-bills/v1`, medrec 0.9.1 and later).
-// A payment is a receipt's, or the household's own mark. Without a file that
-// reads and matches the folder, the receipts alone say what is paid.
+// A payment is a receipt's, the household's own mark, or (0.9.15 and later)
+// a source's payment record. A source's own bills (FHIR Invoice, 0.9.15 and
+// later) are keyed by their record id, and its payments are listed with what
+// each paid. Without a file that reads and matches the folder, the receipts
+// alone say what is paid.
 
 import { FolderError, isObject } from './parse';
 import { toCents, type Money } from './records';
 
 export interface Payment {
-  /** A receipt in the folder, or a mark the household made. */
-  from: 'receipt' | 'household';
+  /** A receipt in the folder, a mark the household made, or a payment a source gives (0.9.15 and later). */
+  from: 'receipt' | 'household' | 'payment';
   /** The household's mark, by which it can be undone. */
   id?: string;
   /** The receipt. */
   document?: string;
+  /** The source's payment record. */
+  record?: string;
   on?: string;
   amount?: Money;
   /** In another currency than the bill's: listed, and not taken off what is left. */
@@ -36,6 +41,26 @@ export interface BillState {
   inferred?: true;
   /** What was paid on it is what another visit's claim says you owe (0.9.13 and later). */
   conflict?: BillConflict;
+  /** A source's own bill (0.9.15 and later): what bills.json says of it, which its record has too. */
+  source?: SourceBill;
+}
+
+/** A source's bill as bills.json lists it (0.9.15 and later). */
+export interface SourceBill {
+  /** Its record. */
+  record: string;
+  organization?: string;
+  title?: string;
+  /** The first day it was for. */
+  date?: string;
+  /** The source's own word: issued, balanced, cancelled… */
+  status?: string;
+  /** What it says is still owed, net of the payments it knows. */
+  amountDue?: Money;
+  /** The statements that name it, which are its papers, not bills of their own. */
+  papers: string[];
+  /** The visit medrec put it in. */
+  event?: string;
 }
 
 /**
@@ -57,15 +82,81 @@ export interface BillInError {
   marked: number;
 }
 
-const REASONS = ['asks_more', 'asks_less', 'no_claim', 'desk_copay'] as const;
+const REASONS = ['asks_more', 'asks_less', 'no_claim', 'desk_copay', 'paid_more', 'subscription_and_share'] as const;
 export type CallReason = (typeof REASONS)[number];
 
-/** A bill, or for `desk_copay` a receipt, that asks something other than the claims say. */
+/**
+ * A bill, or for `desk_copay` a receipt, that asks something other than the
+ * claims say. From 0.9.15 a source's payment can be one too: `desk_copay`,
+ * `paid_more` (it paid a visit more than its claims' share) and
+ * `subscription_and_share` (a claim's share in a period a subscription paid
+ * for), each with `payment` in place of a bill.
+ */
 export interface BillCall {
   reason: CallReason;
+  /** The bill, receipt or source's payment it is about, by id. */
   document: string;
+  /** It is a source's payment record. */
+  payment?: true;
+  claim?: string;
+  event?: string;
   asked?: Money;
+  /** A source's bill (0.9.16 and later): what it asks before payments, which medrec sets beside the claim; `asked` is what is still due. */
+  askedInAll?: Money;
   owed?: Money;
+}
+
+/** What a source's payment paid (0.9.15 and later): a bill, a visit's claims, or a visit at the desk. */
+export interface Applied {
+  bill?: string;
+  visit?: string;
+  claims: string[];
+  event?: string;
+  amount?: Money;
+}
+
+/** A payment a source gives (0.9.15 and later). */
+export interface SourcePayment {
+  record: string;
+  provider?: string;
+  on?: string;
+  amount?: Money;
+  applied: Applied[];
+  /** A refund and the payment it refunds: neither pays anything. */
+  refunded?: true;
+  /** A refund of no payment there. */
+  refund?: true;
+  /** A subscription: it pays for a period, not a visit or a bill. */
+  selfPaid?: true;
+}
+
+/** A subscription a source's payment paid for: no claim is met by it (0.9.15 and later). */
+export interface SelfPaid {
+  payment: string;
+  provider?: string;
+  period?: { start?: string; end?: string };
+  amount?: Money;
+}
+
+/** A visit's shares from one provider that no bill or desk payment has met (`not_billed`). */
+export interface NotBilled {
+  event: string;
+  provider?: string;
+  claims: string[];
+  /** What is left of the shares, after what was paid toward them. */
+  owed?: Money;
+  /** What was paid toward them, less than their share (0.9.15 and later). */
+  paidToward?: Money;
+  /** Where that came from: a receipt or a source's payment. */
+  paidFrom: { from: 'receipt' | 'payment'; id: string }[];
+  fill?: true;
+}
+
+/** A payment the household marked on a paper that a source's bill lists, which medrec keeps and does not apply (0.9.15 and later). */
+export interface MarkedOnSource {
+  payment: Payment;
+  document?: string;
+  bill?: string;
 }
 
 export interface MedrecBills {
@@ -77,6 +168,14 @@ export interface MedrecBills {
   errors: BillInError[];
   /** The household's marks could not be read, so no payment it marked is here. */
   marksUnreadable: boolean;
+  /** A source's payments (0.9.15 and later); none before. */
+  payments: SourcePayment[];
+  /** Subscriptions a source's payments paid for (0.9.15 and later). */
+  selfPaid: SelfPaid[];
+  /** Shares no bill or desk payment has met, by visit and provider. */
+  notBilled: NotBilled[];
+  /** Payments marked on a paper a source's bill now lists, not applied (0.9.15 and later). */
+  markedOnSource: MarkedOnSource[];
 }
 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
@@ -87,16 +186,27 @@ function moneyOf(amount: unknown, currency: unknown): Money | undefined {
 }
 
 function payment(v: unknown): Payment {
-  if (!isObject(v) || (v.from !== 'receipt' && v.from !== 'household')) throw new FolderError('malformed', 'a payment in it does not read.');
-  const [id, document, on, amount] = [text(v.id), text(v.document), text(v.on), moneyOf(v.amount, v.currency)];
-  return { from: v.from, ...(id ? { id } : {}), ...(document ? { document } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), ...(v.counted === false ? { apart: true } : {}) };
+  if (!isObject(v) || (v.from !== 'receipt' && v.from !== 'household' && v.from !== 'payment')) throw new FolderError('malformed', 'a payment in it does not read.');
+  const [id, document, record, on, amount] = [text(v.id), text(v.document), text(v.record), text(v.on), moneyOf(v.amount, v.currency)];
+  return { from: v.from, ...(id ? { id } : {}), ...(document ? { document } : {}), ...(record ? { record } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), ...(v.counted === false ? { apart: true } : {}) };
+}
+
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap((x) => (text(x) ? [x as string] : [])) : []);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** A source's bill's own fields, where the row has `record`. */
+function sourceOf(v: Record<string, unknown>): SourceBill | undefined {
+  const record = text(v.record);
+  if (!record) return undefined;
+  const [organization, title, date, status, amountDue, event] = [text(v.organization), text(v.title), text(v.date), text(v.status), moneyOf(v.amount_due, v.currency), text(v.event)];
+  return { record, ...(organization ? { organization } : {}), ...(title ? { title } : {}), ...(date ? { date } : {}), ...(status ? { status } : {}), ...(amountDue ? { amountDue } : {}), papers: texts(v.papers), ...(event ? { event } : {}) };
 }
 
 function state(v: unknown): BillState {
   if (!isObject(v) || typeof v.settled !== 'boolean' || !Array.isArray(v.paid)) throw new FolderError('malformed', 'a bill in it does not read.');
   const [left, claim, owed, replacedBy] = [moneyOf(v.left, v.currency), text(v.claim), moneyOf(v.claim_you_owe, v.currency), text(v.superseded_by)];
-  const conflict = conflictOf(v.conflict);
-  return { payments: v.paid.map(payment), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}), ...(v.amount_due_from !== undefined && v.amount_due_from !== null ? { inferred: true } : {}), ...(conflict ? { conflict } : {}) };
+  const [conflict, source] = [conflictOf(v.conflict), sourceOf(v)];
+  return { ...(source ? { source } : {}), payments: v.paid.map(payment), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}), ...(v.amount_due_from !== undefined && v.amount_due_from !== null ? { inferred: true } : {}), ...(conflict ? { conflict } : {}) };
 }
 
 /** A bill's `conflict`: absent or null where there is none, and any other value one, with what of it reads. */
@@ -114,14 +224,52 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
   if (!isObject(raw.bills) || !Array.isArray(raw.worth_a_call)) throw new FolderError('malformed', 'a list in it is missing.');
   const states = new Map(Object.entries(raw.bills).map(([id, v]) => [id, state(v)]));
   const calls = raw.worth_a_call.flatMap((v): BillCall[] => {
-    const [reason, document] = isObject(v) ? [REASONS.find((r) => r === v.reason), text(v.bill)] : [];
+    const [reason, bill, paid] = isObject(v) ? [REASONS.find((r) => r === v.reason), text(v.bill), text(v.payment)] : [];
+    const document = bill ?? paid;
     // A reason of a later medrec's is none this app has words for.
     if (!isObject(v) || !reason || !document || states.get(document)?.settled) return [];
-    const [asked, owed] = [moneyOf(v.asked, v.currency), moneyOf(v.owed, v.currency)];
-    return [{ reason, document, ...(asked ? { asked } : {}), ...(owed ? { owed } : {}) }];
+    const [asked, inAll, owed, claim, event] = [moneyOf(v.asked, v.currency), moneyOf(v.asked_in_all, v.currency), moneyOf(v.owed, v.currency), text(v.claim), text(v.event)];
+    return [{ reason, document, ...(!bill ? { payment: true as const } : {}), ...(claim ? { claim } : {}), ...(event ? { event } : {}), ...(asked ? { asked } : {}), ...(inAll ? { askedInAll: inAll } : {}), ...(owed ? { owed } : {}) }];
+  });
+  const payments = list(raw.payments).flatMap((v): SourcePayment[] => {
+    const record = isObject(v) ? text(v.record) : undefined;
+    if (!isObject(v) || !record) return [];
+    const [provider, on, amount] = [text(v.provider), text(v.on), moneyOf(v.amount, v.currency)];
+    const applied = list(v.applied).flatMap((a): Applied[] => {
+      if (!isObject(a)) return [];
+      const [bill, visit, event, paid] = [text(a.bill), text(a.visit), text(a.event), moneyOf(a.amount, v.currency)];
+      return [{ ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}) }];
+    });
+    return [{ record, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), applied, ...(v.refunded === true ? { refunded: true as const } : {}), ...(v.refund === true ? { refund: true as const } : {}), ...(v.self_paid === true ? { selfPaid: true as const } : {}) }];
+  });
+  const selfPaid = list(raw.self_paid).flatMap((v): SelfPaid[] => {
+    const paid = isObject(v) ? text(v.payment) : undefined;
+    if (!isObject(v) || !paid) return [];
+    const [provider, amount, period] = [text(v.provider), moneyOf(v.amount, v.currency), isObject(v.period) ? { ...(text(v.period.start) ? { start: text(v.period.start)! } : {}), ...(text(v.period.end) ? { end: text(v.period.end)! } : {}) } : undefined];
+    return [{ payment: paid, ...(provider ? { provider } : {}), ...(period ? { period } : {}), ...(amount ? { amount } : {}) }];
+  });
+  const notBilled = list(raw.not_billed).flatMap((v): NotBilled[] => {
+    const event = isObject(v) ? text(v.event) : undefined;
+    if (!isObject(v) || !event) return [];
+    const [provider, owed, paidToward] = [text(v.provider), moneyOf(v.you_owe, v.currency), moneyOf(v.paid_total, v.currency)];
+    const paidFrom = list(v.paid_from).flatMap((x): NotBilled['paidFrom'] => {
+      if (!isObject(x)) return [];
+      const id = x.from === 'receipt' ? text(x.document) : x.from === 'payment' ? text(x.record) : undefined;
+      return id ? [{ from: x.from as 'receipt' | 'payment', id }] : [];
+    });
+    return [{ event, ...(provider ? { provider } : {}), claims: texts(v.claims), ...(owed ? { owed } : {}), ...(paidToward ? { paidToward } : {}), paidFrom, ...(v.fill === true ? { fill: true as const } : {}) }];
+  });
+  const markedOnSource = list(raw.marked_on_source).flatMap((v): MarkedOnSource[] => {
+    if (!isObject(v)) return [];
+    try {
+      const [document, bill] = [text(v.document), text(v.bill)];
+      return [{ payment: payment(v), ...(document ? { document } : {}), ...(bill ? { bill } : {}) }];
+    } catch {
+      return [];
+    }
   });
   const errors = Object.entries(isObject(raw.in_error) ? raw.in_error : {}).flatMap(([document, v]): BillInError[] =>
     isObject(v) && v.as === 'bill' ? [{ document, marked: (Array.isArray(v.not_applied) ? v.not_applied : []).filter((x) => isObject(x) && x.from === 'household').length }] : [],
   );
-  return { states, calls, errors, marksUnreadable: raw.marks_unreadable !== undefined && raw.marks_unreadable !== false };
+  return { states, calls, errors, marksUnreadable: raw.marks_unreadable !== undefined && raw.marks_unreadable !== false, payments, selfPaid, notBilled, markedOnSource };
 }

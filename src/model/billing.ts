@@ -3,17 +3,29 @@
 // bill reads it. Each insurer claim is put beside the bill for it: a statement
 // from the same provider after the date of service, preferring one whose
 // amount is the claim's share. Money stays in whole cents, never floats.
+// A source's own bill (an Invoice, medrec 0.9.15 and later) is a bill too, by
+// its record: the statements it lists are its papers, not bills of their own.
 
 import type { BillConflict, BillState, Payment } from './bills';
 import { claimAmounts, type ClaimAmounts, type ClaimPart, claimProvider, isPharmacyClaim } from './claims';
 import { providerKey, sameProvider } from './providers';
-import { fromCents, isWithdrawn, sortByDateDesc, str, toCents, type Money } from './records';
-import type { MedDocument, MedRecord, PersonIndex } from './types';
+import { asMoney, fromCents, isWithdrawn, sortByDateDesc, str, toCents, type Money } from './records';
+import type { Json, MedDocument, MedRecord, PersonIndex } from './types';
+import { isObject } from './parse';
 
 // ---- Bills ----
 
 export interface Bill {
+  /** The bill's paper; for a source's bill, a stand-in by its record id that its first statement gives a file to, where it lists one. */
   doc: MedDocument;
+  /** A source's own bill (0.9.15 and later): its record, its statements and the source's word on it. */
+  source?: {
+    record?: MedRecord;
+    papers: MedDocument[];
+    status?: string;
+    /** Payments the household marked on it or a statement it lists, which medrec keeps apart (`marked_on_source`): the source's own records say what is paid. */
+    marked: Payment[];
+  };
   provider?: string;
   /** The statement date, else the document's. */
   date?: string;
@@ -83,17 +95,23 @@ function paidBill(receipt: MedDocument, bills: Bill[]): Bill | undefined {
  */
 export function billList(index: PersonIndex): Bill[] {
   const docs = new Map(index.documents.map((d) => [d.id, d]));
+  const all = [...(index.bills?.states ?? [])].filter(([, state]) => state.source);
+  // A statement a source's bill lists, or a copy of one, is that bill's paper. A cancelled one is no bill, nor are the papers it alone lists.
+  const listed = new Set(all.flatMap(([, state]) => state.source!.papers));
+  const sources = all.filter(([, state]) => !cancelled(state));
+  const own = (d: MedDocument) => !listed.has(d.id) && !(d.same_statement_as && listed.has(d.same_statement_as));
   const receipts = index.documents.filter((d) => d.doc_type === 'receipt').sort((a, b) => (receiptDay(a) ?? '').localeCompare(receiptDay(b) ?? '') || a.id.localeCompare(b.id));
   const bills = sortByDateDesc(
     index.documents
-      .filter((d) => d.doc_type === 'bill' && !(d.same_statement_as && docs.has(d.same_statement_as)))
+      .filter((d) => d.doc_type === 'bill' && !(d.same_statement_as && docs.has(d.same_statement_as)) && own(d))
       .map((doc): Bill => {
         const bill: Bill = { doc, provider: doc.organization, date: doc.statement?.statement_date ?? doc.date, amount: doc.statement?.amount_due, due: doc.statement?.due_date, account: doc.statement?.account, payments: [], unread: [], settled: false, ...(inferredDue(doc) ? { inferred: true } : {}) };
         const medrec = index.bills?.states.get(doc.id);
         if (!medrec) return bill;
         const payments = medrec.payments.map((p) => ({ ...p, ...(p.document && docs.has(p.document) ? { receipt: docs.get(p.document)! } : {}) }));
         return { ...bill, medrec, payments, settled: medrec.settled, left: medrec.left, ...(medrec.replacedBy && docs.has(medrec.replacedBy) ? { replacedBy: medrec.replacedBy } : {}), ...(medrec.inferred ? { inferred: true } : {}), ...(medrec.conflict ? { conflict: medrec.conflict } : {}) };
-      }),
+      })
+      .concat(sources.map(([id, state]) => sourceBill(index, docs, id, state))),
   );
   const read = receipts.filter((r) => toCents(r.statement?.amount_paid) !== undefined);
   const unread = receipts.filter((r) => !read.includes(r));
@@ -109,6 +127,99 @@ export function billList(index: PersonIndex): Bill[] {
     return by === undefined ? out : { ...out, replacedBy: by };
   });
 }
+
+/**
+ * A source's bill as bills.json has it. What it asked is what medrec 0.9.16
+ * says it asks in all, else what it says the person is responsible for, else
+ * what it still owes plus what it says was paid, else plus what payments'
+ * records say they paid of it: its own amount due is net of the payments it knows.
+ */
+function sourceBill(index: PersonIndex, docs: Map<string, MedDocument>, id: string, medrec: BillState): Bill {
+  const src = medrec.source!;
+  const record = index.records.find((r) => r.id === id && r.kind === 'bill');
+  const papers = src.papers.flatMap((p) => (docs.has(p) ? [docs.get(p)!] : []));
+  const paper = papers[0];
+  const currency = src.amountDue ? currencyOf(src.amountDue) : 'USD';
+  // As medrec 0.9.16 adds it back: the bill's own patient_paid, else only what payments say they paid of it by their own records.
+  const ownPaid = toCents(asMoney(record?.fields.patient_paid));
+  const paid = ownPaid ?? medrec.payments.reduce((t, p) => t + (p.apart || p.from !== 'payment' || !p.record ? 0 : namedCents(index, p.record, id)), 0);
+  const owes = toCents(src.amountDue);
+  const responsible = asMoney(record?.fields.patient_responsibility);
+  // What medrec 0.9.16 and later say it asks in all, else the same rule as theirs.
+  const inAll = index.bills?.calls.find((c) => c.document === id && c.askedInAll)?.askedInAll;
+  const amount = inAll ? inAll : responsible && toCents(responsible) !== undefined ? fromCents(toCents(responsible)!, responsible.currency ?? currency) : owes !== undefined ? fromCents(owes + paid, currency) : undefined;
+  const [date, provider, account] = [src.date ?? record?.date, src.organization ?? str(record?.fields.provider), str(record?.fields.account) ?? paper?.statement?.account];
+  const doc: MedDocument = {
+    id,
+    path: paper?.path ?? '',
+    sha256: '',
+    md5: '',
+    size: 0,
+    media_type: paper?.media_type ?? '',
+    doc_type: 'bill',
+    title: src.title ?? record?.display ?? 'Bill',
+    ...(date ? { date } : {}),
+    ...(provider ? { organization: provider } : {}),
+    filed_at: paper?.filed_at ?? '',
+    statement: { ...(amount ? { amount_due: amount } : {}), ...(paper?.statement?.statement_date ? { statement_date: paper.statement.statement_date } : {}), ...(paper?.statement?.due_date ? { due_date: paper.statement.due_date } : {}), ...(account ? { account } : {}) },
+    provenance: (record?.provenance?.[0] ?? paper?.provenance) as MedDocument['provenance'],
+  };
+  const payments = medrec.payments.map((p): BillPayment => ({ ...p, ...(p.document && docs.has(p.document) ? { receipt: docs.get(p.document)! } : {}) }));
+  return {
+    doc,
+    source: { ...(record ? { record } : {}), papers, ...(src.status ? { status: src.status } : {}), marked: markedOn(index, id, src.papers) },
+    ...(provider ? { provider } : {}),
+    ...(date ? { date } : {}),
+    ...(amount ? { amount } : {}),
+    ...(paper?.statement?.due_date ? { due: paper.statement.due_date } : {}),
+    ...(account ? { account } : {}),
+    payments,
+    unread: [],
+    settled: medrec.settled,
+    ...(medrec.left ? { left: medrec.left } : {}),
+    medrec,
+    ...(medrec.conflict ? { conflict: medrec.conflict } : {}),
+  };
+}
+
+/**
+ * What a source's payment record says it paid of a bill: each part of it
+ * (`detail`) that names the bill, by its amount, or the payment's own when it
+ * has that one part and no amount there. bills.json also puts on a bill a
+ * payment that only equals what is owed, the same way (0.9.16); such a payment
+ * names no bill, and is not counted here.
+ */
+function namedCents(index: PersonIndex, payment: string, bill: string): number {
+  const r = index.records.find((x) => x.id === payment && x.kind === 'payment');
+  const parts = Array.isArray(r?.fields.detail) ? r.fields.detail.flatMap((d) => (isObject(d) ? [d] : [])) : [];
+  return parts
+    .filter((d) => d.bill === bill)
+    .reduce((t, d) => t + (toCents(asMoney(d.amount as Json)) ?? (parts.length === 1 ? (toCents(asMoney(r!.fields.amount)) ?? 0) : 0)), 0);
+}
+
+/** The household's marks medrec kept apart on a source's bill, by the bill or a statement it lists, or a copy of one. */
+export function markedOn(index: PersonIndex, id: string, papers: readonly string[]): Payment[] {
+  const own = new Set([id, ...papers, ...index.documents.filter((d) => d.same_statement_as && papers.includes(d.same_statement_as)).map((d) => d.id)]);
+  return (index.bills?.markedOnSource ?? []).filter((m) => (m.bill && own.has(m.bill)) || (m.document && own.has(m.document))).map((m) => m.payment);
+}
+
+/** A source's bill by its record id, cancelled or not, for its own page and its statements'. */
+export function portalBill(index: PersonIndex, id: string): Bill | undefined {
+  const state = index.bills?.states.get(id);
+  return state?.source ? sourceBill(index, new Map(index.documents.map((d) => [d.id, d])), id, state) : undefined;
+}
+
+/** The source's bill that lists a paper, or the statement it copies. */
+export function portalBillOf(index: PersonIndex, d: MedDocument): Bill | undefined {
+  const ids = new Set([d.id, ...(d.same_statement_as ? [d.same_statement_as] : [])]);
+  // A live bill before a cancelled one that lists the same statement.
+  const listing = [...(index.bills?.states ?? [])].filter(([, s]) => s.source?.papers.some((p) => ids.has(p)));
+  const found = listing.find(([, s]) => !cancelled(s)) ?? listing[0];
+  return found ? portalBill(index, found[0]) : undefined;
+}
+
+/** Whether a source says it cancelled its bill (FHIR Invoice status). */
+export const cancelled = (state: BillState): boolean => state.source?.status === 'cancelled';
 
 /** A bill with the receipts that pay it, as medrec would list them. */
 function paidBy(b: Bill, receipts: MedDocument[]): Bill {

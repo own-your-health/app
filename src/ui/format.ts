@@ -44,6 +44,12 @@ export function dateText(d: string | undefined | null): string {
   return date.toLocaleDateString(undefined, da ? { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' } : { year: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+/** " for Nov 1 to Nov 30, 2026", " from Nov 1, 2026", or nothing: the span a payment was for. */
+export function periodText(p: { start?: string; end?: string } | undefined): string {
+  if (p?.start && p.end) return ` for ${dateText(p.start)} to ${dateText(p.end)}`;
+  return p?.start ? ` from ${dateText(p.start)}` : p?.end ? ` until ${dateText(p.end)}` : '';
+}
+
 /** A day without its year: "Nov 24". */
 export function monthDayText(d: string): string {
   return new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });

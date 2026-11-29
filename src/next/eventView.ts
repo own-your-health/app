@@ -26,7 +26,7 @@ import { eventConfidence, eventMoney, eventOf, kindText, paidAtCounter, eventPri
 import { groupedByMedrec, personEvents } from './load';
 import { paidControl } from './markPaid';
 import { eventInError } from './medrecEvents';
-import { billsShares, disputed, inDoubt, NO_CLAIM_EXPECTED, paidText, selfPay, unreadText } from './money';
+import { billsShares, disputed, inDoubt, NO_CLAIM_EXPECTED, paidText, selfPay, unreadText, visitPapers, visitPayments, paidToward, type VisitPayment } from './money';
 import { conflictNote, conflictText, otherVisit } from './conflict';
 import { labelLine, labelNote } from './labelView';
 import { namedOn } from './providerNames';
@@ -135,14 +135,15 @@ function privateNote(e: CareEvent, idx: PersonIndex, off = 'Kept off Home and ev
 const billerOf = <T,>(m: EventMoney, bills: T[], sender: (b: T) => string | undefined): T | undefined => bills.find((b) => !m.charges.some((c) => sameProvider(c.provider, sender(b))));
 
 /** Each provider this event's claims say you owe, with its bill from the event's papers, else a billing company's, and the statement that stands for it now. */
-function owedBills(idx: PersonIndex, e: CareEvent, m: EventMoney): { provider: string; share: number; bill?: Bill; now?: Bill }[] {
+function owedBills(idx: PersonIndex, e: CareEvent, m: EventMoney): { provider: string; share: number; claims: string[]; bill?: Bill; now?: Bill }[] {
   const all = billList(idx);
-  const bills = all.filter((b) => e.papers.some((p) => p.doc.id === b.doc.id) && billsShares(idx, b.doc));
+  const papers = new Set(visitPapers(idx, e).map((d) => d.id));
+  const bills = all.filter((b) => papers.has(b.doc.id) && billsShares(idx, b.doc));
   return m.charges
     .filter((c) => (c.share ?? 0) > 0)
     .map((c) => {
       const bill = bills.find((b) => sameProvider(c.provider, b.provider)) ?? billerOf(m, bills, (b) => b.provider);
-      return { provider: c.provider, share: c.share!, ...(bill ? { bill, now: bill.settled || bill.unread.length ? bill : standsFor(bill, all) } : {}) };
+      return { provider: c.provider, share: c.share!, claims: c.claims.map((r) => r.id), ...(bill ? { bill, now: bill.settled || bill.unread.length ? bill : standsFor(bill, all) } : {}) };
     });
 }
 
@@ -163,8 +164,11 @@ function settledLine(idx: PersonIndex, e: CareEvent, m: EventMoney): HTMLElement
   const paid = owed.filter((o) => o.now?.settled && !o.now.conflict);
   const billed = owed.filter((o) => o.now && !o.now.settled && !o.now.unread.length);
   const maybe = owed.filter((o) => o.now?.unread.length);
-  const unbilled = owed.filter((o) => !o.bill);
-  if (paid.length === owed.length) return h('p', { class: 'event-settled' }, paid.some((o) => o.now!.payments.some((p) => p.from === 'receipt')) ? 'Paid' : 'Marked paid');
+  // A source's payments toward a share with no bill, by its claims as Money counts them: all of it pays it, less is paid toward it (0.9.15 and later).
+  const toward = (o: { claims: string[] }) => paidToward(idx, o.claims).cents;
+  const paidBySource = owed.filter((o) => !o.bill && toward(o) >= o.share);
+  const unbilled = owed.filter((o) => !o.bill && !paidBySource.includes(o)).map((o) => ({ ...o, share: o.share - toward(o) }));
+  if (paid.length + paidBySource.length === owed.length) return h('p', { class: 'event-settled' }, paidBySource.length || paid.some((o) => o.now!.payments.some((p) => p.from !== 'household')) ? 'Paid' : 'Marked paid');
   if (owed.every((o) => o.now && inDoubt(o.now))) return null;
   const dues = [...new Set(billed.map((o) => o.now!.due).filter((d): d is string => !!d))].sort();
   // What is left of those partly paid, each once however many providers it bills for.
@@ -173,7 +177,7 @@ function settledLine(idx: PersonIndex, e: CareEvent, m: EventMoney): HTMLElement
     'p',
     { class: 'event-settled' },
     [
-      paid.length ? `${money(sum(paid))} paid` : null,
+      paid.length || paidBySource.length ? `${money(sum([...paid, ...paidBySource]))} paid` : null,
       billed.length ? `${money(sum(billed))} billed${part.length ? `, ${money(part.reduce((t, c) => t + c, 0))} left to pay` : ''}${dues.length === 1 ? `, due ${dateText(dues[0]!)}` : ''}` : null,
       maybe.length ? `${money(sum(maybe))} billed` : null,
       ...new Set(maybe.map((o) => unreadText(o.now!.unread))),
@@ -355,9 +359,10 @@ function chargesCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): H
 
 /** Each bill and receipt against what the claims say, and what has no bill yet. */
 function billsCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTMLElement | null {
-  const bills = e.papers.filter((p) => p.doc.doc_type === 'bill' || p.doc.doc_type === 'receipt').map((p) => p.doc);
+  const bills = visitPapers(idx, e);
   const owed = paidAtCounter(e) ? [] : m.charges.filter((c) => (c.share ?? 0) > 0);
-  if (!bills.length && !owed.length) return null;
+  const payments = visitPayments(idx, e);
+  if (!bills.length && !owed.length && !payments.length) return null;
   const all = new Map(billList(idx).map((b) => [b.doc.id, b]));
   const billRow = (d: MedDocument) => {
     const bill = all.get(d.same_statement_as ?? d.id) ?? all.get(d.id);
@@ -376,11 +381,23 @@ function billsCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTM
     });
   };
   const billed = bills.filter((d) => billsShares(idx, d));
-  const unbilled = billerOf(m, billed.filter((d) => d.doc_type === 'bill'), (d) => d.organization) ? [] : owed.filter((c) => !billed.some((d) => sameProvider(c.provider, d.organization)));
+  // What a source's payments paid toward a charge's claims, as Money counts it, which meets the share once it is all of it.
+  const toward = (c: (typeof owed)[number]) => paidToward(idx, c.claims.map((r) => r.id)).cents;
+  const unbilled = billerOf(m, billed.filter((d) => d.doc_type === 'bill'), (d) => d.organization) ? [] : owed.filter((c) => !billed.some((d) => sameProvider(c.provider, d.organization)) && toward(c) < c.share!);
+  const paymentRow = (p: VisitPayment) =>
+    row({
+      route: itemRoute(idx.person, p.id),
+      title: `Payment to ${p.provider ?? 'a provider'}`,
+      meta: [`${money(p.cents)} paid${p.on ? ` ${dateText(p.on)}` : ''}`, `as ${p.provider ?? 'the provider'}’s records say`].join(' · '),
+    });
   return card(
     { title: 'Bills and payments' },
     bills.map(billRow),
-    unbilled.map((c) => h('p', { class: 'event-gap' }, `No bill from ${c.provider} filed yet, for the ${money(c.share)} its claim says you owe.`)),
+    payments.map(paymentRow),
+    unbilled.map((c) => {
+      const paid = toward(c);
+      return h('p', { class: 'event-gap' }, paid ? `No bill from ${c.provider} filed yet, for the ${money(c.share! - paid)} left of the ${money(c.share!)} its claim says you owe.` : `No bill from ${c.provider} filed yet, for the ${money(c.share!)} its claim says you owe.`);
+    }),
     h('p', { class: 'small' }, link({ name: 'money', view: 'bills', who: idx.person }, 'All bills, beside their claims')),
   );
 }

@@ -9,17 +9,17 @@
 // for the visit.
 
 import { billList, openList, receiptDay, type Bill, type BillPayment } from '../model/billing';
-import type { BillState } from '../model/bills';
+import type { BillCall, BillState } from '../model/bills';
 import { sameProvider } from '../model/providers';
 import { claimLines, type ClaimLine } from '../model/claims';
-import { inVisit, paperPrivate, recordPrivate, recordsPrivate, takenOut } from '../model/private';
+import { inVisit, paperPrivate, recordPrivate, recordsPrivate, sourcePrivate, takenOut } from '../model/private';
 import { leftOff } from '../model/parts';
 import { formatMoney, fromCents, str, toCents } from '../model/records';
 import { marksOn, marksTotal } from '../model/requests';
 import type { MedDocument, MedRecord, PendingMark, PersonIndex } from '../model/types';
 import { count, dateText } from '../ui/format';
 import type { PersonEvent } from './calendar';
-import { eventOf, paidAtCounter } from './event';
+import { eventOf, paidAtCounter, type CareEvent } from './event';
 
 export type BillVerdict =
   /** The bill asks what the claims say. */
@@ -64,7 +64,16 @@ export interface OpenBill {
  * took out, and only its visit stays private.
  */
 export function billPrivate(idx: PersonIndex, doc: MedDocument, event?: PersonEvent): string | undefined {
+  const source = idx.bills?.states.get(doc.id)?.source;
+  // A source's bill is an item of private.json by its record id, and private with a statement it lists or its visit.
+  if (source) return sourcePrivate(idx, doc.id) ?? event?.private;
   return paperPrivate(idx, doc.id) ?? (event && (inVisit(idx, doc.id) || takenOut(idx, doc.id)) ? undefined : event?.private);
+}
+
+/** The visit a bill is in: by medrec's events, and for a source's bill (0.9.15) the one bills.json names, its events not holding it. */
+export function billEvent(idx: PersonIndex, events: PersonEvent[], doc: MedDocument): PersonEvent | undefined {
+  const source = idx.bills?.states.get(doc.id)?.source;
+  return source ? (source.event ? events.find((x) => x.event.id === source.event) : undefined) : events.find((x) => eventOf([x.event], doc.id));
 }
 
 /** Those not private, each without its visit where that is. */
@@ -81,7 +90,8 @@ export function forShared<T extends { private?: string; event?: PersonEvent; bil
   const isPrivate = (receipt: MedDocument) => !!paperPrivate(idx, receipt.id);
   return notPrivate(bills).map((b) => ({
     ...b,
-    bill: { ...b.bill, unread: b.bill.unread.filter((r) => !isPrivate(r)), payments: b.bill.payments.map((p) => (p.receipt && isPrivate(p.receipt) ? { from: p.from } : p)) },
+    // A receipt or a portal's payment that is private says only that it paid.
+    bill: { ...b.bill, unread: b.bill.unread.filter((r) => !isPrivate(r)), payments: b.bill.payments.map((p) => ((p.receipt && isPrivate(p.receipt)) || (p.from === 'payment' && p.record && sourcePrivate(idx, p.record)) ? { from: p.from } : p)) },
   }));
 }
 
@@ -106,11 +116,47 @@ export function sharedOpen(idx: PersonIndex, bills: OpenBill[]): OpenBill[] {
 }
 
 /** The same of payments at a visit: each is listed for what the claims say of it alone, so not where a private one says it. */
-export const sharedDesk = (paid: DeskPayment[]): DeskPayment[] => notPrivate(paid.filter((d) => !holdsPrivateClaim(d.event)));
+export const sharedDesk = <T extends { event?: PersonEvent; private?: string }>(paid: T[]): T[] => notPrivate(paid.filter((d) => !holdsPrivateClaim(d.event)));
 
 /** Whether a page may speak of a person's bills: a shared one only of those that are not private. */
 export function anyBill(idx: PersonIndex, events: PersonEvent[], shared: boolean): boolean {
-  return idx.documents.some((d) => d.doc_type === 'bill' && !(shared && billPrivate(idx, d, events.find((x) => eventOf([x.event], d.id)))));
+  return billList(idx).some((b) => !(shared && billPrivate(idx, b.doc, billEvent(idx, events, b.doc))));
+}
+
+/**
+ * A visit's bills and receipts: its papers, but for a statement a source's
+ * bill lists (that bill's paper, wherever its date put it), and the source's
+ * bills bills.json puts in it (0.9.15 and later), by their stand-in.
+ */
+export function visitPapers(idx: PersonIndex, e: Pick<CareEvent, 'id' | 'papers'>): MedDocument[] {
+  const sources = billList(idx).filter((b) => b.source);
+  // A cancelled source's bill is in no list, but the papers it lists are still its own.
+  const listed = new Set([...(idx.bills?.states.values() ?? [])].flatMap((s) => s.source?.papers ?? []));
+  const own = sources.filter((b) => b.medrec?.source?.event === e.id).map((b) => b.doc);
+  return [...e.papers.map((p) => p.doc).filter((d) => (d.doc_type === 'bill' || d.doc_type === 'receipt') && !listed.has(d.id) && !(d.same_statement_as && listed.has(d.same_statement_as))), ...own];
+}
+
+/** A source's payment toward a visit's claims, or at its desk (0.9.15 and later), with what of it was for this visit. */
+export interface VisitPayment {
+  id: string;
+  record?: MedRecord;
+  provider?: string;
+  on?: string;
+  cents: number;
+  /** The claims it paid toward. */
+  claims: string[];
+}
+
+/** The payments a source gives toward a visit: those applied to its claims or to it, not to a bill (a bill's are on the bill). */
+export function visitPayments(idx: PersonIndex, e: Pick<CareEvent, 'id' | 'claims'>): VisitPayment[] {
+  const claims = new Set(e.claims.map((c) => c.record.id));
+  return (idx.bills?.payments ?? []).flatMap((p): VisitPayment[] => {
+    if (p.refunded || p.refund) return [];
+    const here = p.applied.filter((a) => !a.bill && (a.event === e.id || a.claims.some((c) => claims.has(c))));
+    if (!here.length) return [];
+    const record = idx.records.find((r) => r.id === p.record);
+    return [{ id: p.record, ...(record ? { record } : {}), ...(p.provider ? { provider: p.provider } : {}), ...(p.on ? { on: p.on } : {}), cents: here.reduce((t, a) => t + (toCents(a.amount) ?? 0), 0), claims: [...new Set(here.flatMap((a) => a.claims))] }];
+  });
 }
 
 /** Open bills in the order they are listed: overdue first, then by due date. */
@@ -120,6 +166,24 @@ export function byDue(a: OpenBill, b: OpenBill): number {
 
 /** A bill's own id, and those of its copies. */
 export const copiesOf = (idx: PersonIndex, bill: Bill): Set<string> => new Set([bill.doc.id, ...idx.documents.filter((d) => d.same_statement_as === bill.doc.id).map((d) => d.id)]);
+
+/** A bill's papers by every id: itself and its copies, and for a portal's bill the statements it lists and their copies. */
+export const billPaperIds = (idx: PersonIndex, bill: Bill): Set<string> => {
+  const own = [bill.doc.id, ...(bill.source?.papers.map((d) => d.id) ?? [])];
+  return new Set([...own, ...idx.documents.filter((d) => d.same_statement_as && own.includes(d.same_statement_as)).map((d) => d.id)]);
+};
+
+/**
+ * The marks waiting for the Mac on a statement a portal's bill lists, made
+ * before medrec read the bill. medrec keeps them apart once filed
+ * (`marked_on_source`), so they are not counted while they wait either.
+ */
+export function apartMarks(idx: PersonIndex, bill: Bill, marks: readonly PendingMark[]): PendingMark[] {
+  if (!bill.source) return [];
+  const papers = billPaperIds(idx, bill);
+  papers.delete(bill.doc.id);
+  return marksOn(marks, idx.person, papers);
+}
 
 /** The payments marked on a bill, or a copy of it, that wait for the Mac. */
 export function billMarks(idx: PersonIndex, bill: Bill, marks: readonly PendingMark[]): PendingMark[] {
@@ -135,7 +199,7 @@ export function openBills(idx: PersonIndex, events: PersonEvent[], today: string
     .map((bill): OpenBill => {
       const asked = toCents(bill.amount) ?? 0;
       const marks = billMarks(idx, bill, waiting);
-      const event = events.find((x) => eventOf([x.event], bill.doc.id));
+      const event = billEvent(idx, events, bill.doc);
       const area = billPrivate(idx, bill.doc, event);
       const against = bill.medrec ? medrecSays(idx, bill, bill.medrec, event, asked) : claimsSay(bill, event, asked);
       return {
@@ -166,7 +230,10 @@ function claimsSay(bill: Bill, event: PersonEvent | undefined, asked: number): A
 /** A bill as medrec's list has it: worth a call for the reason it gives, and otherwise not, whatever else the claims say. */
 function medrecSays(idx: PersonIndex, bill: Bill, state: BillState, event: PersonEvent | undefined, asked: number): Against {
   if (state.selfPay) return { claimSaysVisit: false, verdict: 'self_pay' };
-  const call = idx.bills?.calls.find((c) => c.document === bill.doc.id);
+  const found = idx.bills?.calls.find((c) => c.document === bill.doc.id);
+  // medrec 0.9.15 set a source's bill's amount due, net of what was paid on it, beside its claim; 0.9.16 sets what it asked in all (asked_in_all).
+  // Without that, the app judges it by what the bill asked.
+  const call = found && state.source && !found.askedInAll && (found.reason === 'asks_more' || found.reason === 'asks_less') && toCents(found.owed) === asked ? undefined : found;
   const owed = toCents(call?.owed ?? state.owed);
   // A claim from another provider is the visit's: the bill is a billing company's.
   const claimSaysVisit = !!event && !event.money.charges.some((c) => sameProvider(c.provider, bill.provider));
@@ -204,9 +271,17 @@ export function unreadText(receipts: MedDocument[]): string | undefined {
   return receipts.length === 1 ? `Receipt filed ${day}; its amount could not be read` : `${count(receipts.length, 'receipt')} filed, the last ${day}; their amounts could not be read`;
 }
 
-/** A payment at a visit above what its claims say you owe, as medrec's list has it. */
+/**
+ * A payment at a visit above what its claims say you owe, as medrec's list
+ * has it: a receipt at the desk, or (0.9.15 and later) a payment a source
+ * gives, at the desk or of the visit (`paid_more`).
+ */
 export interface DeskPayment {
-  receipt: MedDocument;
+  /** The receipt or the source's payment record, by id. */
+  id: string;
+  receipt?: MedDocument;
+  payment?: MedRecord;
+  on?: string;
   provider: string;
   cents: number;
   claimSays: number;
@@ -214,14 +289,58 @@ export interface DeskPayment {
   private?: string;
 }
 
+/** The visit a call about a source's payment names, by medrec's event id, else the one holding its claim. */
+const callEvent = (events: PersonEvent[], c: BillCall): PersonEvent | undefined => (c.event ? events.find((x) => x.event.id === c.event) : undefined) ?? (c.claim ? events.find((x) => eventOf([x.event], c.claim!)) : undefined);
+
+/** Why a source's payment is private: as its record is, or its visit. */
+const paymentPrivate = (idx: PersonIndex, id: string, event?: PersonEvent): string | undefined => sourcePrivate(idx, id) ?? recordPrivate(idx, id) ?? event?.private;
+
 export function deskPayments(idx: PersonIndex, events: PersonEvent[]): DeskPayment[] {
   return (idx.bills?.calls ?? []).flatMap((c): DeskPayment[] => {
-    const receipt = c.reason === 'desk_copay' ? idx.documents.find((d) => d.id === c.document) : undefined;
     const [cents, claimSays] = [toCents(c.asked), toCents(c.owed)];
-    if (!receipt || cents === undefined || claimSays === undefined) return [];
+    if ((c.reason !== 'desk_copay' && c.reason !== 'paid_more') || cents === undefined || claimSays === undefined) return [];
+    if (c.payment) {
+      const payment = idx.records.find((r) => r.id === c.document && r.kind === 'payment');
+      const event = callEvent(events, c);
+      const area = paymentPrivate(idx, c.document, event);
+      const [on, provider] = [payment?.date ?? idx.bills?.payments.find((x) => x.record === c.document)?.on, str(payment?.fields.provider) ?? payment?.display];
+      return [{ id: c.document, ...(payment ? { payment } : {}), ...(on ? { on } : {}), provider: provider ?? 'A provider', cents, claimSays, ...(event ? { event } : {}), ...(area ? { private: area } : {}) }];
+    }
+    const receipt = c.reason === 'desk_copay' ? idx.documents.find((d) => d.id === c.document) : undefined;
+    if (!receipt) return [];
     const event = events.find((x) => eventOf([x.event], receipt.id));
     const area = billPrivate(idx, receipt, event);
-    return [{ receipt, provider: receipt.organization ?? 'A provider', cents, claimSays, ...(event ? { event } : {}), ...(area ? { private: area } : {}) }];
+    const on = receiptDay(receipt);
+    return [{ id: receipt.id, receipt, ...(on ? { on } : {}), provider: receipt.organization ?? 'A provider', cents, claimSays, ...(event ? { event } : {}), ...(area ? { private: area } : {}) }];
+  });
+}
+
+/** A claim's share in a period a subscription paid for (0.9.15 and later): the person may have paid for it already. */
+export interface SubscriptionShare {
+  /** The subscription's payment record, by id. */
+  id: string;
+  payment?: MedRecord;
+  provider: string;
+  period?: { start?: string; end?: string };
+  /** What the subscription paid. */
+  cents: number;
+  /** What the claim says you owe. */
+  claimSays: number;
+  claim?: string;
+  event?: PersonEvent;
+  private?: string;
+}
+
+export function subscriptionShares(idx: PersonIndex, events: PersonEvent[]): SubscriptionShare[] {
+  return (idx.bills?.calls ?? []).flatMap((c): SubscriptionShare[] => {
+    const [cents, claimSays] = [toCents(c.asked), toCents(c.owed)];
+    if (c.reason !== 'subscription_and_share' || cents === undefined || claimSays === undefined) return [];
+    const payment = idx.records.find((r) => r.id === c.document && r.kind === 'payment');
+    const paid = idx.bills?.selfPaid.find((x) => x.payment === c.document);
+    const event = callEvent(events, c);
+    const area = paymentPrivate(idx, c.document, event) ?? (c.claim ? recordPrivate(idx, c.claim) : undefined);
+    const provider = paid?.provider ?? str(payment?.fields.provider) ?? payment?.display ?? 'A provider';
+    return [{ id: c.document, ...(payment ? { payment } : {}), provider, ...(paid?.period ? { period: paid.period } : {}), cents, claimSays, ...(c.claim ? { claim: c.claim } : {}), ...(event ? { event } : {}), ...(area ? { private: area } : {}) }];
   });
 }
 
@@ -229,14 +348,14 @@ export function deskPayments(idx: PersonIndex, events: PersonEvent[]): DeskPayme
 export function paymentText(p: BillPayment, amounts = false): string {
   const on = p.on ? dateText(p.on) : undefined;
   const sum = amounts || p.apart ? formatMoney(p.amount) : undefined;
-  const what = p.from === 'household' ? [sum ? `${sum} marked paid` : 'Marked paid', on].filter(Boolean).join(', ') : [sum, `receipt${on ? ` ${on}` : ''}`].filter(Boolean).join(', ');
+  const what = p.from === 'household' ? [sum ? `${sum} marked paid` : 'Marked paid', on].filter(Boolean).join(', ') : [sum, `${p.from === 'payment' ? 'payment' : 'receipt'}${on ? ` ${on}` : ''}`].filter(Boolean).join(', ');
   return `${what}${p.from === 'receipt' && !p.amount && amounts ? ', amount not read' : ''}${p.apart ? ', in another currency' : ''}`;
 }
 
 /** How a bill with nothing left was paid: "paid, receipt Apr 20, 2025", "Marked paid, Nov 20, 2026". */
 export function paidText(b: Pick<Bill, 'payments'>): string {
   const text = b.payments.map((p) => paymentText(p, b.payments.length > 1)).join(', ');
-  return !text ? 'nothing to pay' : b.payments.some((p) => p.from === 'receipt') ? `paid, ${text}` : text;
+  return !text ? 'nothing to pay' : b.payments.some((p) => p.from !== 'household') ? `paid, ${text}` : text;
 }
 
 /** What a past due bill is called while no payment, or only a part, is on file. */
@@ -253,8 +372,27 @@ export function partText(b: Pick<OpenBill, 'asked' | 'cents'>): string | undefin
 export interface Unbilled {
   event: PersonEvent;
   provider: string;
+  /** What is left of the share. */
   cents: number;
+  /** What a source's payments paid toward it, less than the share (0.9.15 and later). */
+  paid?: number;
   private?: string;
+}
+
+/** What a source's payments applied to these claims, in cents (0.9.15 and later), and why one of them is private. */
+export function paidToward(idx: PersonIndex, claims: string[]): { cents: number; private?: string } {
+  const ids = new Set(claims);
+  // A refund, and a payment with its refund, pay nothing.
+  const paying = (idx.bills?.payments ?? []).filter((p) => !p.refunded && !p.refund && p.applied.some((a) => a.claims.some((c) => ids.has(c))));
+  const area = paying.map((p) => sourcePrivate(idx, p.record) ?? recordPrivate(idx, p.record)).find(Boolean);
+  // What bills.json's not_billed says was paid toward these claims comes first, every row of them (one per visit and provider name);
+  // the app sums the payments only toward claims no row covers.
+  const rows = idx.bills?.notBilled.filter((n) => n.claims.some((c) => ids.has(c))) ?? [];
+  const covered = new Set(rows.flatMap((n) => n.claims));
+  const said = rows.reduce((t, n) => t + (toCents(n.paidToward) ?? 0), 0);
+  const rest = paying.flatMap((p) => p.applied).filter((a) => a.claims.some((c) => ids.has(c)) && !a.claims.some((c) => covered.has(c))).reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
+  const cents = said + rest;
+  return { cents, ...(area ? { private: area } : {}) };
 }
 
 /**
@@ -272,15 +410,20 @@ export function unbilledShares(idx: PersonIndex, events: PersonEvent[], shared =
   return events.flatMap((x): Unbilled[] => {
     const e = x.event;
     if (paidAtCounter(e)) return [];
-    const papers = e.papers.map((p) => p.doc).filter((d) => (d.doc_type === 'bill' || d.doc_type === 'receipt') && counts(d));
+    // A source's bill counts as a paper of its visit: on a shared screen, only one not private.
+    const papers = visitPapers(idx, e).filter((d) => (idx.bills?.states.get(d.id)?.source ? !(shared && billPrivate(idx, d)) : counts(d)));
     if (papers.some((d) => d.doc_type === 'bill' && !x.money.charges.some((c) => sameProvider(c.provider, d.organization)))) return [];
     return x.money.charges
       .filter((c) => (c.share ?? 0) > 0)
       .filter((c) => !papers.some((d) => sameProvider(c.provider, d.organization)))
       .filter((c) => !receipts.some((r) => sameProvider(c.provider, r.organization) && !!r.date && r.date >= e.start))
-      .map((c) => {
-        const area = x.private ?? recordsPrivate(idx, c.claims.map((r) => r.id));
-        return { event: x, provider: c.provider, cents: c.share!, ...(area ? { private: area } : {}) };
+      .flatMap((c): Unbilled[] => {
+        // A payment of at least the share meets it; less is paid toward it. One private keeps the share off a shared screen, which would else ask it again.
+        const toward = paidToward(idx, c.claims.map((r) => r.id));
+        const paid = toward.cents;
+        const area = x.private ?? recordsPrivate(idx, c.claims.map((r) => r.id)) ?? toward.private;
+        if (paid >= c.share!) return [];
+        return [{ event: x, provider: c.provider, cents: c.share! - paid, ...(paid > 0 ? { paid } : {}), ...(area ? { private: area } : {}) }];
       });
   });
 }
@@ -298,7 +441,7 @@ export function paidBills(idx: PersonIndex, events: PersonEvent[], doubt = false
   return billList(idx)
     .filter((b) => b.settled && b.payments.length && !!b.conflict === doubt)
     .map((bill): PaidBill => {
-      const event = events.find((x) => eventOf([x.event], bill.doc.id));
+      const event = billEvent(idx, events, bill.doc);
       const area = billPrivate(idx, bill.doc, event);
       const cents = toCents(bill.amount);
       return { bill, ...(cents !== undefined ? { cents } : {}), ...(event ? { event } : {}), ...(area ? { private: area } : {}) };
