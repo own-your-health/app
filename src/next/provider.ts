@@ -12,7 +12,7 @@ import { isWithdrawn, originNames } from '../model/records';
 import type { Household, ImagingStudy, MedDocument, MedRecord, PendingMark, PersonIndex } from '../model/types';
 import { asShared, householdEvents, type PersonEvent } from './calendar';
 import type { CareEvent } from './event';
-import { billEvent, billPrivate, copiesOf, forShared, mayBePaid, openBills, paidToward, sharedOpen, unbilledShares, type OpenBill } from './money';
+import { billEvent, billPrivate, billPaperIds, forShared, mayBePaid, openBills, paidToward, sharedOpen, unbilledShares, type OpenBill } from './money';
 import { papersOf } from './papers';
 import { Providers, providersNamed, saidApart, sameName, type Named } from './providerNames';
 
@@ -329,7 +329,7 @@ function moneyOf({ of, quiet, scope, ids, billed }: Its): Pick<ProviderPage, 'bi
     // A portal's bill is a record, private by its own rule (billPrivate); every other bill is a paper.
     const sourceArea = (b: Bill) => billPrivate(idx, b.doc, billEvent(idx, theirs, b.doc));
     const may = (b: Bill) => (b.source ? scope.may('bill', person, b.doc.id) && !(scope.shared && sourceArea(b)) : scope.may('document', person, b.doc.id));
-    const mine = billList(idx).filter((b) => may(b) && ([...copiesOf(idx, b)].some((id) => ids.has(at(person, id))) || (b.medrec?.claim !== undefined && billed.has(at(person, b.medrec.claim)))));
+    const mine = billList(idx).filter((b) => may(b) && ([...billPaperIds(idx, b)].some((id) => ids.has(at(person, id))) || (b.medrec?.claim !== undefined && billed.has(at(person, b.medrec.claim)))));
     for (const bill of mine) {
       const o = asking.get(bill.doc.id);
       const area = bill.source ? sourceArea(bill) : quiet.item('document', person, bill.doc.id);
@@ -338,6 +338,8 @@ function moneyOf({ of, quiet, scope, ids, billed }: Its): Pick<ProviderPage, 'bi
     }
     // A visit's charge holds the claims of every name like its own: only this provider's count.
     for (const u of unbilledShares(idx, scope.events.filter((x) => x.person.id === person), scope.shared)) {
+      // As on Money: everyone's page leaves off a share that something private went toward.
+      if (scope.shared && u.private) continue;
       const own = u.event.money.charges.find((c) => c.provider === u.provider)?.claims.filter((r) => billed.has(at(person, r.id))) ?? [];
       // Less what a portal's payments paid toward them, as Money counts it.
       unbilled = add(unbilled, Math.max(0, (sum(own.map((r) => claimCents(r).youOwe)) ?? 0) - paidToward(idx, own.map((r) => r.id)).cents));

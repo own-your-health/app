@@ -1080,8 +1080,9 @@ dropped from the address.
   paid, what is left, or that the provider cancelled it; a cancelled bill's
   page says so and asks for nothing. Payments the household marked on such a
   statement before medrec read the portal's bill (`marked_on_source`) are on
-  the bill's page, not counted, each with its Undo, and a mark still waiting
-  for the Mac counts on the bill. What a visit's payments paid toward its
+  the bill's page, not counted, each with its Undo; one still waiting for the
+  Mac is shown there the same way, not counted either, with its Undo while it
+  waits. A payment toward a private bill is private with it. What a visit's payments paid toward its
   share is what `not_billed` says, else the payments the portal applied to its
   claims, on Money, the visit and the provider's page alike.
 - **About another person.** A chart can hold what is about somebody else: a

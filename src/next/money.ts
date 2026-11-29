@@ -165,11 +165,25 @@ export function byDue(a: OpenBill, b: OpenBill): number {
 }
 
 /** A bill's own id, and those of its copies. */
-export const copiesOf = (idx: PersonIndex, bill: Bill): Set<string> => {
-  // A portal's bill is also its statements and their copies, which marks made before it was read may name.
+export const copiesOf = (idx: PersonIndex, bill: Bill): Set<string> => new Set([bill.doc.id, ...idx.documents.filter((d) => d.same_statement_as === bill.doc.id).map((d) => d.id)]);
+
+/** A bill's papers by every id: itself and its copies, and for a portal's bill the statements it lists and their copies. */
+export const billPaperIds = (idx: PersonIndex, bill: Bill): Set<string> => {
   const own = [bill.doc.id, ...(bill.source?.papers.map((d) => d.id) ?? [])];
   return new Set([...own, ...idx.documents.filter((d) => d.same_statement_as && own.includes(d.same_statement_as)).map((d) => d.id)]);
 };
+
+/**
+ * The marks waiting for the Mac on a statement a portal's bill lists, made
+ * before medrec read the bill. medrec keeps them apart once filed
+ * (`marked_on_source`), so they are not counted while they wait either.
+ */
+export function apartMarks(idx: PersonIndex, bill: Bill, marks: readonly PendingMark[]): PendingMark[] {
+  if (!bill.source) return [];
+  const papers = billPaperIds(idx, bill);
+  papers.delete(bill.doc.id);
+  return marksOn(marks, idx.person, papers);
+}
 
 /** The payments marked on a bill, or a copy of it, that wait for the Mac. */
 export function billMarks(idx: PersonIndex, bill: Bill, marks: readonly PendingMark[]): PendingMark[] {
@@ -371,9 +385,13 @@ export function paidToward(idx: PersonIndex, claims: string[]): { cents: number;
   // A refund, and a payment with its refund, pay nothing.
   const paying = (idx.bills?.payments ?? []).filter((p) => !p.refunded && !p.refund && p.applied.some((a) => a.claims.some((c) => ids.has(c))));
   const area = paying.map((p) => sourcePrivate(idx, p.record) ?? recordPrivate(idx, p.record)).find(Boolean);
-  // What bills.json's not_billed says was paid toward these claims comes first; the app sums the payments only where it says nothing.
-  const said = idx.bills?.notBilled.find((n) => n.claims.some((c) => ids.has(c)));
-  const cents = said ? (toCents(said.paidToward) ?? 0) : paying.flatMap((p) => p.applied).filter((a) => a.claims.some((c) => ids.has(c))).reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
+  // What bills.json's not_billed says was paid toward these claims comes first, every row of them (one per visit and provider name);
+  // the app sums the payments only toward claims no row covers.
+  const rows = idx.bills?.notBilled.filter((n) => n.claims.some((c) => ids.has(c))) ?? [];
+  const covered = new Set(rows.flatMap((n) => n.claims));
+  const said = rows.reduce((t, n) => t + (toCents(n.paidToward) ?? 0), 0);
+  const rest = paying.flatMap((p) => p.applied).filter((a) => a.claims.some((c) => ids.has(c)) && !a.claims.some((c) => covered.has(c))).reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
+  const cents = said + rest;
   return { cents, ...(area ? { private: area } : {}) };
 }
 

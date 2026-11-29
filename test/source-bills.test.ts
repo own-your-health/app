@@ -9,7 +9,9 @@ import { billList, portalBill } from '../src/model/billing';
 import { itemPrivate, recordPrivate } from '../src/model/private';
 import { KIND_LABELS } from '../src/model/records';
 import { householdEvents } from '../src/next/calendar';
-import { billEvent, billPrivate, copiesOf, deskPayments, forShared, paidToward, openBills, paidBills, paymentText, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, visitPapers, visitPayments } from '../src/next/money';
+import { providerPage } from '../src/next/provider';
+import type { MarkRequest, PendingMark } from '../src/model/types';
+import { billEvent, apartMarks, billPrivate, billPaperIds, deskPayments, forShared, paidToward, openBills, paidBills, paymentText, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, visitPapers, visitPayments } from '../src/next/money';
 import { folderOf, sourceBillFiles } from './helpers';
 
 const store = new Store(folderOf(sourceBillFiles()));
@@ -158,7 +160,7 @@ describe('what the review of 0.9.15 asked', () => {
     const later: typeof idx = { ...idx, bills: { ...idx.bills!, markedOnSource: [mark] } };
     expect(portalBill(later, checkupBill.id)!.source!.marked).toEqual([mark.payment]);
     expect(portalBill(idx, checkupBill.id)!.source!.marked).toEqual([]);
-    expect(copiesOf(idx, billList(idx).find((b) => b.doc.id === checkupBill.id)!).has(statement.id)).toBe(true);
+    expect(billPaperIds(idx, billList(idx).find((b) => b.doc.id === checkupBill.id)!).has(statement.id)).toBe(true);
   });
 
   it('what a visit’s payments paid toward its share is what not_billed says, and a refund pays nothing', () => {
@@ -171,5 +173,36 @@ describe('what the review of 0.9.15 asked', () => {
     expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: unsaid } }, claims).cents).toBe(2000);
     expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: unsaid, payments: refund } }, claims).cents).toBe(0);
   });
-});
 
+  const indexes = (x: typeof idx) => new Map(store.household.people.map((p) => [p.id, p.id === idx.person ? x : store.index(p.id)!]));
+  const page = (x: typeof idx, everyone: boolean) => providerPage({ household: store.household, indexes: indexes(x), today: TODAY, marks: [] }, { person: idx.person, id: record('claim', '2026-09-17').id, field: 'provider' }, everyone)!;
+  const listed = (x: typeof idx, everyone: boolean) => page(x, everyone).bills.filter((b) => b.item.bill.doc.id === checkupBill.id).map((b) => b.private ?? null);
+
+  it('a private portal’s bill is off everyone’s provider page, by its record, its statement or its visit, and marked on its person’s', () => {
+    expect([listed(idx, true), listed(idx, false)]).toEqual([[null], [null]]);
+    for (const marked of [withPrivate('records', checkupBill.id), withPrivate('documents', statement.id), withPrivate('events', on('2026-09-03').event.id)]) {
+      expect(listed(marked, true)).toEqual([]);
+      expect(listed(marked, false)).toEqual(['household']);
+    }
+  });
+
+  it('a payment toward a private bill is private with it, on search too', () => {
+    const paid = record('payment', '2026-09-22');
+    expect([itemPrivate(idx, 'payment', paid.id), itemPrivate(withPrivate('documents', statement.id), 'payment', paid.id)]).toEqual([undefined, 'household']);
+  });
+
+  it('what not_billed says is summed over every row for a charge’s claims', () => {
+    const claims = on('2026-10-20').event.claims.map((c) => c.record.id);
+    const row = idx.bills!.notBilled.find((n) => n.claims.some((c) => claims.includes(c)))!;
+    const two = [...idx.bills!.notBilled.filter((n) => n !== row), { ...row, paidToward: { amount: '12.00', currency: 'USD' } }, { ...row, provider: 'Example Health Clinic', paidToward: { amount: '8.00', currency: 'USD' } }];
+    expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: two } }, claims).cents).toBe(2000);
+  });
+
+  it('a mark waiting on a statement a portal’s bill lists is shown on the bill, and not counted, as medrec keeps it once filed', () => {
+    const request: MarkRequest = { schema: 'medrec-request/v1', id: 'x_aaaaaaaaaaaaaaaaaaaa', requested_at: '2026-11-22T20:00:00Z', requested_by: {}, app: { name: 'own-your-health-app', version: '0.1.0' }, paid: { person: idx.person, document: statement.id, on: '2026-11-20', amount: '10.00' } };
+    const waiting: PendingMark[] = [{ file: 'a.json', request, cancellable: true }];
+    const checkup = billList(idx).find((b) => b.doc.id === checkupBill.id)!;
+    expect(apartMarks(idx, checkup, waiting)).toEqual(waiting);
+    expect(openBills(idx, events, TODAY, waiting).map((o) => [o.cents, !!o.marked])).toEqual([[1000, false]]);
+  });
+});

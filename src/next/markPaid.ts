@@ -14,7 +14,7 @@ import type { MarkRequest, PendingMark, PersonIndex } from '../model/types';
 import { button, command, sheet, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
 import { dateText, localDay } from '../ui/format';
-import { billMarks, unmarkedCents } from './money';
+import { apartMarks, billMarks, unmarkedCents } from './money';
 
 const RECENT_MS = 14 * 86_400_000;
 
@@ -35,9 +35,11 @@ function waitText(ctx: Ctx, m: PendingMark): string {
 }
 
 /** A payment that waits for the Mac, with its undo while the request is still there. */
-function waitingLine(ctx: Ctx, m: PendingMark): HTMLElement {
+function waitingLine(ctx: Ctx, m: PendingMark, apartFrom?: string): HTMLElement {
   const paid = m.request.paid!;
-  const what = `${formatMoney(markedAmount(paid))} marked paid, ${dateText(paid.on)}`;
+  const marked = `${formatMoney(markedAmount(paid))} marked paid, ${dateText(paid.on)}`;
+  // On a portal's bill, a mark made on its statement is not counted: the provider's records say what is paid.
+  const what = apartFrom ? `${marked}, not counted: ${apartFrom}’s own records say what is paid on this bill` : marked;
   const undo = button('Undo', () => void ctx.cancel(m), { small: true });
   undo.setAttribute('aria-label', `Undo: ${what}`);
   return h('div', { class: 'mark-line' }, h('span', { class: 'small' }, `${what}. ${waitText(ctx, m)}`), m.cancellable ? [undo, h('span', { class: 'small muted' }, 'You can undo this until it is filed.')] : null);
@@ -92,13 +94,15 @@ export function markNote(ctx: Ctx, idx: PersonIndex, bill: Bill): string | null 
 export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
   if (bill.settled || bill.replacedBy) return null;
   const marks = billMarks(idx, bill, ctx.store.marks);
+  const apart = apartMarks(idx, bill, ctx.store.marks);
   const failed = notRecorded(ctx, idx, bill);
   const mark = markButton(ctx, idx, bill, named);
-  if (!marks.length && !failed && !mark) return null;
+  if (!marks.length && !apart.length && !failed && !mark) return null;
   return h(
     'div',
     { class: 'mark-paid', 'data-mark': bill.doc.id, tabindex: '-1' },
     marks.map((m) => waitingLine(ctx, m)),
+    apart.map((m) => waitingLine(ctx, m, bill.provider ?? 'the provider')),
     failed ? h('p', { class: 'small attention' }, `The payment marked for ${dateText(failed.paid!.on)} was not recorded. ${failed.handled?.message ?? ''}`.trim()) : null,
     mark,
   );

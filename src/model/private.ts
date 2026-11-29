@@ -159,12 +159,6 @@ function ownPrivate(index: PersonIndex, id: string): string | undefined {
 }
 
 /**
- * Why a paper is private: medrec's answer for it, else that of a record that
- * links it, else that of a copy of the same statement. medrec 0.9.5 and later
- * judges those links itself, and 0.9.6 the copies; a list from an earlier one
- * does not, so they are judged here the same way.
- */
-/**
  * Why a portal's bill or payment (medrec 0.9.15 and later) is private:
  * by its record id; a bill also with a statement it lists or the visit
  * bills.json puts it in, and a payment with the claims or visit it paid
@@ -178,9 +172,16 @@ export function sourcePrivate(index: PersonIndex, id: string): string | undefine
   const p = known(index);
   if (own || !p) return own;
   if (bill) return bill.papers.map((d) => paperPrivate(index, d)).find(Boolean) ?? (bill.event ? p.events.get(bill.event) : undefined);
-  return payment!.applied.map((a) => recordsPrivate(index, [...a.claims, ...(a.visit ? [a.visit] : [])]) ?? (a.event ? p.events.get(a.event) : undefined)).find(Boolean);
+  // A payment toward a bill is private with it; a bill's rule never looks at payments, so this ends.
+  return payment!.applied.map((a) => (a.bill ? sourcePrivate(index, a.bill) : undefined) ?? recordsPrivate(index, [...a.claims, ...(a.visit ? [a.visit] : [])]) ?? (a.event ? p.events.get(a.event) : undefined)).find(Boolean);
 }
 
+/**
+ * Why a paper is private: medrec's answer for it, else that of a record that
+ * links it, else that of a copy of the same statement. medrec 0.9.5 and later
+ * judges those links itself, and 0.9.6 the copies; a list from an earlier one
+ * does not, so they are judged here the same way.
+ */
 export function paperPrivate(index: PersonIndex, id: string): string | undefined {
   const own = ownPrivate(index, id);
   const p = known(index);

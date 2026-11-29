@@ -212,7 +212,9 @@ export function portalBill(index: PersonIndex, id: string): Bill | undefined {
 /** The source's bill that lists a paper, or the statement it copies. */
 export function portalBillOf(index: PersonIndex, d: MedDocument): Bill | undefined {
   const ids = new Set([d.id, ...(d.same_statement_as ? [d.same_statement_as] : [])]);
-  const found = [...(index.bills?.states ?? [])].find(([, s]) => s.source?.papers.some((p) => ids.has(p)));
+  // A live bill before a cancelled one that lists the same statement.
+  const listing = [...(index.bills?.states ?? [])].filter(([, s]) => s.source?.papers.some((p) => ids.has(p)));
+  const found = listing.find(([, s]) => !cancelled(s)) ?? listing[0];
   return found ? portalBill(index, found[0]) : undefined;
 }
 
