@@ -51,6 +51,7 @@ test('the visit record’s own page names its message among what was at the visi
   await go(page, `#/p/${ASH}/r/${visit}`);
   await expect(card(page, 'At this visit')).toContainText('Message: Your visit on Sep 3');
   await expect(card(page, 'At this visit')).not.toContainText('Nothing else in these records');
+  await expect(card(page, 'At this visit')).toContainText('Documents medrec linked to the visit, messages that name it, and records and documents from');
 });
 
 test('a message that names no visit opens on its own, part of none', async ({ page }) => {

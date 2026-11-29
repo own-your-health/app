@@ -202,7 +202,8 @@ rules are `src/next/providerNames.ts` (which names are one provider) and
 
 A portal visit's page lists what belongs to it: its documents, what was
 recorded at it (diagnoses, results, procedures, medicines, vaccines,
-allergies and reports), its insurer claim and imaging. A
+allergies and reports), the portal's messages that name it (whatever day they
+were sent), its insurer claim and imaging. A
 document belongs to a visit when medrec linked it, or when it is dated within
 the visit (its day, or a stay's days) and comes from the same organization,
 by medrec's organization id or, for a document filed by hand, by name. Each

@@ -540,7 +540,7 @@ function encounterView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
       ? card(
           { title: 'At this visit' },
           inVisit.length ? inVisit : empty('Nothing else in these records is from this visit.'),
-          h('p', { class: 'small muted' }, `Documents medrec linked to the visit, and records and documents from ${visitWhen(visit)} at the same place.`),
+          h('p', { class: 'small muted' }, `Documents medrec linked to the visit, ${visit.recorded.some((g) => g.kind === 'message') ? 'messages that name it, ' : ''}and records and documents from ${visitWhen(visit)} at the same place.`),
         )
       : null,
     recordTechnical(ctx, idx, r),
