@@ -131,6 +131,22 @@ any Google client, and on a device that has none yet the app goes straight to
 Google's sign-in for it. Google's screen shows the client's developer email (the
 support email from step 3): if it is not your household's, stop there.
 
+### Inviting someone to the folder
+
+To bring in someone who does not have the records folder yet, open
+**Settings**, **People with access**, **Invite someone**. The app shares nothing
+itself: it gives the steps on Google's sharing page, then a link to send them,
+the setup link with the folder after it:
+
+```
+https://own-your-health.github.io/app/#/setup/123456789012-abc….apps.googleusercontent.com/join/<folder id>
+```
+
+Opening it says what it is and what Google will ask before anything goes to
+Google, and after sign-in opens that folder. A device that already has another
+folder asks before replacing it. While the client is in Testing, add their
+account under **Test users** (step 3) too.
+
 ## Scopes
 
 The app asks for two Drive scopes, and no others:

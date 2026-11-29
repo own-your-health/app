@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPaste, readSetupLink, setupLinkFor, withoutClient } from '../src/setup-link';
+import { joinLinkFor, readPaste, readSetupLink, setupLinkFor, withoutClient } from '../src/setup-link';
 
 const ID = '123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com';
 const OTHER = '999999999999-zyxwvutsrqponmlkjihgfedcba543210.apps.googleusercontent.com';
@@ -46,9 +46,21 @@ describe.each(FORMS)('a setup link with its client %s', (_, link) => {
   it('can be pasted instead of opened', () => {
     const { origin } = new URL(BASE);
     expect(readPaste(` ${link(ID)} `, origin)).toEqual({ kind: 'client', clientId: ID });
-    expect(readPaste(link(encodeURIComponent(ID), '/hh/hh-demo-robin'), origin)).toEqual({ kind: 'client', clientId: ID });
+    // The link's route comes along, so an invitation pasted into an app on a Home Screen still opens its folder.
+    expect(readPaste(link(encodeURIComponent(ID), '/hh/hh-demo-robin'), origin)).toEqual({ kind: 'client', clientId: ID, route: '#/hh/hh-demo-robin' });
+    expect(readPaste(link(ID, '/join/1AbCdEfGhIjKlMnOp'), origin)).toEqual({ kind: 'client', clientId: ID, route: '#/join/1AbCdEfGhIjKlMnOp' });
     for (const cut of ['', 'abc', ID.slice(0, 40)]) expect(readPaste(link(cut), origin)).toEqual({ kind: 'bad_link' });
     expect(readPaste(link(ID).replace(origin, 'https://elsewhere.example'), origin)).toEqual({ kind: 'other_site' });
+  });
+});
+
+describe('an invitation link', () => {
+  it('is the setup link, then the folder to open, after the #', () => {
+    const link = joinLinkFor(ID, BASE, '1AbCdEfGhIjKlMnOp');
+    expect(link).toBe(`${BASE}#/setup/${encodeURIComponent(ID)}/join/1AbCdEfGhIjKlMnOp`);
+    expect(new URL(link).search).toBe('');
+    expect(read(link, null)).toEqual({ kind: 'new', clientId: ID });
+    expect(withoutClient(new URL(link))).toBe('/app/#/join/1AbCdEfGhIjKlMnOp');
   });
 });
 
