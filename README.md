@@ -592,7 +592,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.15 (`follows` in
+- The app follows medrec's contract up to 0.9.17 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -616,7 +616,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.15"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.17"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -677,7 +677,9 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `MEDREC` set to that release.
   `test/fixtures/source-bills/` is what medrec 0.9.15 writes of invented
   records with a portal's own bills and payments, by
-  `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release.
+  `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release,
+  and `test/fixtures/source-bills-0917/` what 0.9.17 writes of the same, by
+  `node scripts/source-bill-fixtures.mjs 0.9.17` with `MEDREC` set to it.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1060,12 +1062,17 @@ dropped from the address.
   what it still owes plus what it says was paid on it, else plus what each
   payment's own record says it paid of it (one `bills.json` put on it only
   for equalling what is owed names no bill, and is not added back), as 0.9.16
-  works it out. Where `asked_in_all` is absent
+  works it out. From 0.9.17 `bills.json` says how each payment was matched
+  (`by`), and only those its own detail names (`detail`) are added back. Where `asked_in_all` is absent
   (0.9.15), the app judges whether it asks more or less than its claim from
   that amount, since 0.9.15 compared what was still due. A statement it lists is its
   paper, not a bill of its own, and is in no visit's bills. A bill its source
   cancelled is no bill, and nor is a statement it lists. Its visit is the
-  one `bills.json` names. It has no **Mark paid**: its payments come with its
+  one `bills.json` names. medrec 0.9.17 also puts the bill, its statements
+  and its payments in its visit's event (rules B1 to B3): the statement is
+  among the visit's papers, the bill and payments are on the visit through
+  `bills.json` alone, not as things recorded there, and a visit with a live
+  bill no longer expects one. It has no **Mark paid**: its payments come with its
   records, and its page says so. A payment toward a visit with no bill lowers
   what the visit's claims say is not billed yet, and meets it when it is all
   of it. **Worth a call** lists a payment at a visit above what its claims say

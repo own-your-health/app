@@ -152,6 +152,8 @@ export function fromMedrec(file: MedrecEvents, index: PersonIndex, household: Ho
         if (doc) e.papers.push({ doc, rule: x.rule, confidence: x.confidence });
         continue;
       }
+      // A portal's bill and its payments (B1, B3, medrec 0.9.17): bills.json puts them on the visit, under its bills and payments.
+      if (x.role === 'bill' || x.role === 'payment') continue;
       const record = records.get(x.record!);
       if (!record) continue;
       if (record.kind === 'claim') e.claims.push({ record, role: ROLES[x.role] ?? 'service', ...(x.provider ? { provider: tidyName(x.provider) } : {}), rule: x.rule, confidence: x.confidence });

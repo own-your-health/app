@@ -177,9 +177,9 @@ export function messagesFiles(): Record<string, string> {
   return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 }
 
-/** The folder medrec 0.9.15 writes of a portal's own bills and payments (scripts/source-bill-fixtures.mjs): Ash Example's, by each file's path in it. */
-export function sourceBillFiles(): Record<string, string> {
-  const dir = join(FIXTURES, 'source-bills');
+/** The folder medrec 0.9.15 writes of a portal's own bills and payments (scripts/source-bill-fixtures.mjs), or 0.9.17 with `source-bills-0917`: Ash Example's, by each file's path in it. */
+export function sourceBillFiles(name: 'source-bills' | 'source-bills-0917' = 'source-bills'): Record<string, string> {
+  const dir = join(FIXTURES, name);
   return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 }
 
