@@ -24,7 +24,7 @@ test('everyone’s Health gives each person’s standing and counts what it keep
   await expect(sam.locator('.card-head')).toContainText('Doctors’ records and claims');
   // Sam's private medicine and its refill are one private item, kept off.
   await expect(sam.locator('dd')).toHaveText(['1 item: Famotidine 20 mg tablet refill', '1 condition, 2 medicines, 1 allergy', 'Hemoglobin']);
-  await expect(page.getByText('1 private item is kept off this shared view. Each shows on its person’s own Health.')).toBeVisible();
+  await expect(page.getByText('Private items show only on their person’s own Health.')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('Emtricitabine');
 
   const drew = card(page, /^Drew$/);

@@ -226,13 +226,12 @@ test('a private record is left out before the rest is worked out, on every share
   await lay(page, standingCase(ALEX, { change: tablet }));
   await go(page, '#/health');
   await expect(card(page, /^Alex$/)).toContainText('Sample tablet refill');
-  const others = Number(/(\d+) private items? (?:is|are) kept off/.exec(await page.locator('main').innerText())?.[1] ?? 0);
   await lay(page, standingCase(ALEX, { hidden: [id('tworecordsot'), id('onhold'), id('nutaaaa'), id('fillsoon')], change: tablet }));
   await page.reload();
   const alex = card(page, /^Alex$/);
   await expect(alex).toContainText('11 conditions, 8 medicines, 6 allergies');
   await expect(alex).not.toContainText('refill');
-  await expect(page.locator('main')).toContainText(`${others + 4} private items are kept off this shared view`);
+  await expect(page.locator('main')).toContainText('Private items show only on their person’s own Health.');
   // Their own page has it all, marked.
   await go(page, `#/health?who=${ALEX}`);
   const current = card(page, /^Current$/);
