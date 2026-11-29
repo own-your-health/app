@@ -1,0 +1,89 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { lay } from './lay';
+import { fixture, sourceBillFiles } from '../test/helpers';
+
+// A portal's own bills and payments, as medrec 0.9.15 writes them
+// (scripts/source-bill-fixtures.mjs): Ash's Sep 3 bill, $10.00 of $30.00
+// left, with its statement; a balanced Sep 17 bill; $40.00 paid at an Oct 8
+// visit whose claim says $25.00, marked private; $20.00 toward an Oct 20 visit
+// with no bill; a $15.00 subscription in the month of a private Nov 12 visit.
+
+const ASH = fixture<{ people: { id: string; name: string }[] }>('source-bills/household.json').people.find((p) => p.name === 'Ash Example')!.id;
+const RECORDS = fixture<{ records: { id: string; kind: string; date?: string }[] }>('source-bills/Ash Example/index.json').records;
+const record = (kind: string, day: string) => RECORDS.find((r) => r.kind === kind && r.date?.startsWith(day))!.id;
+const EVENTS_FILE = readdirSync(join('test', 'fixtures', 'source-bills', 'views', ASH)).find((f) => f.startsWith('events.'))!;
+const EVENTS = fixture<{ events: { id: string; start: string }[] }>(`source-bills/views/${ASH}/${EVENTS_FILE}`).events;
+const visit = (day: string) => EVENTS.find((e) => e.start.startsWith(day))!.id;
+
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('pageerror', (e) => problems.push(String(e)));
+  await page.clock.setFixedTime(new Date('2026-11-29T20:00:00Z'));
+  await lay(page, sourceBillFiles());
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
+const go = (page: Page, path: string) => page.goto(`./?demo${path}`);
+const main = (page: Page) => page.locator('main');
+const card = (page: Page, title: string | RegExp) => main(page).locator('.card', { has: page.locator('.card-head h2', { hasText: title }) });
+
+test('a portal’s bill opens as what it billed and asks, its statement and what is left, with no Mark paid', async ({ page }) => {
+  await go(page, `#/p/${ASH}/r/${record('bill', '2026-09-03')}`);
+  await expect(main(page).locator('h1')).toHaveText('Example Health');
+  await expect(main(page)).toContainText('$10.00 left');
+  await expect(main(page)).toContainText('You are responsible for');
+  await expect(main(page)).toContainText('$20.00, payment Sep 22, 2026');
+  await expect(main(page)).toContainText('Example Health records the payments on this bill, so it is paid there');
+  await expect(main(page).getByRole('button', { name: /Mark paid/ })).toHaveCount(0);
+  await expect(card(page, 'Statements').locator('.row')).toHaveCount(1);
+  await card(page, 'For the visit').getByRole('link').click();
+  await expect(page).toHaveURL(new RegExp(`#/p/${ASH}/e/${visit('2026-09-03')}`));
+  await expect(card(page, 'Bills and payments')).toContainText('Bill from Example Health');
+});
+
+test('a payment opens as how much, when and what each part of it paid', async ({ page }) => {
+  await go(page, `#/p/${ASH}/r/${record('payment', '2026-11-01')}`);
+  await expect(main(page)).toContainText('$15.00');
+  await expect(main(page)).toContainText('Nov 1, 2026 to Nov 30, 2026');
+  await expect(card(page, 'What it paid').locator('.row')).toHaveCount(1);
+});
+
+test('a visit with a payment and no bill says what is left of its share', async ({ page }) => {
+  await go(page, `#/p/${ASH}/e/${visit('2026-10-20')}`);
+  const bills = card(page, 'Bills and payments');
+  await expect(bills).toContainText('Payment to Example Health');
+  await expect(bills).toContainText('$20.00 paid Oct 20, 2026');
+  await expect(bills).toContainText('No bill from Example Health filed yet, for the $30.00 left of the $50.00 its claim says you owe.');
+  await expect(main(page).locator('.event-settled')).toContainText('$30.00 not billed yet');
+});
+
+test('Worth a call lists Ash’s payment above the claim and the subscription, and everyone’s neither, both private', async ({ page }) => {
+  await go(page, `#/money/calls?who=${ASH}`);
+  await expect(card(page, 'Paid at a visit')).toContainText('paid $40.00; the claims say you owe $25.00');
+  await expect(card(page, 'Paid by a subscription')).toContainText('a subscription of $15.00 for Nov 1, 2026 to Nov 30, 2026; the claim says you owe $10.00');
+  await go(page, '#/money/calls');
+  await expect(main(page).locator('h1')).toHaveText('Worth a call');
+  await expect(card(page, 'Paid at a visit')).toHaveCount(0);
+  await expect(card(page, 'Paid by a subscription')).toHaveCount(0);
+});
+
+test('Bills lists the portal’s bill once, beside its claim, and the share a payment did not meet', async ({ page }) => {
+  await go(page, `#/money/bills?who=${ASH}`);
+  await expect(card(page, 'Due now')).toContainText('$20.00 of $30.00 paid');
+  await expect(card(page, 'Due now')).toContainText('Matches the claim');
+  await expect(card(page, 'Due now').getByRole('link', { name: 'The bill' })).toHaveAttribute('href', `#/p/${ASH}/r/${record('bill', '2026-09-03')}`);
+  await expect(card(page, /^Paid$/)).toContainText('payment Sep 25, 2026');
+  await expect(card(page, /^Paid$/)).toContainText('a payment in the provider’s records');
+  await expect(card(page, 'Not billed yet')).toContainText('$30.00');
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

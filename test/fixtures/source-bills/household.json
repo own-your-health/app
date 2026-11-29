@@ -1,0 +1,75 @@
+{
+  "schema": "medrec-household/v1",
+  "format": 1,
+  "folder_id": "f_xs2d7utu344ppkdlyul5",
+  "rev": 4,
+  "created_at": "2026-11-10T20:00:00Z",
+  "people": [
+    {
+      "id": "p_jaunclpuyoxnfg6a7jnu",
+      "name": "Ash Example",
+      "folder": "Ash Example",
+      "birth_date": "1980-02-14",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-65a1f47a",
+          "kind": "patient"
+        },
+        {
+          "source": "exampleplan:example-plan",
+          "value": "pat-058cc680",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-10T20:00:00Z"
+    },
+    {
+      "id": "p_tdqufklbaaycrhuouihd",
+      "name": "Bea Example",
+      "folder": "Bea Example",
+      "birth_date": "1982-07-21",
+      "adult": true,
+      "created_at": "2026-11-10T20:00:00Z"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "g_eeqxxnmpfyje2q2j4ssk",
+      "name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4"
+    },
+    {
+      "id": "g_7vpcbp7lxy4jnapkbcm2",
+      "name": "Example Plan",
+      "fhir_base": "https://plan.example.org/r4"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s_t6m6nlbcs5utiuqozskv",
+      "kind": "fhir",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-65a1f47a",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    },
+    {
+      "id": "s_qpzo46x6ouujnvjhx7dz",
+      "kind": "fhir",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "exampleplan",
+      "organization": "example-plan",
+      "organization_name": "Example Plan",
+      "fhir_base": "https://plan.example.org/r4",
+      "patient_id": "pat-058cc680",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    }
+  ]
+}

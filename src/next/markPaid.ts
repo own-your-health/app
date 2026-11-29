@@ -68,7 +68,8 @@ const billName = (bill: Bill): string => `${provider(bill)}${bill.date ? `, ${da
 
 /** The button that marks what is left of a bill paid, while there is something left and this account may. */
 export function markButton(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
-  const cents = bill.settled ? 0 : toMark(ctx, idx, bill);
+  // A source's own bill is paid where it was billed: its payments come with its records, never by a mark.
+  const cents = bill.settled || bill.source ? 0 : toMark(ctx, idx, bill);
   if (cents <= 0 || !canMark(ctx, idx)) return null;
   const mark = button(named ? `Mark paid: ${provider(bill)}` : 'Mark paid', (ev) => openForm(ctx, idx, bill, cents, ev.currentTarget as HTMLElement), { small: true });
   mark.setAttribute('aria-label', `Mark paid: ${billName(bill)}, ${formatMoney(fromCents(cents, bill.left!.currency))}`);
@@ -105,6 +106,7 @@ export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = fals
 
 /** Why a bill with something left has no Mark paid, for its own page, where the account may only view the folder. */
 export function viewOnlyNote(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
+  if (bill.source && !bill.settled) return h('p', { class: 'small muted' }, `${bill.provider ?? 'The provider'} records the payments on this bill, so it is paid there and shows as paid once its records say so.`);
   if (ctx.store.mayRequest || bill.settled || toMark(ctx, idx, bill) <= 0) return null;
   return h('p', { class: 'small muted' }, 'This account can only view the records folder, so it cannot mark this bill paid.');
 }

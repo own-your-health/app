@@ -592,7 +592,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.14 (`follows` in
+- The app follows medrec's contract up to 0.9.15 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -616,7 +616,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.14"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.15"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -671,10 +671,13 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all nine scripts.
+  part of a case is named for a person to remove. CI runs all ten scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
+  `test/fixtures/source-bills/` is what medrec 0.9.15 writes of invented
+  records with a portal's own bills and payments, by
+  `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1043,6 +1046,29 @@ dropped from the address.
   the private visit it names), and stays off everyone's screens and search like
   any private record. The app does not read `same_visit` or `differences` in
   `events.json`, so neither names a private item.
+- **A portal's own bills and payments.** medrec 0.9.15 and later read a
+  portal's bills (FHIR Invoice) as records of kind `bill` and its payments
+  (FHIR PaymentReconciliation) as records of kind `payment`, and `bills.json`
+  lists each bill with its statements, the visit it is for, the payments on
+  it and what is left. The app lists such a bill among the bills, by its
+  record: what it asked is what medrec says it asks in all (`asked_in_all`,
+  0.9.16 and later), else what it says the person is responsible for, else
+  what it still owes plus what it says was paid on it, else plus what each
+  payment's own record says it paid of it (one `bills.json` put on it only
+  for equalling what is owed names no bill, and is not added back), as 0.9.16
+  works it out. Where `asked_in_all` is absent
+  (0.9.15), the app judges whether it asks more or less than its claim from
+  that amount, since 0.9.15 compared what was still due. A statement it lists is its
+  paper, not a bill of its own, and is in no visit's bills. Its visit is the
+  one `bills.json` names. It has no **Mark paid**: its payments come with its
+  records, and its page says so. A payment toward a visit with no bill lowers
+  what the visit's claims say is not billed yet, and meets it when it is all
+  of it. **Worth a call** lists a payment at a visit above what its claims say
+  (`paid_more`) with the receipts paid at the desk, and a subscription that
+  paid for the time of a visit whose claim still asks a share
+  (`subscription_and_share`). A bill's or payment's page shows its amounts,
+  its statements, and what each part of a payment paid for. Both are private
+  as `private.json` says, by their record id, and with a private visit.
 - **About another person.** A chart can hold what is about somebody else: a
   screening a parent answers about themselves, or a result its source says is
   another's. medrec 0.9.9 and later name those items by id (`about_another` in

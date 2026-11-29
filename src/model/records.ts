@@ -20,6 +20,8 @@ export const KIND_LABELS: Record<string, string> = {
   coverage: 'Coverage',
   claim: 'Claim',
   message: 'Message',
+  bill: 'Bill',
+  payment: 'Payment',
   document: 'Document',
   study: 'Imaging',
 };

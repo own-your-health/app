@@ -646,8 +646,74 @@ function otherView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   ];
 }
 
+/** A source's own bill (0.9.15 and later): what it billed and asks, its statements, and the payments on it. */
+function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
+  const bill = billList(idx).find((b) => b.doc.id === r.id);
+  const money = (k: string) => formatMoney(asMoney(r.fields[k]));
+  const period = isObject(r.fields.service_period) ? r.fields.service_period : undefined;
+  const papers = bill?.source?.papers ?? [];
+  const event = bill?.medrec?.source?.event;
+  return [
+    head(
+      recordTitle(r),
+      bill && !bill.settled && bill.left ? chip(`${formatMoney(bill.left)} left`, 'attention') : bill?.settled ? chip('Paid', 'ok') : null,
+      [KIND_LABELS.bill, bill?.source?.status ? sentence(bill.source.status) : null, dateText(r.date), fromText(ctx, idx, r)],
+      kv([
+        ['From', str(r.fields.provider) !== recordTitle(r) ? str(r.fields.provider) : undefined],
+        ['For care', period && (str(period.start) || str(period.end)) ? [dateText(str(period.start)), str(period.end) && period.end !== period.start ? dateText(str(period.end)) : null].filter(Boolean).join(' to ') : undefined],
+        ['Billed', money('billed')],
+        ['Insurance paid', money('insurance_paid')],
+        ['Adjustments', money('adjustments')],
+        ['You are responsible for', money('patient_responsibility')],
+        ['You paid', money('patient_paid')],
+        ['It says you owe', money('owed') !== formatMoney(bill?.left) ? money('owed') : undefined],
+        ['Account', str(r.fields.account)],
+        ['Paid', bill?.payments.length ? bill.payments.map((p) => paymentText(p, true)).join(', ') : undefined],
+        ['Left to pay', bill ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
+      ]),
+      bill ? [markedPayments(ctx, idx, bill), viewOnlyNote(ctx, idx, bill)] : null,
+    ),
+    event ? card({ title: 'For the visit' }, h('p', null, link({ name: 'event', person: idx.person, id: event }, 'The visit this bill is for'))) : null,
+    papers.length ? card({ title: 'Statements' }, papers.map((d) => row({ route: itemRoute(idx.person, d.id), title: documentTitle(d), meta: [docTypeLabel(d.doc_type), dateText(d.date)].filter(Boolean).join(' · ') }))) : null,
+    membersCard(idx, r),
+    recordTechnical(ctx, idx, r, ['lines']),
+  ];
+}
+
+/** A payment a source records (0.9.15 and later): how much, when, and what each part of it paid for. */
+function paymentView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
+  const period = isObject(r.fields.period) ? r.fields.period : undefined;
+  const parts = Array.isArray(r.fields.detail) ? r.fields.detail.flatMap((d) => (isObject(d) ? [d] : [])) : [];
+  const forWhat = (d: Record<string, unknown>) => {
+    const [billId, visitId] = [str(d.bill as Json), str(d.visit as Json)];
+    const amount = formatMoney(asMoney(d.amount as Json));
+    const to = billId ? itemRoute(idx.person, billId) : visitId ? itemRoute(idx.person, visitId) : undefined;
+    const title = billId ? 'Toward a bill' : visitId ? 'Toward a visit' : 'Not toward a bill or a visit';
+    return row({ ...(to ? { route: to } : {}), title, meta: [amount, str(d.type as Json)].filter(Boolean).join(' · ') });
+  };
+  return [
+    head(
+      recordTitle(r),
+      null,
+      [KIND_LABELS.payment, dateText(r.date), fromText(ctx, idx, r)],
+      kv([
+        ['Amount', formatMoney(asMoney(r.fields.amount))],
+        ['To', str(r.fields.provider)],
+        ['For', period && (str(period.start) || str(period.end)) ? [dateText(str(period.start)), dateText(str(period.end))].filter(Boolean).join(' to ') : undefined],
+        ['Number', str(r.fields.identifier)],
+      ]),
+    ),
+    parts.length ? card({ title: 'What it paid' }, parts.map((d) => forWhat(d))) : null,
+    recordTechnical(ctx, idx, r, ['detail']),
+  ];
+}
+
 function recordView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   switch (r.kind) {
+    case 'bill':
+      return billView(ctx, idx, r);
+    case 'payment':
+      return paymentView(ctx, idx, r);
     case 'result':
       return resultView(ctx, idx, r);
     case 'medication':
