@@ -1,31 +1,39 @@
 // One medicine, as its own page shows it: what it is and who prescribed it,
 // whether it is taken, its refills, when it runs out, what it cost this year,
-// its fills, and how its dose and its name changed.
+// its fills, and how its dose and product changed.
 //
-// Refills and what a fill cost come from fields medrec is adding
-// (`refills_allowed` on a prescription, `refills_left` and `paid` on a fill).
-// They are read in `refillsOf` and `paidOf` alone, so the shape medrec settles
-// on changes those two and nothing else.
-import { asMoney, formatMoney, fromCents, str, toCents, type Money } from '../model/records';
+// medrec 0.9.18 and later say all of that in medicines.json, the dates and
+// sums it works out among them (`derived`); the app works none of them out.
+// Without that file the records say the rest: the medicine, its dose, who
+// prescribed it, and its fills.
 import { isFill, isGiven, medicineList, recordsOf, type MedicineItem } from '../model/lists';
+import type { MedrecChange, MedrecDerived, MedrecFill, MedrecMedicine, MedrecPrescription } from '../model/medicines';
+import { recordsPrivate } from '../model/private';
+import { formatMoney, str, type Money } from '../model/records';
 import type { MedRecord, PersonIndex } from '../model/types';
-import { addDays } from './needs';
 
 export interface MedicineFill {
-  record: MedRecord;
+  /** The fill's record: a pharmacy's dispense, or the claim that alone tells of it. */
+  id: string;
   date?: string;
   pharmacy?: string;
+  /** What was handed over, where it is not the medicine's own name. */
+  product?: string;
   /** "30 tablets". */
   quantity?: string;
   daysSupply?: number;
   paid?: Money;
+  /** The amount is the claim's member share, the fill not saying it. */
+  paidFromClaim?: true;
+  private?: string;
 }
 
 export interface MedicineChange {
-  date: string;
-  /** "Dose changed to take 2 tablets at bedtime", "Filled as the generic". */
+  date?: string;
+  /** "Filled as Atorvastatin 20 mg tablet, a generic", "Dose changed from 10 mg to 20 mg". */
   text: string;
-  record: MedRecord;
+  /** The fill it changed at. */
+  id: string;
 }
 
 export interface MedicinePage {
@@ -33,67 +41,84 @@ export interface MedicinePage {
   name: string;
   dosage?: string;
   prescriber?: string;
+  /** The record that names who prescribed it, for their page. */
+  prescribedBy?: string;
   /** The newest fill's pharmacy, with the record that names it. */
-  pharmacy?: { name: string; record: MedRecord };
-  /** The newest record naming who prescribed it. */
-  prescribedBy?: MedRecord;
+  pharmacy?: { name: string; record: string };
   taking: boolean;
   /** For one no longer taken: the day of its newest record. */
   since?: string;
-  refills?: { left: number; allowed?: number };
-  /** Estimated: when the newest fill's supply ends, and a week before it, when to ask for the next. */
+  refills?: { left: number; allowed: number };
+  /** The day the newest prescription can be filled until, and whether that is past. */
+  validUntil?: { day: string; past: boolean };
+  /** Worked out by medrec from the newest fill. */
   runsOut?: string;
   nextRefill?: string;
-  /** What its fills this calendar year cost, and whether any of them did not say. */
-  paidThisYear?: { total: Money; unsaid: number };
+  nextRefillDays?: number;
+  /** What this calendar year's fills cost, by medrec: one sum per currency, with the fills each sums. */
+  paidThisYear?: { paid: Money; fills: number }[];
+  fillsThisYear: number;
   fills: MedicineFill[];
   changes: MedicineChange[];
+  /** Why refills, payments and dates are not shown: medicines.json was not read, or the views are older than 0.9.18. */
+  unsaid?: string;
 }
-
-/** How many days before it runs out a refill is asked for. */
-export const REFILL_AHEAD = 7;
 
 const byDate = (a: MedRecord, b: MedRecord) => (a.date ?? '').localeCompare(b.date ?? '');
 
-/** The refills a prescription allows and the fill after it says are left. */
-function refillsOf(prescription: MedRecord | undefined, fill: MedRecord | undefined): MedicinePage['refills'] {
-  const left = fill?.fields.refills_left;
-  const allowed = prescription?.fields.refills_allowed;
-  if (typeof left !== 'number') return undefined;
-  return { left, ...(typeof allowed === 'number' ? { allowed } : {}) };
+const UNITS: Record<string, string> = { TAB: 'tablet', CAP: 'capsule', ML: 'mL', EA: 'each', GM: 'g' };
+const plural = (unit: string, n: number) => (n === 1 || /s$/i.test(unit) || unit.includes(' ') || unit === 'mL' || unit === 'g' || unit === 'each' ? unit : `${unit}s`);
+
+/** "30 tablets": a quantity, its unit in words where it is a pharmacy's code. */
+export function quantityText(q: { value: number; unit?: string } | undefined): string | undefined {
+  if (!q) return undefined;
+  const unit = q.unit ? (UNITS[q.unit.toUpperCase()] ?? q.unit) : '';
+  return `${q.value}${unit ? ` ${plural(unit, q.value)}` : ''}`;
 }
 
-/** What the person paid for a fill. */
-const paidOf = (fill: MedRecord): Money | undefined => asMoney(fill.fields.paid);
-
-const quantityOf = (r: MedRecord): string | undefined => {
-  const q = r.fields.quantity;
-  if (!q || typeof q !== 'object' || Array.isArray(q)) return undefined;
-  const { value, unit } = q as { value?: unknown; unit?: unknown };
-  if (typeof value !== 'number') return undefined;
-  const u = typeof unit === 'string' ? unit : '';
-  return `${value}${u ? ` ${u}${value === 1 || u.endsWith('s') || u.includes(' ') ? '' : 's'}` : ''}`;
-};
-
-/** A dose said the same way whatever its case or spacing. */
-const sameDose = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ');
-
-/** The dose and name changes, oldest first: a new dosage, or a fill under another name (a brand or its generic). */
-function changesOf(records: MedRecord[]): MedicineChange[] {
-  const out: MedicineChange[] = [];
-  let dose: string | undefined;
-  let name: string | undefined;
-  for (const r of [...records].filter((x) => x.date).sort(byDate)) {
-    const d = str(r.fields.dosage);
-    if (d && dose && !sameDose(d, dose)) out.push({ date: r.date!, text: `Dose changed to ${d.charAt(0).toLowerCase()}${d.slice(1)}`, record: r });
-    if (d) dose = d;
-    if (isFill(r)) {
-      if (name && r.display !== name) out.push({ date: r.date!, text: `Filled as ${r.display}`, record: r });
-      name = r.display;
-    }
-  }
-  return out;
+/** The medicine line a record is of: one of its records, prescriptions or fills (or the claim a fill comes from). */
+export function lineOf(index: PersonIndex, ids: readonly string[]): MedrecMedicine | undefined {
+  const any = new Set(ids);
+  return index.medicines?.find((m) => m.records.some((r) => any.has(r)) || m.prescriptions.some((p) => any.has(p.record)) || m.fills.some((f) => any.has(f.record) || (f.claim !== undefined && any.has(f.claim))));
 }
+
+function changeText(c: MedrecChange): string {
+  if (c.what === 'dose') return c.from && c.to ? `Dose changed from ${c.from} to ${c.to}` : c.to ? `Dose changed to ${c.to}` : 'Dose changed';
+  const brand = c.brand?.to === 'generic' ? ', a generic' : c.brand?.to === 'brand' ? ', the brand' : '';
+  return c.to ? `Filled as ${c.to}${brand}` : 'Filled as another product';
+}
+
+function fillOf(index: PersonIndex, f: MedrecFill, name: string): MedicineFill {
+  const area = recordsPrivate(index, [f.record, ...(f.claim ? [f.claim] : [])]);
+  const quantity = quantityText(f.quantity);
+  return {
+    id: f.record,
+    ...(f.date ? { date: f.date } : {}),
+    ...(f.pharmacy ? { pharmacy: f.pharmacy } : {}),
+    ...(f.product && f.product !== name ? { product: f.product } : {}),
+    ...(quantity ? { quantity } : {}),
+    ...(f.daysSupply !== undefined ? { daysSupply: f.daysSupply } : {}),
+    ...(f.paid ? { paid: f.paid, ...(f.paidOf === 'claim' ? { paidFromClaim: true as const } : {}) } : {}),
+    ...(area ? { private: area } : {}),
+  };
+}
+
+/** What the records alone say of a medicine's fills, newest first. */
+function recordFills(index: PersonIndex, records: MedRecord[]): MedicineFill[] {
+  return records
+    .filter((r) => isFill(r) && isGiven(r))
+    .sort(byDate)
+    .reverse()
+    .map((r) => {
+      const q = r.fields.quantity;
+      const quantity = q && typeof q === 'object' && !Array.isArray(q) && typeof (q as { value?: unknown }).value === 'number' ? quantityText(q as { value: number; unit?: string }) : undefined;
+      const [pharmacy, days, area] = [str(r.fields.pharmacy), r.fields.days_supply, recordsPrivate(index, [r.id])];
+      return { id: r.id, ...(r.date ? { date: r.date } : {}), ...(pharmacy ? { pharmacy } : {}), ...(quantity ? { quantity } : {}), ...(typeof days === 'number' ? { daysSupply: days } : {}), ...(area ? { private: area } : {}) };
+    });
+}
+
+/** The newest prescription with a fill, else the newest: whose refills are the medicine's. */
+const current = (ps: MedrecPrescription[]) => ps.find((p) => p.fills.length) ?? ps[0];
 
 /** The medicine a record is one of, and what its page says, as of `today`. */
 export function medicinePage(index: PersonIndex, id: string, today: string): MedicinePage | undefined {
@@ -102,51 +127,74 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
   const item = all.find((m) => recordsOf(index, m).some((r) => r.id === id));
   if (!item) return undefined;
   const records = recordsOf(index, item);
+  const line = lineOf(index, records.map((r) => r.id));
   const newest = [...records].sort(byDate).reverse();
-  const fillRecords = newest.filter((r) => isFill(r) && isGiven(r));
-  const prescription = newest.find((r) => str(r.fields.source) === 'request');
-  const fills = fillRecords.map((r): MedicineFill => {
-    const days = r.fields.days_supply;
-    const paid = paidOf(r);
-    const quantity = quantityOf(r);
-    const pharmacy = str(r.fields.pharmacy);
-    return { record: r, ...(r.date ? { date: r.date } : {}), ...(pharmacy ? { pharmacy } : {}), ...(quantity ? { quantity } : {}), ...(typeof days === 'number' ? { daysSupply: days } : {}), ...(paid ? { paid } : {}) };
-  });
-  const last = fills[0];
-  const runsOut = item.active && last?.date && last.daysSupply ? addDays(last.date, last.daysSupply) : undefined;
   const year = today.slice(0, 4);
-  const thisYear = fills.filter((f) => f.date?.startsWith(year));
-  const priced = thisYear.filter((f) => toCents(f.paid) !== undefined);
-  const currency = priced[0]?.paid?.currency;
-  const refills = refillsOf(prescription, fillRecords[0]);
-  const pharmacyRecord = fillRecords.find((r) => str(r.fields.pharmacy));
-  const prescribedBy = newest.find((r) => str(r.fields.prescriber));
-  // The dose now: the newest record's that says one, a fill's as much as a prescription's.
-  const dosage = newest.map((r) => str(r.fields.dosage)).find(Boolean);
+  const base = { item, name: item.name, taking: item.active, ...(!item.active && newest[0]?.date ? { since: newest[0].date } : {}) };
+  if (!line) {
+    const fills = recordFills(index, records);
+    const dosage = newest.map((r) => str(r.fields.dosage)).find(Boolean);
+    const prescribedBy = newest.find((r) => str(r.fields.prescriber));
+    const pharmacy = newest.find((r) => isFill(r) && str(r.fields.pharmacy));
+    return {
+      ...base,
+      ...(dosage ? { dosage } : {}),
+      ...(item.prescriber ? { prescriber: item.prescriber } : {}),
+      ...(prescribedBy ? { prescribedBy: prescribedBy.id } : {}),
+      ...(pharmacy ? { pharmacy: { name: str(pharmacy.fields.pharmacy)!, record: pharmacy.id } } : {}),
+      fills,
+      fillsThisYear: fills.filter((f) => f.date?.startsWith(year)).length,
+      changes: [],
+      unsaid: index.medicinesUnread ?? 'Refills, what was paid and when it runs out come with medrec 0.9.18 and later.',
+    };
+  }
+  const p = current(line.prescriptions);
+  const lastPharmacy = [...line.fills].reverse().find((f) => f.pharmacy);
+  const d: MedrecDerived = line.derived;
+  const paid = d.paidByYear.get(year);
+  const dosage = p?.dosage ?? newest.map((r) => str(r.fields.dosage)).find(Boolean);
+  const prescriber = p?.prescriber ?? item.prescriber;
+  const prescribedBy = p?.prescriber ? p.record : newest.find((r) => str(r.fields.prescriber))?.id;
   return {
-    item,
-    name: item.name,
+    ...base,
+    name: line.name,
     ...(dosage ? { dosage } : {}),
-    ...(item.prescriber ? { prescriber: item.prescriber } : {}),
-    ...(pharmacyRecord ? { pharmacy: { name: str(pharmacyRecord.fields.pharmacy)!, record: pharmacyRecord } } : {}),
+    ...(prescriber ? { prescriber } : {}),
     ...(prescribedBy ? { prescribedBy } : {}),
-    taking: item.active,
-    ...(!item.active && newest[0]?.date ? { since: newest[0].date } : {}),
-    ...(refills ? { refills } : {}),
-    ...(runsOut ? { runsOut, nextRefill: addDays(runsOut, -REFILL_AHEAD) } : {}),
-    ...(priced.length ? { paidThisYear: { total: fromCents(priced.reduce((t, f) => t + toCents(f.paid)!, 0), currency), unsaid: thisYear.length - priced.length } } : {}),
-    fills,
-    changes: changesOf(records),
+    ...(lastPharmacy ? { pharmacy: { name: lastPharmacy.pharmacy!, record: lastPharmacy.record } } : {}),
+    ...(p?.refillsLeft !== undefined && p.refillsAllowed !== undefined ? { refills: { left: p.refillsLeft, allowed: p.refillsAllowed } } : {}),
+    ...(p?.valid?.end ? { validUntil: { day: p.valid.end, past: p.valid.end < today } } : {}),
+    ...(d.runsOut ? { runsOut: d.runsOut } : {}),
+    ...(d.nextRefill ? { nextRefill: d.nextRefill, ...(d.nextRefillDays ? { nextRefillDays: d.nextRefillDays } : {}) } : {}),
+    ...(paid ? { paidThisYear: paid } : {}),
+    fillsThisYear: line.fills.filter((f) => f.date?.startsWith(year)).length,
+    fills: [...line.fills].reverse().map((f) => fillOf(index, f, line.name)),
+    changes: [...line.changes].reverse().map((c) => ({ ...(c.date ? { date: c.date } : {}), text: changeText(c), id: c.before })),
   };
 }
 
-/** "2 of 5 refills left", "No refills left", "1 refill left". */
-export function refillsText(r: NonNullable<MedicinePage['refills']>): string {
-  if (r.left === 0) return r.allowed ? `No refills left of ${r.allowed}` : 'No refills left';
-  return r.allowed !== undefined ? `${r.left} of ${r.allowed} refills left` : `${r.left} ${r.left === 1 ? 'refill' : 'refills'} left`;
+/**
+ * When it runs out and its refills, for a list everyone may see: by medrec's
+ * `derived.open`, worked out without the private fills, and the refills of a
+ * prescription none of whose fills is private.
+ */
+export function openSupply(index: PersonIndex, ids: readonly string[]): { runsOut?: string; refills?: { left: number; allowed: number } } {
+  const line = lineOf(index, ids);
+  if (!line) return {};
+  const p = current(line.prescriptions);
+  const shown = !!p && !recordsPrivate(index, [p.record, ...p.fills]) && p.refillsLeft !== undefined && p.refillsAllowed !== undefined;
+  return { ...(line.open.runsOut ? { runsOut: line.open.runsOut } : {}), ...(shown ? { refills: { left: p.refillsLeft!, allowed: p.refillsAllowed! } } : {}) };
 }
 
-/** "$12.40 this year", "$12.40 this year, and 1 fill that does not say". */
-export function paidText(p: NonNullable<MedicinePage['paidThisYear']>): string {
-  return `${formatMoney(p.total)}${p.unsaid ? `, and ${p.unsaid === 1 ? '1 fill that does not say' : `${p.unsaid} fills that do not say`}` : ''}`;
+/** "2 of 5 refills left", "No refills left of 3". */
+export function refillsText(r: { left: number; allowed: number }): string {
+  return r.left === 0 ? `No refills left of ${r.allowed}` : `${r.left} of ${r.allowed} ${r.allowed === 1 ? 'refill' : 'refills'} left`;
+}
+
+/** "$15.00 for 3 fills", and how many of this year's fills say no amount. */
+export function paidText(sums: { paid: Money; fills: number }[], fillsThisYear: number): string {
+  const counted = sums.reduce((t, s) => t + s.fills, 0);
+  const parts = sums.map((s) => `${formatMoney(s.paid)} for ${s.fills === 1 ? '1 fill' : `${s.fills} fills`}`);
+  const unsaid = fillsThisYear - counted;
+  return `${parts.join(' and ')}${unsaid > 0 ? `; ${unsaid === 1 ? '1 fill says' : `${unsaid} fills say`} no amount` : ''}`;
 }

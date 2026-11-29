@@ -1,6 +1,8 @@
 // A medicine's own page: what it is and who prescribed it, whether it is
 // taken, then refills, when it runs out and what it cost, its fills and how it
-// changed, each fill opening its record.
+// changed, each fill opening its record. The dates and the year's sum are
+// medrec's, worked out from the fills, and the page says so, with no word of
+// anything being due.
 
 import { called } from '../model/people';
 import { formatMoney } from '../model/records';
@@ -15,21 +17,32 @@ import { privateOf } from './health';
 type MedicineRoute = Extract<Route, { name: 'medicine' }>;
 
 const dotted = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
-
-const estimated = (day: string) => [`About ${dateText(day)}`, h('span', { class: 'small muted' }, ' (estimated)')];
+const supply = (days: number) => (days === 1 ? '1 day’s supply' : `${days} days’ supply`);
+const about = (day: string) => `About ${dateText(day)}`;
 
 function fillRow(person: string, f: MedicineFill): HTMLElement {
   return row({
-    route: { name: 'item', person, id: f.record.id },
+    route: { name: 'item', person, id: f.id },
     title: f.date ? dateText(f.date) : 'Undated fill',
-    meta: dotted([f.pharmacy, f.quantity, f.daysSupply ? (f.daysSupply === 1 ? '1 day’s supply' : `${f.daysSupply} days’ supply`) : null]),
-    aside: f.paid ? h('span', { class: 'amount' }, formatMoney(f.paid)) : null,
+    meta: dotted([f.product ?? null, f.pharmacy, f.quantity, f.daysSupply !== undefined ? supply(f.daysSupply) : null, f.paidFromClaim ? 'paid as its claim says' : null]),
+    aside: [f.paid ? h('span', { class: 'amount' }, formatMoney(f.paid)) : null, privateChip(f.private)],
   });
 }
 
-function headCard(person: string, p: MedicinePage, today: string, area: string | undefined): HTMLElement {
+/** What medrec worked out, said as such: from the newest fill and its days' supply. */
+function workedOut(p: MedicinePage): HTMLElement | null {
+  if (!p.runsOut && !p.paidThisYear) return null;
+  const how = [
+    p.runsOut ? 'when it runs out from the last fill and its days’ supply' : null,
+    p.nextRefill && p.nextRefillDays ? `the next refill ${p.nextRefillDays} days before, as pharmacies allow` : null,
+    p.paidThisYear ? 'what was paid from the fills that say it' : null,
+  ].filter(Boolean);
+  return h('p', { class: 'small muted' }, `medrec works out ${how.join(', ')}.`);
+}
+
+function headCard(person: string, p: MedicinePage, area: string | undefined): HTMLElement {
   const status = p.taking ? chip('Taking', 'ok') : chip('Not taking', 'muted');
-  const prescriber = p.prescriber && p.prescribedBy ? link({ name: 'provider', person, id: p.prescribedBy.id, field: 'prescriber' }, p.prescriber) : (p.prescriber ?? null);
+  const prescriber = p.prescriber && p.prescribedBy ? link({ name: 'provider', person, id: p.prescribedBy, field: 'prescriber' }, p.prescriber) : (p.prescriber ?? null);
   return h(
     'section',
     { class: 'card' },
@@ -39,11 +52,14 @@ function headCard(person: string, p: MedicinePage, today: string, area: string |
     kv([
       ['Taking', p.taking ? undefined : p.since ? `No, not since ${dateText(p.since)}` : 'No'],
       ['Refills', p.refills ? refillsText(p.refills) : undefined],
-      ['Next refill', p.nextRefill ? estimated(p.nextRefill < today ? today : p.nextRefill) : undefined],
-      ['Runs out', p.runsOut ? estimated(p.runsOut) : undefined],
-      ['Paid this year', p.paidThisYear ? paidText(p.paidThisYear) : undefined],
-      ['Pharmacy', p.pharmacy ? link({ name: 'provider', person, id: p.pharmacy.record.id, field: 'pharmacy' }, p.pharmacy.name) : undefined],
+      ['Prescription', p.validUntil ? (p.validUntil.past ? `Ended ${dateText(p.validUntil.day)}` : `Good until ${dateText(p.validUntil.day)}`) : undefined],
+      ['Next refill', p.nextRefill ? about(p.nextRefill) : undefined],
+      ['Runs out', p.runsOut ? about(p.runsOut) : undefined],
+      ['Paid this year', p.paidThisYear ? paidText(p.paidThisYear, p.fillsThisYear) : undefined],
+      ['Pharmacy', p.pharmacy ? link({ name: 'provider', person, id: p.pharmacy.record, field: 'pharmacy' }, p.pharmacy.name) : undefined],
     ]),
+    workedOut(p),
+    p.unsaid ? h('p', { class: 'small muted' }, p.unsaid) : null,
   );
 }
 
@@ -52,21 +68,15 @@ export function medicineView(ctx: Ctx, route: MedicineRoute): HTMLElement {
   const idx = ctx.store.index(route.person);
   const back = person ? h('p', null, link({ name: 'health', who: route.person }, icon('back', 16), ` ${called(person)}`)) : null;
   if (!person || !idx) return card({}, empty('This person is not in the records folder.'));
-  const today = localDay(ctx.now());
-  const p = medicinePage(idx, route.id, today);
+  const p = medicinePage(idx, route.id, localDay(ctx.now()));
   if (!p) return h('div', { class: 'stack' }, back, card({}, empty('This medicine is not in the index. It may have been merged or removed by medrec.')));
   return h(
     'div',
     { class: 'stack' },
     back,
-    headCard(route.person, p, today, privateOf(idx, p.item)),
+    headCard(route.person, p, privateOf(idx, p.item)),
     card({ title: 'Fills' }, p.fills.length ? p.fills.map((f) => fillRow(route.person, f)) : empty('No fill of it is in these records.')),
-    p.changes.length
-      ? card(
-          { title: 'Changes' },
-          [...p.changes].reverse().map((c) => row({ route: { name: 'item', person: route.person, id: c.record.id }, title: c.text, meta: dateText(c.date) })),
-        )
-      : null,
+    p.changes.length ? card({ title: 'Changes' }, p.changes.map((c) => row({ route: { name: 'item', person: route.person, id: c.id }, title: c.text, meta: c.date ? dateText(c.date) : null }))) : null,
     card({ title: 'Its records' }, h('p', null, link({ name: 'item', person: route.person, id: p.item.latest.id }, 'The newest record of it'), h('span', { class: 'small muted' }, ` · ${count(p.item.records.length, 'record')} in all`))),
   );
 }
