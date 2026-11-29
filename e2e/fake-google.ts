@@ -128,6 +128,11 @@ export class FakeGoogle {
     return [...this.nodes.values()].filter((n) => n.parent === id);
   }
 
+  /** Another folder beside the records folder, with nothing of medrec's in it. */
+  addFolder(name: string): string {
+    return this.add({ name, mimeType: FOLDER_MIME, parent: this.nodes.get(this.rootId)!.parent, byApp: false }).id;
+  }
+
   /** The folder at a path; `make` adds the folders that are missing, as medrec would. */
   private folderAt(parts: string[], make = false): Node | undefined {
     let dir = this.nodes.get(this.rootId)!;

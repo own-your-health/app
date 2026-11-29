@@ -49,7 +49,8 @@ export function joinedView(j: Joined, onOpen: () => void): HTMLElement {
   return h(
     'div',
     { class: 'stack narrow' },
-    h('h1', null, j.names.length ? `These are the records of ${andList(j.names)}` : 'These are a household’s records'),
+    // Focused when drawn, so a screen reader starts at whose records these are.
+    h('h1', { tabindex: '-1' }, j.names.length ? `These are the records of ${andList(j.names)}` : 'These are a household’s records'),
     card(
       {},
       h(

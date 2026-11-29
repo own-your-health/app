@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT, FakeGoogle, FOLDER_NAME, OTHER_USER, USER } from './fake-google';
+import { CLIENT, FakeGoogle, FOLDER_NAME, OTHER_CLIENT, OTHER_USER, USER } from './fake-google';
 
 // People with access, inviting someone and the invitation's link, against a
 // stand-in for Google and Drive (fake-google.ts). The app shares with no one
@@ -50,7 +50,10 @@ test('every page of the invitation fits a 320 px screen', async ({ page }) => {
   await page.getByRole('link', { name: 'Continue' }).click();
   await expect(page.locator('main h1')).toHaveText('You choose what they can do');
   expect(await wide(), 'role').toBe(0);
-  await page.getByRole('radio', { name: /Editor/ }).check();
+  // Anywhere on the card chooses it, not only its radio.
+  await page.locator('.role-editor li').first().click();
+  await expect(page.getByRole('radio', { name: 'Editor', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Editor', exact: true })).toHaveAccessibleDescription(/^For someone who keeps the records with you/);
   await page.getByRole('link', { name: 'Continue as Editor' }).click();
   await expect(page.locator('main h1')).toHaveText('Share the folder in Drive');
   expect(await wide(), 'drive').toBe(0);
@@ -84,6 +87,8 @@ test('the owner sees who Drive says has access, invites someone in three steps, 
   await expect(page.getByRole('radio', { name: /Viewer/ })).toBeChecked();
   await expect(page.getByRole('link', { name: 'Continue as Viewer' })).toBeVisible();
   await page.getByRole('radio', { name: /Editor/ }).check();
+  // The choice is in the address, so a redraw keeps it.
+  await expect(page).toHaveURL(/#\/access\/invite\/role\?role=editor$/);
   await page.getByRole('link', { name: 'Continue as Editor' }).click();
 
   // Step 3: the steps name the role, and only a Viewer's mention downloading.
@@ -96,13 +101,39 @@ test('the owner sees who Drive says has access, invites someone in three steps, 
   await expect(steps.nth(2)).toHaveText('Choose Viewer.');
   await expect(steps.last()).toContainText('leave downloading on for viewers');
 
-  // Google's page shares it with Pat; the app reads back who is new.
+  // Google's page shares it with Pat; the app reads back everyone, Pat marked new.
   google.sharedWith.push(PAT);
   await page.getByRole('link', { name: 'I have shared it' }).click();
   await expect(page.locator('main h1')).toHaveText('What Drive says now');
-  await expect(rows(page).locator('.row-title')).toHaveText(['Pat Sample']);
-  await expect(rows(page).first()).toContainText('New');
+  await expect(rows(page).locator('.row-title')).toHaveText(['Robin Example', 'Pat Sample', 'Sam Example']);
+  await expect(rows(page).filter({ hasText: 'New' }).locator('.row-title')).toHaveText(['Pat Sample']);
+  await expect(page.getByRole('status')).toHaveText('Drive lists one person new.');
   await expect(page.locator('.setup-link')).toHaveText(`${baseURL}#/setup/${encodeURIComponent(CLIENT)}/join/${google.rootId}`);
+
+  // Back to step 1 and on again: what Drive said when it began is kept.
+  await open(page, '#/access/invite');
+  await expect(page.locator('main h1')).toHaveText('Before you invite someone');
+  await open(page, '#/access/invite/done');
+  await expect(rows(page).filter({ hasText: 'New' }).locator('.row-title')).toHaveText(['Pat Sample']);
+
+  // General access opened on Google's page is said first.
+  google.sharedWith.push({ id: 'anyoneWithLink', type: 'anyone', role: 'reader' });
+  const look = page.getByRole('button', { name: 'Look again' });
+  await look.focus();
+  await look.press('Enter');
+  await expect(page.locator('main')).toContainText('Anyone with the link can view this folder.');
+  await expect(page.getByRole('status')).toHaveText('Anyone with the link can open this folder. Drive lists one person new.');
+  await expect(look).toBeFocused();
+});
+
+test('a new invitation starts afresh, and one whose start is lost calls no one new', async ({ page }) => {
+  await signIn(page);
+  // Straight to the end, as after a reload: everyone is listed, no one marked.
+  await open(page, '#/access/invite/done');
+  await expect(rows(page).locator('.row-title')).toHaveText(['Robin Example', 'Sam Example']);
+  await expect(page.locator('main')).toContainText('The app cannot tell who is new');
+  await expect(page.locator('main')).not.toContainText('remove it in Drive now');
+  await expect(rows(page).filter({ hasText: 'New' })).toHaveCount(0);
 });
 
 test('removing someone is done on Google’s page, and the app reads back that it was', async ({ page }) => {
@@ -113,7 +144,24 @@ test('removing someone is done on Google’s page, and the app reads back that i
   await expect(page.locator('main')).toContainText('Drive lists sam@example.com as a Viewer');
   google.sharedWith.splice(1, 1);
   await page.getByRole('button', { name: 'Look again' }).click();
-  await expect(page.locator('main')).toContainText('Drive no longer lists them');
+  await expect(page.locator('main')).toContainText('Drive no longer lists sam@example.com');
+  await expect(page.locator('main')).toContainText('Drive lists no group and no general access that would let them in.');
+});
+
+test('How to remove names the person from its own read, and says what Drive does not show', async ({ page }) => {
+  await signIn(page);
+  const sam = google.sharedWith[1]!.id;
+  await open(page, `#/access/remove/${sam}`);
+  await expect(page.locator('main h1')).toHaveText('Remove Sam Example');
+  await expect(page.locator('main ol li').nth(1)).toHaveText('Beside sam@example.com, open the menu and choose Remove access.');
+  // Still open to anyone with the link: not "can open nothing".
+  google.sharedWith.splice(1, 1, { id: 'anyoneWithLink', type: 'anyone', role: 'reader' });
+  await page.getByRole('button', { name: 'Look again' }).click();
+  await expect(page.locator('main')).toContainText('The folder is also open beyond the people Drive lists');
+  await expect(page.locator('main')).toContainText('Anyone with the link can view this folder.');
+  // An id Drive never listed.
+  await open(page, '#/access/remove/0000000000000000000');
+  await expect(page.locator('main')).toContainText('Drive lists no one by the id in this page’s address');
 });
 
 test('an account that may not share the folder is told whose it is, and sees no one', async ({ page }) => {
@@ -142,6 +190,37 @@ test('the invited person reads what the link is, signs in, and is told whose rec
   await page.getByRole('button', { name: 'Open the records' }).click();
   await expect(page.locator('.signin-notice')).toHaveText(NOTICE);
   await expect(page).toHaveURL(/#\/$/);
+});
+
+test('an invitation to another folder asks before taking the place of the one this device has', async ({ page }) => {
+  await signIn(page);
+  const other = google.addFolder('Someone Else’s Records');
+  await open(page, `#/join/${other}`);
+  await expect(page.locator('main h2')).toHaveText('Open another records folder?');
+  await page.getByRole('button', { name: `Keep “${FOLDER_NAME}”` }).click();
+  await expect(page.locator('.signin-notice')).toHaveText(NOTICE);
+  await expect(page).toHaveURL(/#\/$/);
+
+  // Taking it, when it cannot be opened, keeps this device's folder.
+  await open(page, `#/join/${other}`);
+  await page.getByRole('button', { name: 'Open “Someone Else’s Records”' }).click();
+  await expect(page.locator('main h2')).toHaveText('That folder could not be opened');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('own-your-health-app.folder') ?? 'null'))).toEqual({ id: google.rootId, name: FOLDER_NAME });
+  await page.getByRole('button', { name: `Open “${FOLDER_NAME}”` }).click();
+  await expect(page.locator('.signin-notice')).toHaveText(NOTICE);
+});
+
+test('an invitation naming another client still explains itself, and one cut short says so', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate((c) => localStorage.setItem('own-your-health-app.client_id', c), OTHER_CLIENT);
+  await page.goto(`./#/setup/${CLIENT}/join/${google.rootId}`);
+  await page.getByRole('button', { name: 'Use the link’s client' }).click();
+  await expect(page.locator('main h1')).toHaveText('You are invited to a household’s health records');
+  expect(google.signIns).toEqual([]);
+
+  await page.goto(`./#/setup/${CLIENT}/join/1AbC`);
+  await expect(page.locator('main h2')).toHaveText('This invitation link is cut short');
+  expect(google.signIns).toEqual([]);
 });
 
 test('an account the folder is not shared with is told so, and can use another', async ({ page }) => {
