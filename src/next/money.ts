@@ -70,7 +70,12 @@ export function billPrivate(idx: PersonIndex, doc: MedDocument, event?: PersonEv
   return paperPrivate(idx, doc.id) ?? (event && (inVisit(idx, doc.id) || takenOut(idx, doc.id)) ? undefined : event?.private);
 }
 
-/** The visit a bill is in: by medrec's events, and for a source's bill (0.9.15) the one bills.json names, its events not holding it. */
+/**
+ * The visit a bill is in: by medrec's events, and for a source's bill (0.9.15
+ * and later) the one bills.json names. The app's events do not hold it: 0.9.17
+ * makes it a member of medrec's event, and `fromMedrec` leaves that member to
+ * bills.json.
+ */
 export function billEvent(idx: PersonIndex, events: PersonEvent[], doc: MedDocument): PersonEvent | undefined {
   const source = idx.bills?.states.get(doc.id)?.source;
   return source ? (source.event ? events.find((x) => x.event.id === source.event) : undefined) : events.find((x) => eventOf([x.event], doc.id));
