@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { CLIENT, FakeGoogle, FOLDER_NAME, OTHER_CLIENT, OTHER_USER, USER } from './fake-google';
 
@@ -147,6 +148,21 @@ test('a reload after sharing, partway through, says it cannot tell who is new', 
   await expect(rows(page).locator('.row-title')).toHaveText(['Robin Example', 'Pat Sample', 'Sam Example']);
 });
 
+test('a reload on step 2 shows step 1 at its own address, so Continue goes on', async ({ page }) => {
+  await signIn(page);
+  await open(page, '#/access');
+  await page.getByRole('link', { name: 'Invite someone' }).click();
+  await page.getByLabel('I have asked every adult whose records are in this folder.').check();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await expect(page.locator('main h1')).toHaveText('You choose what they can do');
+  await page.reload();
+  await expect(page.locator('main h1')).toHaveText('Before you invite someone');
+  await expect(page).toHaveURL(/#\/access\/invite$/);
+  await page.getByLabel('I have asked every adult whose records are in this folder.').check();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await expect(page.locator('main h1')).toHaveText('You choose what they can do');
+});
+
 test('a new invitation starts afresh, and one whose start is lost calls no one new', async ({ page }) => {
   await signIn(page);
   // Straight to the end, as after a reload: everyone is listed, no one marked.
@@ -236,6 +252,29 @@ test('an invitation to another folder asks before taking the place of the one th
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('own-your-health-app.folder') ?? 'null'))).toEqual({ id: google.rootId, name: FOLDER_NAME });
   await page.getByRole('button', { name: `Open “${FOLDER_NAME}”` }).click();
   await expect(page.locator('.signin-notice')).toHaveText(NOTICE);
+});
+
+test('an invited folder that needs a newer app leaves this device its own', async ({ page }) => {
+  await signIn(page);
+  const household = JSON.parse(readFileSync(new URL('../public/demo/household.json', import.meta.url), 'utf8')) as { schema: string };
+  const newer = google.addFolder('Newer Records', { 'household.json': JSON.stringify({ schema: household.schema, format: 999, people: [] }) });
+  await open(page, `#/join/${newer}`);
+  await page.getByRole('button', { name: 'Open “Newer Records”' }).click();
+  await expect(page.getByRole('heading', { name: 'Update the app' })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('own-your-health-app.folder') ?? 'null'))).toEqual({ id: google.rootId, name: FOLDER_NAME });
+  await page.getByRole('button', { name: `Open “${FOLDER_NAME}”` }).click();
+  await expect(page.locator('.signin-notice')).toHaveText(NOTICE);
+  await expect(page).toHaveURL(/#\/$/);
+});
+
+test('a cut-short invitation opened on the folder chooser goes back to it', async ({ page }) => {
+  await page.goto(`./?client=${CLIENT}`);
+  await expect(page.locator('.row', { hasText: FOLDER_NAME })).toBeVisible();
+  await open(page, '#/join/1AbC');
+  await expect(page.locator('main h2')).toHaveText('This invitation link is cut short');
+  await page.getByRole('button', { name: 'Go on without it' }).click();
+  await expect(page.locator('.row', { hasText: FOLDER_NAME })).toBeVisible();
+  expect(google.signIns).toHaveLength(1);
 });
 
 test('an invitation naming another client still explains itself, and one cut short says so', async ({ page }) => {

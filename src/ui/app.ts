@@ -349,8 +349,18 @@ export class App {
       name: 'message',
       title: CUT_SHORT_TITLE,
       text: CUT_SHORT_TEXT,
-      actions: [button('Go on without it', () => (history.replaceState(null, '', `${location.pathname}${location.search}#/`), this.resume()))],
+      actions: [button('Go on without it', () => void this.withoutInvitation())],
     });
+  }
+
+  /** Leaves a cut-short invitation: signed in, for the folder this device has, or the chooser; else to sign in. */
+  private async withoutInvitation(): Promise<void> {
+    history.replaceState(null, '', `${location.pathname}${location.search}#/`);
+    if (!this.drive || !this.token) return this.resume();
+    if (this.store) return this.show({ name: 'ready' });
+    const saved = getFolder();
+    if (saved) return this.openFolder(saved);
+    this.show({ name: 'folder' });
   }
 
   /**
@@ -431,7 +441,7 @@ export class App {
         // Kept, so the updated app opens it; an invitation's folder is not,
         // as its address still names it and the device keeps the one it had.
         if (!invited) setFolder(f);
-        return this.outOfDate(e.message);
+        return this.outOfDate(e.message, false, invited);
       }
       const text = await whyNotOpened(this.drive, f.id, e, this.user.email);
       if (invited) {
@@ -487,7 +497,7 @@ export class App {
    * Else the page says to update, with nothing of the folder on any screen,
    * open sheets and toasts included.
    */
-  private async outOfDate(text: string, looked = false): Promise<void> {
+  private async outOfDate(text: string, looked = false, invited?: { id: string; previous: FolderSetting | null }): Promise<void> {
     this.store = null;
     this.rereads = null;
     this.demoMac = null;
@@ -504,8 +514,14 @@ export class App {
     }
     const more =
       site.kind === 'failed' ? ' The app’s site could not be reached to look for a newer app. Check the connection and look again.' : looked && site.kind === 'same' ? ' There is no newer app yet. Look again later.' : '';
-    const choose = this.drive && !this.demo ? [button('Choose a folder', () => (setFolder(null), this.show({ name: 'folder' })))] : [];
-    this.show({ name: 'message', title: 'Update the app', text: text + more, focus: true, actions: [button('Look for an update', () => void this.outOfDate(text, true), { primary: true }), ...choose] });
+    // An invitation's folder was never saved: the device's own stays on offer.
+    const previous = invited?.previous;
+    const choose = !this.drive || this.demo
+      ? []
+      : previous
+        ? [button(`Open “${previous.name}”`, () => void this.keep(previous))]
+        : [button('Choose a folder', () => (invited ? history.replaceState(null, '', href({ name: 'home' })) : setFolder(null), this.show({ name: 'folder' })))];
+    this.show({ name: 'message', title: 'Update the app', text: text + more, focus: true, actions: [button('Look for an update', () => void this.outOfDate(text, true, invited), { primary: true }), ...choose] });
   }
 
   private startPolling(): void {

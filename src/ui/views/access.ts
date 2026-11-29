@@ -331,6 +331,8 @@ function doneStep(ctx: Ctx, opts: AccessOpts, route: Extract<Route, { name: 'inv
 export function inviteView(ctx: Ctx, opts: AccessOpts, route: Extract<Route, { name: 'invite' }>): HTMLElement {
   // Choosing and sharing come after every adult was asked; what Drive says after can be looked at again any time.
   const step = (route.step === 'role' || route.step === 'drive') && !asked ? 'before' : route.step;
+  // The address says step 1 too, or its Continue would link to where it already is.
+  if (step !== route.step) history.replaceState(null, '', href({ name: 'invite', step: 'before' }));
   const steps: Record<InviteStep, () => (HTMLElement | null)[]> = {
     before: () => beforeStep(ctx, opts, step !== route.step),
     role: () => roleStep(route),
