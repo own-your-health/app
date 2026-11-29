@@ -590,7 +590,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.11 (`follows` in
+- The app follows medrec's contract up to 0.9.13 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -614,7 +614,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.11"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.13"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -865,6 +865,28 @@ dropped from the address.
   bill that is not private). Where `views.json` itself can't be used, one line
   names them all and the line across the top says why (below). A list medrec is still writing is read for again,
   as code names are.
+
+  A bill whose amount due medrec inferred, an invoice's only amount
+  (`amount_due_from` on the paper's `statement` or in `bills.json`, medrec
+  0.9.13 and later; any value counts), says "inferred: the invoice’s only
+  amount" wherever that amount shows: Home, the paper, its visit, the provider page,
+  Bills, Worth a call (whose words to say then speak of an invoice that shows
+  the amount) and search. A bill with a `conflict` in `bills.json` (0.9.13 and
+  later; any `reason`) was put in its visit by its date alone, and what was
+  paid on it is what one claim of another visit says you owe. It stays paid
+  when the list says it is settled, with no **Mark paid**, but it settles
+  nothing of its own visit. It is listed under **Paid, maybe for another
+  visit** on Bills instead of Paid, and its paper, its visit and the provider
+  page say "Paid $40.00. That matches what you owed for another visit, so it
+  may not be for this one.", naming that visit, linked where the page allows.
+  A bill only partly paid stays open and says the same of what was paid, there
+  and wherever it is listed: Home (a row of several bills says a payment on one
+  may be for another visit), Bills' **Due now**, **Check before paying** and
+  **Marked paid**, and Worth a call's card and **Worth a look**. Where no amount
+  of the payment reads, or a shared screen holds back a private receipt's, it
+  says "Partly paid." instead of the amount.
+  A shared screen names it only when neither the visit nor its claim is
+  private.
 
   **Mark paid** is beside each bill with something left to pay: on Bills, on
   Worth a call, on the visit, on the bill itself, and on Home past its due

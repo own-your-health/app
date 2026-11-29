@@ -13,6 +13,7 @@ import type { CareEvent } from '../src/next/event';
 import { careEvents } from '../src/next/grouping';
 import { personEvents } from '../src/next/load';
 import { explainedLines } from '../src/next/money';
+import { otherVisit } from '../src/next/conflict';
 import { personNamed } from './demo-data';
 import { DEMO, demoFolderWith } from './helpers';
 
@@ -111,6 +112,14 @@ describe('a visit with a private part', () => {
     expect(at({ placeFrom: 'alias' }, { place: 'Open Hospital', place_from: 'portal' }, told(own))).toEqual([own, 'Open Hospital']);
     expect(at({}, { place_from: 'alias' }, told(own))).toEqual([own, VISIT.place]);
     expect(at({ placeFrom: 'alias' }, { place_from: 'a new way' }, told(own))).toEqual([own, own]);
+  });
+
+  it('is named by what is left of it where a payment on another visit’s bill matches it, on a shared screen', () => {
+    const idx = withParts({ [CLAIM.id]: { display: 'Sample care', lines: [0], says: '1 service not shown' }, [VISIT.id]: { says: '1 service not shown', kind: 'a new kind', title: 'Sample visit' } });
+    const bill = { doc: idx.documents[0]!, payments: [], unread: [], settled: true, conflict: { reason: 'paid_equals_another_claim', event: VISIT.id } };
+    const [own, shared] = [otherVisit(idx, SAMPLE.household, TODAY, bill, false)!, otherVisit(idx, SAMPLE.household, TODAY, bill, true)!];
+    expect([own.title, shared.title]).toEqual([VISIT.title, 'Sample visit']);
+    expect(shared.title).not.toBe(VISIT.title);
   });
 
   it('is of the kind that is left, named for it, with what is expected of that', () => {

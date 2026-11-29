@@ -38,6 +38,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
   const open: Mine<OpenBill>[] = [];
   const unbilled: Mine<Unbilled>[] = [];
   const paid: Mine<PaidBill>[] = [];
+  const doubt: Mine<PaidBill>[] = [];
   const desk: Mine<DeskPayment>[] = [];
   const explained: Mine<Explained>[] = [];
   let loading = 0;
@@ -54,15 +55,17 @@ export function gather(ctx: Ctx, who: string | undefined) {
     open.push(...keep(openBills(idx, mine, today, store.marks), (xs) => sharedOpen(idx, xs)));
     unbilled.push(...keep(unbilledShares(idx, mine, !who), cleared));
     paid.push(...keep(paidBills(idx, mine), (xs) => forShared(idx, xs)));
+    doubt.push(...keep(paidBills(idx, mine, true), (xs) => forShared(idx, xs)));
     desk.push(...keep(deskPayments(idx, mine), sharedDesk));
     explained.push(...keep(explainedLines(idx, mine, today), cleared));
   }
   open.sort((a, b) => byDue(a.item, b.item));
   unbilled.sort((a, b) => b.item.event.event.start.localeCompare(a.item.event.event.start));
   paid.sort((a, b) => (b.item.bill.date ?? '').localeCompare(a.item.bill.date ?? ''));
+  doubt.sort((a, b) => (b.item.bill.date ?? '').localeCompare(a.item.bill.date ?? ''));
   desk.sort((a, b) => (receiptDay(b.item.receipt) ?? '').localeCompare(receiptDay(a.item.receipt) ?? ''));
   explained.sort((a, b) => b.item.event.event.start.localeCompare(a.item.event.event.start));
-  return { today, open, unbilled, paid, desk, explained, loading };
+  return { today, open, unbilled, paid, doubt, desk, explained, loading };
 }
 
 /** What everyone's lists say of private items, whether or not there are any; one person's lists hold theirs. */

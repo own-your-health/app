@@ -293,10 +293,10 @@ export interface PaidBill {
   private?: string;
 }
 
-/** Bills that are paid, newest first. One that asked for nothing is not. */
-export function paidBills(idx: PersonIndex, events: PersonEvent[]): PaidBill[] {
+/** Bills that are paid, newest first. One that asked for nothing is not. `doubt` lists instead those whose payment matches another visit's claim (inDoubt). */
+export function paidBills(idx: PersonIndex, events: PersonEvent[], doubt = false): PaidBill[] {
   return billList(idx)
-    .filter((b) => b.settled && b.payments.length)
+    .filter((b) => b.settled && b.payments.length && !!b.conflict === doubt)
     .map((bill): PaidBill => {
       const event = events.find((x) => eventOf([x.event], bill.doc.id));
       const area = billPrivate(idx, bill.doc, event);
@@ -304,6 +304,12 @@ export function paidBills(idx: PersonIndex, events: PersonEvent[]): PaidBill[] {
       return { bill, ...(cents !== undefined ? { cents } : {}), ...(event ? { event } : {}), ...(area ? { private: area } : {}) };
     });
 }
+
+/** Whether a bill is paid but its payment matches what another visit's claim says you owe, so its own visit is not settled by it. */
+export const inDoubt = (b: Pick<Bill, 'settled' | 'conflict'>): boolean => b.settled && !!b.conflict;
+
+/** Whether what was paid on a bill, all of it or a part, matches what another visit's claim says you owe: said wherever its payments are. */
+export const disputed = (b: Pick<Bill, 'conflict' | 'payments'>): boolean => !!b.conflict && b.payments.length > 0;
 
 /** Worth a call's split of the open bills that don't match their claims. */
 export interface CallsSummary<T> {
