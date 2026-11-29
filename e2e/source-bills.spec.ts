@@ -31,6 +31,21 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
+/**
+ * bills.json with one bill's row changed, under a name of its own, as medrec
+ * names a changed view, so none is read from the app's copy of another.
+ */
+function billWith(id: string, state: Record<string, unknown>): Record<string, string> {
+  const bills = readdirSync(join('test', 'fixtures', 'source-bills', 'views', ASH)).find((f) => f.startsWith('bills.'))!;
+  const view = fixture<{ bills: Record<string, Record<string, unknown>> }>(`source-bills/views/${ASH}/${bills}`);
+  Object.assign(view.bills[id]!, state);
+  const body = JSON.stringify(view);
+  const hash = createHash('md5').update(body).digest('hex');
+  const views = fixture<{ people: Record<string, { files: Record<string, string> }> }>('source-bills/views/views.json');
+  views.people[ASH]!.files['bills.json'] = hash;
+  return { 'views/views.json': JSON.stringify(views), [`views/${ASH}/bills.${hash.slice(0, 12)}.json`]: body };
+}
+
 const go = (page: Page, path: string) => page.goto(`./?demo${path}`);
 const main = (page: Page) => page.locator('main');
 const card = (page: Page, title: string | RegExp) => main(page).locator('.card', { has: page.locator('.card-head h2', { hasText: title }) });
@@ -40,7 +55,8 @@ test('a portal’s bill opens as what it billed and asks, its statement and what
   await expect(main(page).locator('h1')).toHaveText('Example Health');
   await expect(main(page)).toContainText('$10.00 left');
   await expect(main(page)).toContainText('You are responsible for');
-  await expect(main(page)).toContainText('$20.00, payment Sep 22, 2026');
+  await expect(main(page).locator('.kv-row', { hasText: 'You paid' })).toHaveText('You paid$20.00 on Sep 22, 2026');
+  await expect(main(page)).not.toContainText('The bill says paid');
   await expect(main(page)).toContainText('Example Health records the payments on this bill, so it is paid there');
   await expect(main(page).getByRole('button', { name: /Mark paid/ })).toHaveCount(0);
   await expect(card(page, 'Statements').locator('.row')).toHaveCount(1);
@@ -105,21 +121,10 @@ test('a provider’s page counts what a payment paid toward a share with no bill
 });
 
 test('a mark waiting on a statement a portal’s bill lists shows on the bill, not counted, open, paid or cancelled', async ({ page }) => {
-  const bills = readdirSync(join('test', 'fixtures', 'source-bills', 'views', ASH)).find((f) => f.startsWith('bills.'))!;
   const statement = fixture<{ documents: { id: string; doc_type: string }[] }>('source-bills/Ash Example/index.json').documents.find((d) => d.doc_type === 'bill')!.id;
   const checkup = record('bill', '2026-09-03');
   const waiting = {
     '_requests/20261128T120000Z_x_abcdefghijklmnopqrst.json': JSON.stringify({ schema: 'medrec-request/v1', id: 'x_abcdefghijklmnopqrst', requested_at: '2026-11-28T12:00:00Z', requested_by: { name: 'Another device' }, app: { name: 'own-your-health-app', version: '0.1.0' }, paid: { person: ASH, document: statement, on: '2026-11-27', amount: '10.00' } }),
-  };
-  // Each case under a name of its own, as medrec names a changed view, so none is read from the app's copy of another.
-  const as = (state: Record<string, unknown>) => {
-    const view = fixture<{ bills: Record<string, Record<string, unknown>> }>(`source-bills/views/${ASH}/${bills}`);
-    Object.assign(view.bills[checkup]!, state);
-    const body = JSON.stringify(view);
-    const hash = createHash('md5').update(body).digest('hex');
-    const views = fixture<{ people: Record<string, { files: Record<string, string> }> }>('source-bills/views/views.json');
-    views.people[ASH]!.files['bills.json'] = hash;
-    return { 'views/views.json': JSON.stringify(views), [`views/${ASH}/bills.${hash.slice(0, 12)}.json`]: body };
   };
   const cases: [string, Record<string, unknown>][] = [
     ['paid', { status: 'balanced', amount_due: '0.00', left: '0.00', settled: true }],
@@ -127,7 +132,7 @@ test('a mark waiting on a statement a portal’s bill lists shows on the bill, n
     ['open', {}],
   ];
   for (const [name, state] of cases) {
-    await lay(page, { ...sourceBillFiles(), ...as(state), ...waiting });
+    await lay(page, { ...sourceBillFiles(), ...billWith(checkup, state), ...waiting });
     // A new page each time: going to the same address with another hash would keep the folder already read.
     await page.goto('about:blank');
     await go(page, `#/p/${ASH}/r/${checkup}`);
@@ -136,3 +141,29 @@ test('a mark waiting on a statement a portal’s bill lists shows on the bill, n
     await expect(main(page).locator('.chip').first(), name).toHaveText({ open: '$10.00 left', paid: 'Paid', cancelled: 'Cancelled' }[name]!);
   }
 });
+
+test('a portal’s bill paid more than once lists each payment and the total, and the bill’s own figure where it differs', async ({ page }) => {
+  const checkup = record('bill', '2026-09-03');
+  const paid = [
+    { from: 'payment', record: record('payment', '2026-09-22'), on: '2026-09-22', amount: '20.00', currency: 'USD' },
+    { from: 'household', on: '2026-10-01', amount: '10.00', currency: 'USD' },
+  ];
+  await lay(page, { ...sourceBillFiles(), ...billWith(checkup, { paid, paid_total: '30.00', left: '0.00', settled: true }) });
+  await go(page, `#/p/${ASH}/r/${checkup}`);
+  await expect(main(page).locator('.kv-row', { hasText: 'You paid' })).toHaveText('You paid$20.00 on Sep 22, 2026$10.00 on Oct 1, 2026, marked paid$30.00 in all');
+  // The bill itself says $20.00 was paid, which is not what the payments come to.
+  await expect(main(page).locator('.kv-row', { hasText: 'The bill says paid' })).toHaveText('The bill says paid$20.00');
+});
+
+test('a portal’s bill with a payment whose amount was not read gives no total, and keeps the bill’s own figure', async ({ page }) => {
+  const checkup = record('bill', '2026-09-03');
+  const paid = [
+    { from: 'payment', record: record('payment', '2026-09-22'), on: '2026-09-22', amount: '20.00', currency: 'USD' },
+    { from: 'household', on: '2026-10-01', currency: 'USD' },
+  ];
+  await lay(page, { ...sourceBillFiles(), ...billWith(checkup, { paid }) });
+  await go(page, `#/p/${ASH}/r/${checkup}`);
+  await expect(main(page).locator('.kv-row', { hasText: 'You paid' })).toHaveText('You paid$20.00 on Sep 22, 2026Amount not read on Oct 1, 2026, marked paid');
+  await expect(main(page).locator('.kv-row', { hasText: 'The bill says paid' })).toHaveText('The bill says paid$20.00');
+});
+
