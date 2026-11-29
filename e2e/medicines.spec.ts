@@ -32,7 +32,10 @@ test('a medicine’s page says its refills, when it runs out and the year’s co
   await open(page, `#/p/${ASH}/m/${prescribed('Ash Example', '2026-07-20')}`);
   const main = page.locator('main');
   await expect(main.locator('h1')).toHaveText('Lisinopril 20 mg tablet');
-  for (const text of ['1 of 2 refills left', 'Good until Jul 20, 2027', 'About Nov 24, 2026', 'About Dec 1, 2026', '$21.00 for 3 fills']) await expect(main).toContainText(text);
+  for (const text of ['1 of 2 refills left', 'Good until Jul 20, 2027', 'About Dec 1, 2026', '$21.00 for 3 fills']) await expect(main).toContainText(text);
+  // Its next refill, Nov 24, is past: no refill to come is shown.
+  await expect(main).not.toContainText('Next refill');
+  await expect(main).not.toContainText('the next refill');
   const fills = main.locator('section', { has: page.getByRole('heading', { name: 'Fills' }) }).locator('.row');
   await expect(fills).toHaveCount(3);
   await expect(fills.nth(1)).toContainText('Aug 20, 2026');

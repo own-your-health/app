@@ -369,8 +369,11 @@ what each source says, in the lists' words: current, on hold, ended by its
 date, with each source's word and Sources differ; else Taking, or Not taking
 with the day it was last recorded), its refills left,
 the day its prescription is good until (or ended), about when the next refill
-and the last fill's supply run out (ran out, once past), what this year's
-fills cost, and the pharmacy. Health's rows, the Medicines list, Refill and
+and the last fill's supply run out (ran out, once past, and no next refill
+then), what this year's fills cost, and the pharmacy. Where medrec puts
+several prescriptions under one medicine, the status is that of the one the
+page was opened by, and a Prescriptions card lists each with its status,
+opening its record. Health's rows, the Medicines list, Refill and
 a prescriber's or pharmacy's page open it. Below are its fills, newest first, each opening its record, with
 what was handed over where it is not the medicine's name and a fill whose
 amount is its claim's member share marked so, then each change of strength,
@@ -380,10 +383,11 @@ medrec 0.9.18 and later work out in `views/<person id>/medicines.json`
 never that anything is due. Before 0.9.18, or where the file cannot be read,
 the page lists what the records say of its fills and says why the rest is
 missing. A private fill is marked on its person's page; a fill is private
-through its record, its claim or a second claim of its day. A list everyone
-sees takes its numbers from medrec's `derived.open`, worked out without the
-private fills; shows a prescription's refills only from its open counts, and
-says nothing of a
+through its record, its claim or a second claim of its day. Health's medicine
+rows take their numbers from medrec's `derived.open`, worked out without the
+private fills (Refill and Coming up still reckon the run-out day from the last
+fill's days' supply); show a prescription's refills only from its open counts, and
+say nothing of a
 medicine that is private whole, nor anything of a medicine with a fill
 marked after the view was written, since medrec worked out its numbers
 without that mark. A condition, an allergy, a vaccine, a
@@ -1001,7 +1005,9 @@ dropped from the address.
   and is marked Sources differ where they do and Not every source heard where
   one's word is not known. A condition's or an allergy's records of one code
   are one line, named by the newest. Each prescription is its own row, and
-  those of one medicine are a group under its name, with its last fill.
+  those of one medicine are a group under its name, with its last fill (on
+  Health, where medrec says when it runs out, that and any refills left
+  instead).
   Medicines on hold, and those ended by their date, have groups of their own:
   the date ended a prescription no source says is stopped, and a fill after it
   is shown and does not make it current. A fill only a payer's claim tells of

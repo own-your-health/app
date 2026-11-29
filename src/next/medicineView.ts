@@ -10,7 +10,7 @@ import { card, chip, empty, kv, link, row, type Ctx } from '../ui/components';
 import { h, icon } from '../ui/dom';
 import { count, dateText, localDay } from '../ui/format';
 import type { Route } from '../ui/router';
-import { differing, isText, saidLines } from '../ui/standing';
+import { differing, isText, prescriptionOf, saidLines } from '../ui/standing';
 import { medicinePage, paidText, refillsText, type MedicineFill, type MedicinePage } from './medicine';
 import { privateChip } from './moneyParts';
 import { privateOf } from './health';
@@ -31,11 +31,11 @@ function fillRow(person: string, f: MedicineFill): HTMLElement {
 }
 
 /** What medrec worked out, said as such: from the newest fill and its days' supply. */
-function workedOut(p: MedicinePage): HTMLElement | null {
+function workedOut(p: MedicinePage, today: string): HTMLElement | null {
   if (!p.runsOut && !p.paidThisYear) return null;
   const how = [
     p.runsOut ? 'when it runs out from the last fill and its days’ supply' : null,
-    p.nextRefill && p.nextRefillDays ? `the next refill ${p.nextRefillDays} days before, as pharmacies allow` : null,
+    p.nextRefill && p.nextRefill >= today && p.nextRefillDays ? `the next refill ${p.nextRefillDays} days before, as pharmacies allow` : null,
     p.paidThisYear ? 'what was paid from the fills that say it' : null,
   ].filter(Boolean);
   return h('p', { class: 'small muted' }, `medrec works out ${how.join(', ')}.`);
@@ -55,19 +55,37 @@ function headCard(person: string, p: MedicinePage, area: string | undefined, tod
     p.dosage ? h('p', null, p.dosage) : null,
     prescriber ? h('p', { class: 'muted' }, 'Prescribed by ', prescriber) : null,
     st ? differing(st) : null,
+    p.prescriptions.length > 1 ? h('p', { class: 'small muted' }, `Its status is that of ${typeof p.item.latest.fields.dosage === 'string' ? p.item.latest.fields.dosage : prescriptionOf(p.item).replace(/^P/, 'the p')}, one of the ${p.prescriptions.length} prescriptions below.`) : null,
     kv([
       // The newest record's day is when it was last recorded, not when it was stopped.
       ['Taking', st || p.taking ? undefined : p.since ? `No; last recorded ${dateText(p.since)}` : 'No'],
       ['Each source says', said.length ? h('ul', { class: 'said-list' }, said.map((x) => h('li', null, x))) : undefined],
       ['Refills', p.refills ? refillsText(p.refills) : undefined],
       ['Prescription', p.validUntil ? (p.validUntil.past ? `Ended ${dateText(p.validUntil.day)}` : `Good until ${dateText(p.validUntil.day)}`) : undefined],
-      ['Next refill', p.nextRefill ? about(p.nextRefill) : undefined],
+      // A past one is no refill to come, and the page says nothing is due: only an upcoming one is shown.
+      ['Next refill', p.nextRefill && !past(p.nextRefill) ? about(p.nextRefill) : undefined],
       [p.runsOut && past(p.runsOut) ? 'Ran out' : 'Runs out', p.runsOut ? about(p.runsOut) : undefined],
       ['Paid this year', p.paidThisYear ? paidText(p.paidThisYear, p.fillsThisYear) : undefined],
       ['Pharmacy', p.pharmacy ? link({ name: 'provider', person, id: p.pharmacy.record, field: 'pharmacy' }, p.pharmacy.name) : undefined],
     ]),
-    workedOut(p),
+    workedOut(p, today),
     p.unsaid ? h('p', { class: 'small muted' }, p.unsaid) : null,
+  );
+}
+
+/** Where medrec puts several prescriptions under one medicine: each with what the records say of it, opening its record, the one above marked. */
+function prescriptionsCard(person: string, p: MedicinePage, today: string): HTMLElement {
+  const dosage = (m: MedicinePage['item']) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : null);
+  return card(
+    { title: 'Prescriptions' },
+    p.prescriptions.map((m) =>
+      row({
+        route: { name: 'item', person, id: m.latest.id },
+        title: dosage(m) ?? prescriptionOf(m),
+        meta: dotted([m.standing ? isText(m.standing.of, today) : m.active ? 'Taking' : 'Not taking', dosage(m) ? prescriptionOf(m) : null, m.prescriber ? `prescribed by ${m.prescriber}` : null]),
+        aside: m === p.item ? chip('Shown above', 'muted') : null,
+      }),
+    ),
   );
 }
 
@@ -76,15 +94,17 @@ export function medicineView(ctx: Ctx, route: MedicineRoute): HTMLElement {
   const idx = ctx.store.index(route.person);
   const back = person ? h('p', null, link({ name: 'health', who: route.person }, icon('back', 16), ` ${called(person)}`)) : null;
   if (!person || !idx) return card({}, empty('This person is not in the records folder.'));
-  const p = medicinePage(idx, route.id, localDay(ctx.now()));
+  const today = localDay(ctx.now());
+  const p = medicinePage(idx, route.id, today);
   if (!p) return h('div', { class: 'stack' }, back, card({}, empty('This medicine is not in the index. It may have been merged or removed by medrec.')));
   return h(
     'div',
     { class: 'stack' },
     back,
-    headCard(route.person, p, privateOf(idx, p.item), localDay(ctx.now())),
+    headCard(route.person, p, privateOf(idx, p.item), today),
     card({ title: 'Fills' }, p.fills.length ? p.fills.map((f) => fillRow(route.person, f)) : empty('No fill of it is in these records.')),
     p.changes.length ? card({ title: 'Changes' }, p.changes.map((c) => row({ route: { name: 'item', person: route.person, id: c.id }, title: c.text, meta: c.date ? dateText(c.date) : null }))) : null,
-    card({ title: 'Its records' }, h('p', null, link({ name: 'item', person: route.person, id: p.item.latest.id }, 'The newest record of it'), h('span', { class: 'small muted' }, ` · ${count(p.item.records.length, 'record')} in all`))),
+    p.prescriptions.length > 1 ? prescriptionsCard(route.person, p, today) : null,
+    card({ title: 'Its records' }, h('p', null, link({ name: 'item', person: route.person, id: p.newest }, 'The newest record of it'), h('span', { class: 'small muted' }, ` · ${count(p.records, 'record')} in all`))),
   );
 }

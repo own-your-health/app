@@ -37,7 +37,13 @@ export interface MedicineChange {
 }
 
 export interface MedicinePage {
+  /** The prescription the page was opened by, where a medicine has several. */
   item: MedicineItem;
+  /** Every prescription of the medicine, newest first: one, unless medrec puts several under its name. */
+  prescriptions: MedicineItem[];
+  /** How many records the medicine has in all, and its newest. */
+  records: number;
+  newest: string;
   name: string;
   dosage?: string;
   prescriber?: string;
@@ -129,13 +135,15 @@ const current = (ps: MedrecPrescription[]) => ps.find((p) => p.fills.length) ?? 
 export function medicinePage(index: PersonIndex, id: string, today: string): MedicinePage | undefined {
   const lists = medicineList(index, today);
   const all = [...lists.active, ...lists.onHold, ...lists.endedByDate, ...lists.past];
-  const item = all.find((m) => recordsOf(index, m).some((r) => r.id === id));
+  // The prescription the id is, or holds, before any other of its medicine: its status is that one's.
+  const item = all.find((m) => m.latest.id === id) ?? all.find((m) => m.records.some((r) => r.id === id)) ?? all.find((m) => recordsOf(index, m).some((r) => r.id === id));
   if (!item) return undefined;
   const records = recordsOf(index, item);
+  const prescriptions = all.filter((m) => m.heading === item.heading).sort((a, b) => (b.latest.date ?? '').localeCompare(a.latest.date ?? ''));
   const line = lineOf(index, records.map((r) => r.id));
   const newest = [...records].sort(byDate).reverse();
   const year = today.slice(0, 4);
-  const base = { item, name: item.name, taking: item.active, ...(!item.active && newest[0]?.date ? { since: newest[0].date } : {}) };
+  const base = { item, prescriptions, records: records.length, newest: newest[0]?.id ?? item.latest.id, name: item.name, taking: item.active, ...(!item.active && newest[0]?.date ? { since: newest[0].date } : {}) };
   if (!line) {
     const fills = recordFills(index, records);
     const dosage = newest.map((r) => str(r.fields.dosage)).find(Boolean);
@@ -150,7 +158,7 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
       fills,
       fillsThisYear: fills.filter((f) => f.date?.startsWith(year)).length,
       changes: [],
-      unsaid: index.medicinesUnread ?? 'Refills, what was paid and when it runs out come with medrec 0.9.18 and later.',
+      unsaid: index.medicinesUnread ?? (index.medicines ? 'medrec’s list of medicines does not have this one, so refills, what was paid and when it runs out are not shown.' : 'Refills, what was paid and when it runs out come with medrec 0.9.18 and later.'),
     };
   }
   const p = current(line.prescriptions);
