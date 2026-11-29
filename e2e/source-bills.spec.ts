@@ -154,3 +154,16 @@ test('a portal’s bill paid more than once lists each payment and the total, an
   // The bill itself says $20.00 was paid, which is not what the payments come to.
   await expect(main(page).locator('.kv-row', { hasText: 'The bill says paid' })).toHaveText('The bill says paid$20.00');
 });
+
+test('a portal’s bill with a payment whose amount was not read gives no total, and keeps the bill’s own figure', async ({ page }) => {
+  const checkup = record('bill', '2026-09-03');
+  const paid = [
+    { from: 'payment', record: record('payment', '2026-09-22'), on: '2026-09-22', amount: '20.00', currency: 'USD' },
+    { from: 'household', on: '2026-10-01', currency: 'USD' },
+  ];
+  await lay(page, { ...sourceBillFiles(), ...billWith(checkup, { paid }) });
+  await go(page, `#/p/${ASH}/r/${checkup}`);
+  await expect(main(page).locator('.kv-row', { hasText: 'You paid' })).toHaveText('You paid$20.00 on Sep 22, 2026Amount not read on Oct 1, 2026, marked paid');
+  await expect(main(page).locator('.kv-row', { hasText: 'The bill says paid' })).toHaveText('The bill says paid$20.00');
+});
+

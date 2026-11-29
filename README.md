@@ -1072,11 +1072,12 @@ dropped from the address.
   (`paid_more`) with the receipts paid at the desk, and a subscription that
   paid for the time of a visit whose claim still asks a share
   (`subscription_and_share`). A bill's or payment's page shows its amounts,
-  its statements, and what each part of a payment paid for. A bill's page
-  says what was paid once, under **You paid**: each payment on a line of its
-  own, with the total when there is more than one, and the bill's own paid
-  figure only where it differs, as **The bill says paid**; a refund, or a
-  payment a refund undid, says it pays nothing. Both are private as
+  its statements, and what each part of a payment paid for; a refund, or a
+  payment a refund undid, says it pays nothing. A bill's page says what was
+  paid once, under **You paid**: each payment on a line of its own, with the
+  total when there is more than one and every amount was read, and the bill's
+  own paid figure, as **The bill says paid**, only where it differs from that
+  total or there is none. Both are private as
   `private.json` says, by their record id and with a private visit; a bill also
   with a private statement it lists, and a payment with the private claims it
   paid toward. A statement's own page links to its bill and says whether it is

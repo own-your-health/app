@@ -655,8 +655,9 @@ function paidLine(p: BillPayment): string {
 
 /**
  * What was paid on a portal's bill, said once: each payment on a line of its
- * own, and the total under them when there is more than one. The bill's own
- * paid figure is kept apart, as "The bill says paid", only where it differs.
+ * own, and the total under them when there is more than one and every amount
+ * was read. The bill's own paid figure is kept apart, as "The bill says paid",
+ * where it differs from that total or there is no total to compare it with.
  */
 function paidRows(r: MedRecord, bill: Bill | undefined): [string, Child][] {
   const payments = bill?.payments ?? [];
@@ -664,10 +665,12 @@ function paidRows(r: MedRecord, bill: Bill | undefined): [string, Child][] {
   const cents = counted.reduce((t, p) => t + (toCents(p.amount) ?? 0), 0);
   const currency = counted.find((p) => p.amount)?.amount?.currency;
   const own = asMoney(r.fields.patient_paid);
+  // A payment whose amount was not read leaves the total unknown, not short.
+  const read = counted.length > 0 && counted.every((p) => toCents(p.amount) !== undefined);
   const lines = payments.map((p) => h('div', null, paidLine(p)));
   return [
-    ['You paid', payments.length ? [lines, payments.length > 1 && counted.length ? h('div', null, `${formatMoney(fromCents(cents, currency))} in all`) : null] : undefined],
-    ['The bill says paid', own && toCents(own) !== cents ? formatMoney(own) : undefined],
+    ['You paid', payments.length ? [lines, payments.length > 1 && read ? h('div', null, `${formatMoney(fromCents(cents, currency))} in all`) : null] : undefined],
+    ['The bill says paid', own && (!read || toCents(own) !== cents) ? formatMoney(own) : undefined],
   ];
 }
 
