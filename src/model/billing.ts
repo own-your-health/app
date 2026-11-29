@@ -187,9 +187,13 @@ function sourceBill(index: PersonIndex, docs: Map<string, MedDocument>, id: stri
  * (`detail`) that names the bill, by its amount, or the payment's own when it
  * has that one part and no amount there. bills.json also puts on a bill a
  * payment that only equals what is owed, the same way (0.9.16); such a payment
- * names no bill, and is not counted here.
+ * names no bill, and is not counted here. From 0.9.17 bills.json says how
+ * each was matched (`by`), and only those its detail names count.
  */
 function namedCents(index: PersonIndex, payment: string, bill: string): number {
+  // medrec 0.9.17 and later say how each application was matched: only those by the payment's own detail count.
+  const told = index.bills?.payments.find((p) => p.record === payment)?.applied.filter((a) => a.bill === bill && a.by) ?? [];
+  if (told.length) return told.filter((a) => a.by === 'detail').reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
   const r = index.records.find((x) => x.id === payment && x.kind === 'payment');
   const parts = Array.isArray(r?.fields.detail) ? r.fields.detail.flatMap((d) => (isObject(d) ? [d] : [])) : [];
   return parts
