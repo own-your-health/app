@@ -567,6 +567,7 @@ export class Store {
    */
   private async loadChanges(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
     if (views === null || this.viewsError) return;
+    this.changeViews = { views, household };
     await Promise.all(
       this.household.people.map(async (p) => {
         const index = this.indexes.get(p.id);
@@ -582,18 +583,50 @@ export class Store {
           };
           const months = await read('changes.json');
           if (months === undefined) return;
-          index.changeMonths = parseChangeIndex(months);
-          const entries = [];
-          for (const m of index.changeMonths.slice(0, 2)) {
-            const raw = await read(`changes-${m.month}.json`);
-            if (raw !== undefined) entries.push(...parseChanges(raw, p.id));
-          }
-          index.changes = entries.sort((a, b) => b.at.localeCompare(a.at));
+          index.changeMonths = parseChangeIndex(months, p.id);
+          index.changes = [];
+          index.changesRead = new Set();
+          for (const m of index.changeMonths.slice(0, 2)) await this.readChangeMonth(p, index, m.month, read);
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} changes`);
         }
       }),
     );
+  }
+
+  /** The views changes were read by, so an older month can be read when it is opened. */
+  private changeViews?: { views: Record<string, unknown>; household: Promise<string | null | undefined> };
+
+  private async readChangeMonth(p: Person, index: PersonIndex, month: string, read: (file: ViewFile) => Promise<unknown>): Promise<void> {
+    const raw = await read(`changes-${month}.json`);
+    if (raw === undefined) return;
+    index.changes = [...(index.changes ?? []), ...parseChanges(raw, p.id)].sort((a, b) => b.at.localeCompare(a.at));
+    index.changesRead?.add(month);
+  }
+
+  /** Reads a month of changes for everyone who has one not read yet. False when there was none to read. */
+  async changeMonth(month: string): Promise<boolean> {
+    const from = this.changeViews;
+    if (!from) return false;
+    let any = false;
+    await Promise.all(
+      this.household.people.map(async (p) => {
+        const index = this.indexes.get(p.id);
+        if (!index?.changeMonths?.some((m) => m.month === month) || index.changesRead?.has(month)) return;
+        any = true;
+        const read = async (file: ViewFile): Promise<unknown> => {
+          const view = viewOf(from.views, p.id, file);
+          if (!view || (await this.viewState(p, view, from.household))) return undefined;
+          return (await readJson(this.folder, `views/${p.id}/${view.name}`)) ?? undefined;
+        };
+        try {
+          await this.readChangeMonth(p, index, month, read);
+        } catch {
+          index.changesRead?.add(month);
+        }
+      }),
+    );
+    return any;
   }
 
   /** Null when the folder holds the files medrec wrote a person's view from, and the view file it names; else why not. */

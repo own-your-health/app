@@ -3,10 +3,11 @@
 // `changes-YYYY-MM.json` (`medrec-changes/v1`) its entries, newest first.
 // An entry names records and papers by id and fields by name, never a value.
 // `open` is the same entry's counts without the private ids, for shared
-// screens. The shape is medrec's proposal; its contract comes with 0.9.19.
+// screens. A kind is a record kind, "document" or "event".
 import { FolderError, isObject } from './parse';
 
 export const CHANGES_SCHEMA = 'medrec-changes/v1';
+export const CHANGES_INDEX_SCHEMA = 'medrec-changes-index/v1';
 
 export type ChangeBy = 'import' | 'reindex' | 'upgrade' | 'mark' | 'edit';
 export type DerivedWhat = 'bill_settled' | 'no_longer_current' | 'now_current' | 'result_flagged' | 'new_share_owed';
@@ -26,7 +27,8 @@ export interface ChangeEntry {
   id: string;
   at: string;
   medrec?: string;
-  by: { kind: ChangeBy; cli?: string; from?: string; backfilled?: string };
+  /** `source` is the household.json source an import came from. */
+  by: { kind: ChangeBy; cli?: string; source?: string; from?: string; backfilled?: string };
   added: string[];
   changed: { id: string; fields: string[]; why?: string }[];
   removed: { id: string; why?: string }[];
@@ -78,7 +80,7 @@ function entry(v: unknown): ChangeEntry[] {
       id: v.id as string,
       at: v.at as string,
       ...(text(v.medrec) ? { medrec: v.medrec as string } : {}),
-      by: { kind: by.kind as ChangeBy, ...(text(by.cli) ? { cli: by.cli as string } : {}), ...(text(by.from) ? { from: by.from as string } : {}), ...(text(by.backfilled) ? { backfilled: by.backfilled as string } : {}) },
+      by: { kind: by.kind as ChangeBy, ...(text(by.cli) ? { cli: by.cli as string } : {}), ...(text(by.source) ? { source: by.source as string } : {}), ...(text(by.from) ? { from: by.from as string } : {}), ...(text(by.backfilled) ? { backfilled: by.backfilled as string } : {}) },
       ...items(v.records, v.documents),
       derived,
       counts: all,
@@ -87,9 +89,10 @@ function entry(v: unknown): ChangeEntry[] {
   ];
 }
 
-/** changes.json: the months that have entries, newest first. */
-export function parseChangeIndex(raw: unknown): ChangeMonth[] {
-  if (!isObject(raw)) throw new FolderError('malformed', 'it is not medrec’s list of changes.');
+/** changes.json, for this person: the months that have entries, newest first. */
+export function parseChangeIndex(raw: unknown, person: string): ChangeMonth[] {
+  if (!isObject(raw) || raw.schema !== CHANGES_INDEX_SCHEMA) throw new FolderError('malformed', 'it is not medrec’s list of changes.');
+  if (raw.person !== person) throw new FolderError('malformed', 'it is for someone else.');
   return list(raw.months)
     .flatMap((m) => (isObject(m) && typeof m.month === 'string' && /^\d{4}-\d{2}$/.test(m.month) ? [{ month: m.month, ...(text(m.at) ? { at: m.at as string } : {}) }] : []))
     .sort((a, b) => b.month.localeCompare(a.month));

@@ -18,6 +18,9 @@ const SHOWN = 8;
 /** When this browser last opened Updates, as it was when this page load first opened it. */
 let sinceAtOpen: string | null | undefined;
 
+/** The months this page load asked the store to read. */
+const asked = new Set<string>();
+
 /** The time Updates was last opened, before this page load opened it. */
 export function updatesSince(): string | null {
   return sinceAtOpen === undefined ? getUpdatesSeen() : sinceAtOpen;
@@ -35,9 +38,11 @@ function lineRow(l: UpdateLine): HTMLElement {
 
 function linePage(ctx: Ctx, l: UpdateLine, idx: PersonIndex): HTMLElement {
   const name = (id: string) => idx.records.find((r) => r.id === id)?.display ?? idx.documents.find((d) => d.id === id)?.title ?? 'A paper';
-  const kindOf = (id: string) => idx.records.find((r) => r.id === id)?.kind ?? (idx.documents.some((d) => d.id === id) ? 'document' : 'record');
+  const kindOf = (id: string) => idx.records.find((r) => r.id === id)?.kind ?? (idx.documents.some((d) => d.id === id) ? 'document' : id.startsWith('e_') ? 'event' : 'record');
   const what = (id: string) => noun(kindOf(id), 1).replace(/^1 /, '');
-  const item = (id: string, meta: string): HTMLElement => row({ route: { name: 'item', person: l.person.id, id }, title: name(id), meta });
+  const event = (id: string) => idx.events?.events.find((e) => e.id === id);
+  const item = (id: string, meta: string): HTMLElement =>
+    kindOf(id) === 'event' ? row({ route: { name: 'event', person: l.person.id, id }, title: event(id)?.title ?? 'A visit', meta }) : row({ route: { name: 'item', person: l.person.id, id }, title: name(id), meta });
   const added = [...new Set(l.entries.flatMap((e) => e.added))];
   const changed = l.entries.flatMap((e) => e.changed);
   const removed = l.entries.flatMap((e) => e.removed);
@@ -81,7 +86,18 @@ export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
   const head = h('h1', null, 'Updates');
   if (!anyView) return h('div', { class: 'stack' }, head, card({}, empty('medrec 0.9.19 and later say what each load added, changed and removed. These records were written by an older medrec.')));
   if (route.month) {
-    const of = lines.filter((l) => l.day.startsWith(route.month!));
+    const month = route.month;
+    const unread = ctx.store.household.people.some((p) => {
+      const idx = ctx.store.index(p.id);
+      return idx?.changeMonths?.some((m) => m.month === month) && !idx.changesRead?.has(month);
+    });
+    // An older month is read when it is opened, then drawn again.
+    if (unread && !asked.has(month)) {
+      asked.add(month);
+      void ctx.store.changeMonth(month).then(() => ctx.render(), () => ctx.render());
+    }
+    if (unread) return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), h('h1', null, monthName(month)), card({}, empty('Reading this month’s changes…')));
+    const of = lines.filter((l) => l.day.startsWith(month));
     return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), h('h1', null, monthName(route.month)), card({}, of.length ? of.map(lineRow) : empty('Nothing changed this month, or it is older than the app reads.')), privateLine('Private items show only on their person’s own pages.'));
   }
   const fresh = since ? lines.filter((l) => l.entries.some((e) => e.at > since)) : [];

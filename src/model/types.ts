@@ -281,6 +281,8 @@ export interface PersonIndex {
   changes?: ChangeEntry[];
   /** The months medrec lists changes for, newest first. */
   changeMonths?: ChangeMonth[];
+  /** The months whose entries are in `changes`. */
+  changesRead?: Set<string>;
 }
 
 export interface PersonText {

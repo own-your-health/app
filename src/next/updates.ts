@@ -38,6 +38,7 @@ const NOUNS: Record<string, [string, string]> = {
   invoice: ['bill', 'bills'],
   message: ['message', 'messages'],
   document: ['paper', 'papers'],
+  event: ['visit', 'visits'],
 };
 
 export const noun = (kind: string, n: number): string => {
@@ -52,7 +53,7 @@ const DERIVED: Record<DerivedWhat, (n: string, many: boolean) => string> = {
   result_flagged: (n, many) => (many ? `${n} flagged out of range` : 'a result flagged out of range'),
   new_share_owed: (n, many) => (many ? `${n} with a new share owed` : 'a new share owed'),
 };
-const DERIVED_KIND: Record<DerivedWhat, string> = { bill_settled: 'invoice', no_longer_current: 'condition', now_current: 'condition', result_flagged: 'result', new_share_owed: 'claim' };
+const DERIVED_KIND: Record<DerivedWhat, string> = { bill_settled: 'invoice', no_longer_current: 'condition', now_current: 'condition', result_flagged: 'result', new_share_owed: 'event' };
 
 function sum(into: KindCounts, from: KindCounts): void {
   for (const [k, n] of Object.entries(from)) into[k] = (into[k] ?? 0) + n;
@@ -106,7 +107,8 @@ export function openEntry(idx: PersonIndex, e: ChangeEntry): ChangeEntry | undef
 function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): string {
   switch (e.by.kind) {
     case 'import': {
-      const s = sources.find((x) => x.cli === e.by.cli && (!x.person || x.person === person)) ?? sources.find((x) => x.cli === e.by.cli);
+      // Two sources can share a CLI: the entry names its source.
+      const s = sources.find((x) => x.id === e.by.source) ?? sources.find((x) => x.cli === e.by.cli && x.person === person);
       return s ? sourceName(s) : (e.by.cli ?? 'A source');
     }
     case 'upgrade':
