@@ -4,7 +4,7 @@
 // noticing, Recently, then Quiet, which counts what is not news and links to
 // it. Hand to a doctor is a dense sheet in a clinician's terms. Private items
 // show on their person's own page, marked; they stay off everyone's view,
-// counted, and off the sheet unless turned on.
+// which says so in one fixed line, and off the sheet unless turned on.
 
 import { rangeText, rangeWords, unitText, verdict } from '../model/result';
 import { rangeFor } from '../model/flags';
@@ -25,7 +25,7 @@ import { recordsOf } from '../model/lists';
 import { coverageOf, currentOf, doctorSheet, healthOf, icdOf, openTo, privateOf, resultPrivate, trendOf, type HealthItems, type SheetSection } from './health';
 import { privateChip } from './moneyParts';
 import { refillsDue, vaccineNeeds } from './needs';
-import { anyLeftOff, heldNotes } from './shared';
+import { heldNotes } from './shared';
 import { conditionName, secondTitle } from '../model/codeNames';
 import { isHeld, whyHeld } from '../model/private';
 import { called } from '../model/people';
@@ -208,13 +208,12 @@ function personPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
   );
 }
 
-/** Everyone: a card per person, private items left off and counted. */
+/** Everyone: a card per person, private items left off, with one line that says so whether or not any is. */
 function everyonePage(ctx: Ctx): HTMLElement {
   const store = ctx.store;
   const today = localDay(ctx.now());
-  // Each private item once, by person and item: a medicine and its refill are one.
-  const kept = new Set<string>();
-  const nothing = (words: string) => (anyLeftOff(store) ? 'Nothing listed here' : words);
+  // The same words whether or not anything is left off.
+  const nothing = () => 'Nothing listed here';
   const cards = store.household.people.map((p) => {
     const idx = store.index(p.id);
     if (!idx) return card({ title: called(p) }, h('p', { class: 'small muted' }, store.indexErrors.has(p.id) ? 'Their records could not be read.' : 'Loading their records…'));
@@ -223,27 +222,20 @@ function everyonePage(ctx: Ctx): HTMLElement {
     // What is current of the records a shared screen may show.
     const current = currentOf(idx, today, openTo(idx));
     const cov = coverageOf(idx);
-    const shared = <T>(xs: T[], priv: (x: T) => string | undefined, key: (x: T) => string) =>
-      xs.filter((x) => {
-        if (!priv(x)) return true;
-        kept.add(`${p.id}|${key(x)}`);
-        return false;
-      });
-    for (const x of [...h0.conditions, ...h0.allergies]) if (privateOf(idx, x)) kept.add(`${p.id}|${x.key}`);
-    for (const m of [...h0.medicines, ...h0.onHold, ...h0.endedByDate]) if (privateOf(idx, m)) kept.add(`${p.id}|${m.heading}`);
+    const shared = <T>(xs: T[], priv: (x: T) => string | undefined) => xs.filter((x) => !priv(x));
     const [conditions, medicines, allergies] = [current.conditions, underHeadings(current.medicines), current.allergies];
-    const noticing = shared(h0.noticing, (x) => resultPrivate(idx, x), (x) => x.series.key);
+    const noticing = shared(h0.noticing, (x) => resultPrivate(idx, x));
     const v = vaccineNeeds(p.birth_date, idx, today);
-    const refills = shared(refillsDue(idx, today), (r) => r.private, (r) => r.medicine.heading);
+    const refills = shared(refillsDue(idx, today), (r) => r.private);
     const dueNames = [...(v?.due ?? []).map((d) => d.name), ...(v?.flu ? ['Flu'] : []), ...refills.map((r) => `${r.medicine.name} refill`)];
     const next = v?.visits[0];
     // Named as on the person's own Due: one dose by name, several by the visit's age.
     const one = next?.doses.length === 1 ? next.doses[0] : undefined;
     const coming = next ? `${one ? `${one.name}, dose ${one.next.dose}` : next.months !== undefined ? `${next.months}-month vaccines` : count(next.doses.length, 'vaccine dose')} from ${dateText(next.from)}` : null;
     const lines: [string, Child][] = [
-      ['Due', [dueNames.length ? `${count(dueNames.length, 'item')}: ${dueNames.join(', ')}` : nothing('Nothing now'), coming ? `. Next: ${coming}` : ''].join('')],
-      ['Current', [conditions.length ? count(conditions.length, 'condition') : null, medicines.length ? count(medicines.length, 'medicine') : null, allergies.length ? count(allergies.length, 'allergy', 'allergies') : null].filter(Boolean).join(', ') || nothing('Nothing in these records')],
-      ['Worth noticing', noticing.length ? noticing.map((x) => x.series.name).join(', ') : nothing('Nothing out of range')],
+      ['Due', [dueNames.length ? `${count(dueNames.length, 'item')}: ${dueNames.join(', ')}` : nothing(), coming ? `. Next: ${coming}` : ''].join('')],
+      ['Current', [conditions.length ? count(conditions.length, 'condition') : null, medicines.length ? count(medicines.length, 'medicine') : null, allergies.length ? count(allergies.length, 'allergy', 'allergies') : null].filter(Boolean).join(', ') || nothing()],
+      ['Worth noticing', noticing.length ? noticing.map((x) => x.series.name).join(', ') : nothing()],
     ];
     return card(
       { title: called(p), actions: chip(cov.words, cov.kind === 'records_and_claims' ? 'ok' : 'attention') },
@@ -257,7 +249,7 @@ function everyonePage(ctx: Ctx): HTMLElement {
     { class: 'stack health' },
     ...head(ctx, 'Health', 'Where each person stands: what is due, what is current, and what is worth a look.', undefined),
     ...cards,
-    kept.size ? h('p', { class: 'small muted' }, `${count(kept.size, 'private item')} ${kept.size === 1 ? 'is' : 'are'} kept off this shared view. Each shows on its person’s own Health.`) : null,
+    h('p', { class: 'small muted' }, 'Private items show only on their person’s own Health.'),
     ...heldNotes(ctx, 'this shared view'),
   );
 }
