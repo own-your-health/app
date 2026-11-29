@@ -344,6 +344,23 @@ test.describe('medrec 0.9.13’s bills', () => {
     await expect(page.locator('.event-settled')).toHaveCount(0);
   });
 
+  test('a bill partly paid with what another visit owed says so wherever it is listed, worth a call too', async ({ page }) => {
+    // Sam's Example Billing bill of Aug 1, 2026 asks $120.00 for the Jul 9 lab tests. $56.40 of it was paid on
+    // Aug 15: what the May 20, 2026 office visit's claim says Sam owes, a visit that ended within 183 days before the bill.
+    const BILLING = docOf('Sam Example', '120.00');
+    const PARTLY = 'Paid $56.40. That matches what you owed for another visit (Office visit, May 20, 2026), so it may not be for this one.';
+    await lay(page, withBills(SAM, {}, (b) => Object.assign(b.bills[BILLING]!, { paid: [{ from: 'household', on: '2026-08-15', amount: '56.40', currency: 'USD' }], paid_total: '56.40', left: '63.60', settled: false, conflict: { reason: 'paid_equals_another_claim', claim: 'r_qhumesekrfxz5lnpjmlz', event: 'e_zhonep6pktvnbsmq5gwu' } })));
+    await go(page, `#/p/${SAM}/e/e_zhonep6pktvnbsmq5gwu`);
+    await expect(page.locator('.event .result-value')).toHaveText('You owe $56.40');
+    await go(page, `#/money/bills?who=${SAM}`);
+    await expect(card(page, 'Check before paying').locator('.row', { hasText: 'Example Billing' })).toContainText(PARTLY);
+    await expect(card(page, 'Paid, maybe for another visit')).toHaveCount(0);
+    await go(page, `#/money/calls?who=${SAM}`);
+    await expect(page.locator('.call', { hasText: 'Example Billing' }).locator('.bill-conflict')).toHaveText('Paid $56.40. That matches what you owed for another visit, Office visit, May 20, 2026, so it may not be for this one.');
+    await go(page, '');
+    await expect(page.locator('.home-bill', { hasText: 'Lab tests, Jul 9' })).toContainText(PARTLY);
+  });
+
   test('everyone’s Bills does not name the other visit when it is private', async ({ page }) => {
     const views = demoJson<{ people: Record<string, { files: Record<string, string> }> }>('views/views.json');
     const was = `views/${ROBIN}/private.${views.people[ROBIN]!.files['private.json']!.slice(0, 12)}.json`;

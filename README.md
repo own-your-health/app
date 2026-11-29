@@ -879,6 +879,9 @@ dropped from the address.
   visit** on Bills instead of Paid, and its paper, its visit and the provider
   page say "Paid $40.00. That matches what you owed for another visit, so it
   may not be for this one.", naming that visit, linked where the page allows.
+  A bill only partly paid stays open and says the same of what was paid, there
+  and wherever it is listed: Home, and Bills' **Due now**, **Check before
+  paying**, **May be paid** and **Marked paid**, and its card on Worth a call.
   A shared screen names it only when neither the visit nor its claim is
   private.
 

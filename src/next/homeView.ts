@@ -20,7 +20,8 @@ import { recentCard } from './calendarView';
 import { eventRoute, eventWhen } from './eventView';
 import { markButton, markNote } from './markPaid';
 import { INFERRED } from '../model/billing';
-import { mayBePaid, NO_CLAIM_EXPECTED, openBills, overdueLabel, PAID_ELSEWHERE, partText, sharedOpen, worthACall, type OpenBill } from './money';
+import { conflictText, otherVisit } from './conflict';
+import { disputed, mayBePaid, NO_CLAIM_EXPECTED, openBills, overdueLabel, PAID_ELSEWHERE, partText, sharedOpen, worthACall, type OpenBill } from './money';
 import { billNotes } from './moneyParts';
 import { heldNotes, privateLine } from './shared';
 import { daysBetween, type DoseVisit, type Refill, type VaccineNeeds } from './needs';
@@ -140,7 +141,9 @@ function billRow(ctx: Ctx, g: BillGroup, today: string): HTMLElement {
   const says = first.claimSays === undefined ? 'no claim in these records is for it' : `the ${first.claimSaysVisit ? 'visit’s claims say' : 'claim says'} you owe ${money(first.claimSays)}`;
   const due = g.day === '9999' ? null : `${overdue ? 'was due' : 'due'} ${dayShort(g.day, today)}`;
   const kind = call ? 'Worth a call' : overdue ? overdueLabel(first, unpaid) : bs.length > 1 ? 'Bills to pay' : 'Bill to pay';
-  const part = bs.length === 1 ? [partText(first), markNote(ctx, g.idx, first.bill)] : [];
+  // Home is a shared screen: it names the other visit a payment matches only as such screens may.
+  const paid = disputed(first.bill) ? conflictText(first.bill, otherVisit(g.idx, ctx.store.household, today, first.bill, true)) : partText(first);
+  const part = bs.length === 1 ? [paid, markNote(ctx, g.idx, first.bill)] : [];
   // An amount medrec inferred is said to be, beside it, as everywhere it shows.
   const inferred = bs.some((b) => b.bill.inferred) ? `${bs.length > 1 ? 'an amount' : 'amount'} ${INFERRED}` : null;
   const meta = call
