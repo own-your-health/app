@@ -880,8 +880,11 @@ dropped from the address.
   page say "Paid $40.00. That matches what you owed for another visit, so it
   may not be for this one.", naming that visit, linked where the page allows.
   A bill only partly paid stays open and says the same of what was paid, there
-  and wherever it is listed: Home, and Bills' **Due now**, **Check before
-  paying**, **May be paid** and **Marked paid**, and its card on Worth a call.
+  and wherever it is listed: Home (a row of several bills says a payment on one
+  may be for another visit), Bills' **Due now**, **Check before paying** and
+  **Marked paid**, and Worth a call's card and **Worth a look**. Where no amount
+  of the payment reads, or a shared screen holds back a private receipt's, it
+  says "Partly paid." instead of the amount.
   A shared screen names it only when neither the visit nor its claim is
   private.
 

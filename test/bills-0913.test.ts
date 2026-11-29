@@ -107,6 +107,9 @@ describe('a paid bill whose payment matches another visit’s claim', () => {
     expect([inDoubt(b), disputed(b)]).toEqual([false, true]);
     expect(conflictText(b)).toBe('Paid $20.00. That matches what you owed for another visit, so it may not be for this one.');
     expect(disputed(labOf(labWith({ settled: false, left: usd('53.68'), payments: [] })))).toBe(false);
+    // A payment with no amount, as a shared screen leaves a private receipt's, says nothing of how much.
+    const unread = (settled: boolean) => conflictText({ ...labOf(labWith({ settled, left: usd(settled ? '0.00' : '33.68') })), payments: [{ from: 'receipt' }] });
+    expect([unread(false), unread(true)]).toEqual(['Partly paid. That matches what you owed for another visit, so it may not be for this one.', 'Paid. That matches what you owed for another visit, so it may not be for this one.']);
   });
 
   it('says what was paid, that it matches what you owed for another visit, and names that visit where it may', () => {

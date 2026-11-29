@@ -23,10 +23,11 @@ function paidCents(bill: Bill): number | undefined {
   return known.length ? known.reduce((t, p) => t + toCents(p.amount)!, 0) : undefined;
 }
 
-/** "Paid $40.00." of a bill in doubt. */
+/** "Paid $40.00." of a bill in doubt; where no amount reads (or a shared screen holds back a private receipt's), "Paid." of a settled one and "Partly paid." of one still open. */
 const paidWords = (bill: Bill): string => {
   const cents = paidCents(bill);
-  return cents === undefined ? 'Paid.' : `Paid ${formatMoney(fromCents(cents, bill.left?.currency ?? bill.amount?.currency ?? 'USD'))}.`;
+  if (cents === undefined) return bill.settled ? 'Paid.' : 'Partly paid.';
+  return `Paid ${formatMoney(fromCents(cents, bill.left?.currency ?? bill.amount?.currency ?? 'USD'))}.`;
 };
 
 /** The visit a bill's payment matches, when it is in these records and may be named here: on a shared screen as such screens show it, without its private parts. */

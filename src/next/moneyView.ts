@@ -292,7 +292,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
             row({
               route: m.item.event ? eventRoute(m.person.id, m.item.event.event.id) : { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
               title: m.item.bill.provider ?? 'A provider',
-              meta: [named ? called(m.person) : null, `The bill asks ${money(m.item.claimSays! - m.item.asked)} less than ${saysText(m.item)}. Ask for an itemized bill if you want to be sure.`, inferredText(m.item.bill)].filter(Boolean).join(' · '),
+              meta: [named ? called(m.person) : null, `The bill asks ${money(m.item.claimSays! - m.item.asked)} less than ${saysText(m.item)}. Ask for an itemized bill if you want to be sure.`, inferredText(m.item.bill), disputed(m.item.bill) ? conflictText(m.item.bill, otherVisit(ctx.store.index(m.person.id)!, ctx.store.household, g.today, m.item.bill, named)) : null].filter(Boolean).join(' · '),
               aside: privateChip(m.item.private),
               extra: markOf(ctx, m),
             }),

@@ -150,7 +150,7 @@ function billRow(ctx: Ctx, g: BillGroup, today: string): HTMLElement {
     ? [called(p), says, inferred, ...part, due]
     : [
         called(p),
-        ...(bs.length > 1 ? [count(bs.length, 'bill')] : part),
+        ...(bs.length > 1 ? [count(bs.length, 'bill'), bs.some((b) => disputed(b.bill)) ? 'a payment on one may be for another visit' : null] : part),
         inferred,
         due,
         bs.length > 1 ? null : first.verdict === 'matches' ? 'matches the claim' : first.verdict === 'self_pay' ? NO_CLAIM_EXPECTED.toLowerCase() : null,
