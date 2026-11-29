@@ -12,7 +12,7 @@ import { labTest } from '../../model/labtests';
 import { learnMore } from '../../model/learn';
 import { allergyList, conditionList, CRITICALITY_TEXT, isFill, medicineList, saidOf, statusText, type ItemStanding } from '../../model/lists';
 import { isObject } from '../../model/parse';
-import { AMOUNT_LABELS, asMoney, docTypeLabel, documentTitle, findItem, formatMoney, importFor, isDoseGiven, isHeading, isQuantity, KIND_LABELS, LINE_AMOUNT_ORDER, memberIds, originNames, partSeries, readingOf, resultPoint, str, studyTitle, toCents, UNSAID, valueText } from '../../model/records';
+import { AMOUNT_LABELS, asMoney, docTypeLabel, documentTitle, findItem, formatMoney, fromCents, importFor, isDoseGiven, isHeading, isQuantity, KIND_LABELS, LINE_AMOUNT_ORDER, memberIds, originNames, partSeries, readingOf, resultPoint, str, studyTitle, toCents, UNSAID, valueText } from '../../model/records';
 import { rangeLine, rangePieces, rangeWords, resultContext, unitText, verdict } from '../../model/result';
 import { leftOff, ownText, partSays } from '../../model/parts';
 import { recordTitle, visitTitle } from '../../model/titles';
@@ -23,6 +23,7 @@ import { tidyName } from '../../model/words';
 import { markedList, notShared, partNote, partOfEvent } from '../../next/eventView';
 import { apartControl, markedPayments, paidControl, viewOnlyNote } from '../../next/markPaid';
 import { disputed, paymentText, selfPay, unreadText } from '../../next/money';
+import type { Bill, BillPayment } from '../../model/billing';
 import { conflictNote, otherVisit } from '../../next/conflict';
 import { labelNote } from '../../next/labelView';
 import { providerLink } from '../../next/providerView';
@@ -646,6 +647,33 @@ function otherView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   ];
 }
 
+/** One payment on a portal's bill: "$20.00 on Sep 22, 2026", and how it is known where the provider's records do not say it. */
+function paidLine(p: BillPayment): string {
+  const how = p.from === 'household' ? 'marked paid' : p.from === 'receipt' ? 'receipt' : undefined;
+  return [`${p.amount ? formatMoney(p.amount) : 'Amount not read'}${p.on ? ` on ${dateText(p.on)}` : ''}`, how, p.apart ? 'in another currency' : undefined].filter(Boolean).join(', ');
+}
+
+/**
+ * What was paid on a portal's bill, said once: each payment on a line of its
+ * own, and the total under them when there is more than one and every amount
+ * was read. The bill's own paid figure is kept apart, as "The bill says paid",
+ * where it differs from that total or there is no total to compare it with.
+ */
+function paidRows(r: MedRecord, bill: Bill | undefined): [string, Child][] {
+  const payments = bill?.payments ?? [];
+  const counted = payments.filter((p) => !p.apart);
+  const cents = counted.reduce((t, p) => t + (toCents(p.amount) ?? 0), 0);
+  const currency = counted.find((p) => p.amount)?.amount?.currency;
+  const own = asMoney(r.fields.patient_paid);
+  // A payment whose amount was not read leaves the total unknown, not short.
+  const read = counted.length > 0 && counted.every((p) => toCents(p.amount) !== undefined);
+  const lines = payments.map((p) => h('div', null, paidLine(p)));
+  return [
+    ['You paid', payments.length ? [lines, payments.length > 1 && read ? h('div', null, `${formatMoney(fromCents(cents, currency))} in all`) : null] : undefined],
+    ['The bill says paid', own && (!read || toCents(own) !== cents) ? formatMoney(own) : undefined],
+  ];
+}
+
 /** A source's own bill (0.9.15 and later): what it billed and asks, its statements, and the payments on it; or that its source cancelled it. */
 function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   const bill = portalBill(idx, r.id);
@@ -669,10 +697,9 @@ function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
         ['Insurance paid', money('insurance_paid')],
         ['Adjustments', money('adjustments')],
         ['You are responsible for', gone ? undefined : money('patient_responsibility')],
-        ['You paid', money('patient_paid')],
         ['It says you owe', gone || money('owed') === formatMoney(bill?.left) ? undefined : money('owed')],
         ['Account', str(r.fields.account)],
-        ['Paid', bill?.payments.length ? bill.payments.map((p) => paymentText(p, true)).join(', ') : undefined],
+        ...paidRows(r, bill),
         ['Left to pay', bill && !gone ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
       ]),
       bill ? [markedPayments(ctx, idx, bill), gone ? apartControl(ctx, idx, bill) : paidControl(ctx, idx, bill), gone ? null : viewOnlyNote(ctx, idx, bill)] : null,
