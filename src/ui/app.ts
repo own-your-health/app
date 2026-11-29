@@ -31,6 +31,7 @@ import { moneyView } from '../next/moneyView';
 import { healthView, leaveOutPrivate } from '../next/healthView';
 import { papersView } from '../next/papersView';
 import { eventView } from '../next/eventView';
+import { medicineView } from '../next/medicineView';
 import { providerView } from '../next/providerView';
 import { RECHECK } from '../paper/view';
 
@@ -775,6 +776,8 @@ export class App {
         return itemView(ctx, r.person, r.id);
       case 'event':
         return eventView(ctx, r.person, r.id);
+      case 'medicine':
+        return medicineView(ctx, r);
       case 'provider':
         return providerView(ctx, r);
       case 'health':

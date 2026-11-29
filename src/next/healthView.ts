@@ -20,6 +20,7 @@ import { href, type Route } from '../ui/router';
 import { fillDay, headedRows, isText, listNotes, prescriptionOf, saidLines, standingMeta, standingNote } from '../ui/standing';
 import { eventsCard } from './eventView';
 import { ageWords, refillRow, vaccinesDueRow, visitRow } from './homeView';
+import { medicinePage, refillsText } from './medicine';
 import { coverageOf, currentOf, doctorSheet, healthOf, icdOf, openTo, privateOf, resultPrivate, trendOf, type HealthItems, type SheetSection } from './health';
 import { privateChip } from './moneyParts';
 import { refillsDue, vaccineNeeds } from './needs';
@@ -92,10 +93,15 @@ const dosageOf = (m: MedicineItem) => (typeof m.latest.fields.dosage === 'string
 
 function medicineRow(p: Person, idx: PersonIndex, m: MedicineItem, from: From, today: string, title: string | undefined, fill: string | null): HTMLElement {
   const ended = m.standing?.group === 'endedByDate' ? isText(m.standing.of, today) : null;
+  const page = medicinePage(idx, m.latest.id, today);
+  // When it runs out and the refills left: estimated from its newest fill, and as its records say.
+  const supply = page?.runsOut ? `runs out about ${dateText(page.runsOut)}` : null;
+  const refills = page?.refills ? refillsText(page.refills).replace(/^./, (c) => c.toLowerCase()) : null;
   return row({
-    route: itemRoute(p.id, m.latest.id),
+    route: { name: 'medicine', person: p.id, id: m.latest.id },
     title: title ?? m.name,
-    ...saying(m, from, meta(title === dosageOf(m) ? null : dosageOf(m), m.prescriber ? `prescribed by ${m.prescriber}` : null, ended, fill ?? recorded(m)) || null, privateChip(privateOf(idx, m))),
+    // Where it runs out, that and its refills say more than who prescribed it and its last fill, which its page has.
+    ...saying(m, from, meta(title === dosageOf(m) ? null : (page?.dosage ?? dosageOf(m)), supply ? null : m.prescriber ? `prescribed by ${m.prescriber}` : null, ended, supply ? null : (fill ?? recorded(m)), supply, refills) || null, privateChip(privateOf(idx, m))),
   });
 }
 
