@@ -87,3 +87,18 @@ test('Bills lists the portal’s bill once, beside its claim, and the share a pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
+
+test('a statement a portal’s bill lists links back to it, with what is left', async ({ page }) => {
+  const statement = fixture<{ documents: { id: string; doc_type: string }[] }>('source-bills/Ash Example/index.json').documents.find((d) => d.doc_type === 'bill')!.id;
+  await go(page, `#/p/${ASH}/r/${statement}`);
+  await expect(main(page)).toContainText('Example Health’s bill, $10.00 left to pay');
+  await main(page).getByRole('link', { name: 'Example Health’s bill' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/p/${ASH}/r/${record('bill', '2026-09-03')}`));
+});
+
+test('a provider’s page counts what a payment paid toward a share with no bill', async ({ page }) => {
+  await go(page, `#/p/${ASH}/provider/${record('claim', '2026-10-20')}/provider`);
+  await expect(main(page)).toContainText('Not billed yet');
+  await expect(main(page)).not.toContainText('$60.00');
+  await expect(main(page)).toContainText('$40.00');
+});

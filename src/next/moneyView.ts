@@ -63,7 +63,8 @@ function openRow(ctx: Ctx, m: Mine<OpenBill>, today: string, named: boolean): HT
           'div',
           { class: 'bill-links' },
           link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'),
-          driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive'),
+          // A portal's bill with no statement has no file of its own.
+          b.bill.doc.path ? driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive') : null,
           b.bill.unread.map((r) => link({ name: 'item', person: m.person.id, id: r.id }, 'The receipt')),
         ),
       ),
@@ -257,7 +258,7 @@ function callCard(ctx: Ctx, m: Mine<OpenBill>, shared?: (id: string) => boolean)
     disputed(b.bill) ? conflictNote(m.person.id, b.bill, otherVisit(ctx.store.index(m.person.id)!, ctx.store.household, localDay(ctx.now()), b.bill, named)) : null,
     h('div', { class: 'call-script' }, h('p', { class: 'call-script-label' }, 'What to say'), h('p', null, script(b))),
     s?.phone ? null : h('p', { class: 'small muted' }, phone ? 'The bill’s own phone number isn’t in these records; it is on the paper.' : 'The bill’s phone number isn’t in these records; it is on the paper.'),
-    h('div', { class: 'bill-links' }, link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'), driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive')),
+    h('div', { class: 'bill-links' }, link({ name: 'item', person: m.person.id, id: b.bill.doc.id }, 'The bill'), b.bill.doc.path ? driveLink(ctx, b.bill.doc.path, 'Open the bill in Drive') : null),
     markOf(ctx, m),
   );
   return forBill(el, b.bill.doc.id);

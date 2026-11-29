@@ -114,10 +114,13 @@ export function viewOnlyNote(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElemen
 /** The payments the household marked on a bill, each with its undo, for the bill's own page. */
 export function markedPayments(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElement | null {
   const undoing = new Map(ctx.store.marks.flatMap((m) => (m.request.unpaid?.person === idx.person ? [[m.request.unpaid.payment, m] as const] : [])));
-  const lines = bill.payments.flatMap((p): HTMLElement[] => {
+  // A mark medrec keeps apart on a portal's bill is listed too, saying it is not counted, so it can be undone.
+  const apart = new Set(bill.source?.marked ?? []);
+  const lines = [...bill.payments, ...apart].flatMap((p): HTMLElement[] => {
     const id = p.from === 'household' ? p.id : undefined;
     if (!id) return [];
-    const what = `${[formatMoney(p.amount), 'marked paid'].filter(Boolean).join(' ')}${p.on ? `, ${dateText(p.on)}` : ''}`;
+    const marked = `${[formatMoney(p.amount), 'marked paid'].filter(Boolean).join(' ')}${p.on ? `, ${dateText(p.on)}` : ''}`;
+    const what = apart.has(p) ? `${marked}, not counted: ${bill.provider ?? 'the provider'}’s own records say what is paid on this bill` : marked;
     const asked = undoing.get(id);
     if (asked)
       return [h('div', { class: 'mark-line' }, h('span', { class: 'small' }, asked.taken ? `${what}. ${asked.late ? 'The Mac had read the undo before you took it back, and has undone it.' : 'The Mac has undone it.'}` : `${what}. Undo asked; ${waitText(ctx, asked).replace(/^./, (c) => c.toLowerCase())}`), asked.cancellable ? button('Keep the payment', () => void ctx.cancel(asked), { small: true }) : null)];

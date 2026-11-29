@@ -5,11 +5,11 @@
 // month of a private visit. The Oct 8 payment is marked private.
 import { describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
-import { billList } from '../src/model/billing';
-import { recordPrivate } from '../src/model/private';
+import { billList, portalBill } from '../src/model/billing';
+import { itemPrivate, recordPrivate } from '../src/model/private';
 import { KIND_LABELS } from '../src/model/records';
 import { householdEvents } from '../src/next/calendar';
-import { billEvent, billPrivate, deskPayments, openBills, paidBills, paymentText, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, visitPapers, visitPayments } from '../src/next/money';
+import { billEvent, billPrivate, copiesOf, deskPayments, forShared, paidToward, openBills, paidBills, paymentText, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, visitPapers, visitPayments } from '../src/next/money';
 import { folderOf, sourceBillFiles } from './helpers';
 
 const store = new Store(folderOf(sourceBillFiles()));
@@ -131,3 +131,45 @@ describe('a portal’s payments', () => {
     expect(unbilledShares(idx, events, true).filter((u) => !u.private).map((u) => u.event.event.start)).toEqual(['2026-10-20']);
   });
 });
+
+describe('what the review of 0.9.15 asked', () => {
+  const privacy = idx.privacy!;
+  if (privacy.kind !== 'known') throw new Error('private.json not read');
+  const withPrivate = (kind: 'records' | 'documents' | 'events', id: string): typeof idx => ({ ...idx, privacy: { ...privacy, [kind]: new Map([...privacy[kind], [id, 'household']]) } });
+
+  it('a portal’s private payment says only that it paid, on a shared screen', () => {
+    const paid = paidBills(idx, events).filter((p) => p.bill.doc.id === recheckBill.id);
+    const marked = withPrivate('records', record('payment', '2026-09-25').id);
+    expect(forShared(marked, paid)[0]!.bill.payments).toEqual([{ from: 'payment' }]);
+    expect(forShared(idx, paid)[0]!.bill.payments[0]!.on).toBe('2026-09-25');
+  });
+
+  it('a portal’s bill is private on search with a statement it lists, or its visit', () => {
+    expect(itemPrivate(idx, 'bill', checkupBill.id)).toBeUndefined();
+    expect(itemPrivate(withPrivate('documents', statement.id), 'bill', checkupBill.id)).toBe('household');
+    expect(itemPrivate(withPrivate('events', on('2026-09-03').event.id), 'bill', checkupBill.id)).toBe('household');
+    // A payment, with the private claims it paid toward.
+    const cast = record('payment', '2026-10-20');
+    expect([itemPrivate(idx, 'payment', cast.id), itemPrivate(withPrivate('records', on('2026-10-20').event.claims[0]!.record.id), 'payment', cast.id)]).toEqual([undefined, 'household']);
+  });
+
+  it('a mark made on a statement before its portal’s bill was read stays on the bill, not counted, and a waiting one counts', () => {
+    const mark = { payment: { from: 'household' as const, id: 'pay-1', on: '2026-09-21', amount: { amount: '10.00', currency: 'USD' } }, document: statement.id };
+    const later: typeof idx = { ...idx, bills: { ...idx.bills!, markedOnSource: [mark] } };
+    expect(portalBill(later, checkupBill.id)!.source!.marked).toEqual([mark.payment]);
+    expect(portalBill(idx, checkupBill.id)!.source!.marked).toEqual([]);
+    expect(copiesOf(idx, billList(idx).find((b) => b.doc.id === checkupBill.id)!).has(statement.id)).toBe(true);
+  });
+
+  it('what a visit’s payments paid toward its share is what not_billed says, and a refund pays nothing', () => {
+    const claims = on('2026-10-20').event.claims.map((c) => c.record.id);
+    expect(paidToward(idx, claims).cents).toBe(2000);
+    const said = idx.bills!.notBilled.map((n) => (n.claims.some((c) => claims.includes(c)) ? { ...n, paidToward: { amount: '5.00', currency: 'USD' } } : n));
+    expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: said } }, claims).cents).toBe(500);
+    const unsaid = idx.bills!.notBilled.filter((n) => !n.claims.some((c) => claims.includes(c)));
+    const refund = idx.bills!.payments.map((p) => (p.record === record('payment', '2026-10-20').id ? { ...p, refund: true as const } : p));
+    expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: unsaid } }, claims).cents).toBe(2000);
+    expect(paidToward({ ...idx, bills: { ...idx.bills!, notBilled: unsaid, payments: refund } }, claims).cents).toBe(0);
+  });
+});
+

@@ -4,7 +4,7 @@
 // Technical details, whole, for the data-minded.
 
 import { readJson } from '../../folder';
-import { billList, INFERRED, inferredDue } from '../../model/billing';
+import { billList, INFERRED, inferredDue, portalBill, portalBillOf } from '../../model/billing';
 import { CATEGORY_LABELS, claimAmounts, claimDiagnoses, type ClaimLine, claimLines, claimProvider, placedNotes, revenueText } from '../../model/claims';
 import { conditionName, diagnosisNames, secondTitle } from '../../model/codeNames';
 import { isOutOfRange, rangeFor, resultFlag } from '../../model/flags';
@@ -646,32 +646,36 @@ function otherView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   ];
 }
 
-/** A source's own bill (0.9.15 and later): what it billed and asks, its statements, and the payments on it. */
+/** A source's own bill (0.9.15 and later): what it billed and asks, its statements, and the payments on it; or that its source cancelled it. */
 function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
-  const bill = billList(idx).find((b) => b.doc.id === r.id);
+  const bill = portalBill(idx, r.id);
+  const status = bill?.source?.status ?? str(r.status);
+  const gone = status === 'cancelled';
   const money = (k: string) => formatMoney(asMoney(r.fields[k]));
   const period = isObject(r.fields.service_period) ? r.fields.service_period : undefined;
   const papers = bill?.source?.papers ?? [];
   const event = bill?.medrec?.source?.event;
+  const from = str(r.fields.provider) ?? bill?.provider;
   return [
     head(
       recordTitle(r),
-      bill && !bill.settled && bill.left ? chip(`${formatMoney(bill.left)} left`, 'attention') : bill?.settled ? chip('Paid', 'ok') : null,
-      [KIND_LABELS.bill, bill?.source?.status ? sentence(bill.source.status) : null, dateText(r.date), fromText(ctx, idx, r)],
+      gone ? chip('Cancelled', 'muted') : bill && !bill.settled && bill.left ? chip(`${formatMoney(bill.left)} left`, 'attention') : bill?.settled ? chip('Paid', 'ok') : null,
+      [KIND_LABELS.bill, status ? sentence(status) : null, dateText(r.date), fromText(ctx, idx, r)],
+      gone ? h('p', null, `${from ?? 'The provider'} cancelled this bill, so it is not among the bills and asks for nothing.`) : null,
       kv([
-        ['From', str(r.fields.provider) !== recordTitle(r) ? str(r.fields.provider) : undefined],
+        ['From', from !== recordTitle(r) ? from : undefined],
         ['For care', period && (str(period.start) || str(period.end)) ? [dateText(str(period.start)), str(period.end) && period.end !== period.start ? dateText(str(period.end)) : null].filter(Boolean).join(' to ') : undefined],
         ['Billed', money('billed')],
         ['Insurance paid', money('insurance_paid')],
         ['Adjustments', money('adjustments')],
-        ['You are responsible for', money('patient_responsibility')],
+        ['You are responsible for', gone ? undefined : money('patient_responsibility')],
         ['You paid', money('patient_paid')],
-        ['It says you owe', money('owed') !== formatMoney(bill?.left) ? money('owed') : undefined],
+        ['It says you owe', gone || money('owed') === formatMoney(bill?.left) ? undefined : money('owed')],
         ['Account', str(r.fields.account)],
         ['Paid', bill?.payments.length ? bill.payments.map((p) => paymentText(p, true)).join(', ') : undefined],
-        ['Left to pay', bill ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
+        ['Left to pay', bill && !gone ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
       ]),
-      bill ? [markedPayments(ctx, idx, bill), viewOnlyNote(ctx, idx, bill)] : null,
+      bill ? [markedPayments(ctx, idx, bill), gone ? null : viewOnlyNote(ctx, idx, bill)] : null,
     ),
     event ? card({ title: 'For the visit' }, h('p', null, link({ name: 'event', person: idx.person, id: event }, 'The visit this bill is for'))) : null,
     papers.length ? card({ title: 'Statements' }, papers.map((d) => row({ route: itemRoute(idx.person, d.id), title: documentTitle(d), meta: [docTypeLabel(d.doc_type), dateText(d.date)].filter(Boolean).join(' · ') }))) : null,
@@ -682,6 +686,9 @@ function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
 
 /** A payment a source records (0.9.15 and later): how much, when, and what each part of it paid for. */
 function paymentView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
+  // bills.json says which pay nothing: a refund, and a payment its refund undid.
+  const said = idx.bills?.payments.find((p) => p.record === r.id);
+  const nothing = said?.refunded ? 'Refunded' : said?.refund ? 'Refund' : undefined;
   const period = isObject(r.fields.period) ? r.fields.period : undefined;
   const parts = Array.isArray(r.fields.detail) ? r.fields.detail.flatMap((d) => (isObject(d) ? [d] : [])) : [];
   const forWhat = (d: Record<string, unknown>) => {
@@ -694,8 +701,9 @@ function paymentView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   return [
     head(
       recordTitle(r),
-      null,
+      nothing ? chip(nothing, 'muted') : null,
       [KIND_LABELS.payment, dateText(r.date), fromText(ctx, idx, r)],
+      nothing ? h('p', null, said?.refunded ? 'A refund undid this payment, so it pays nothing toward a bill or a visit.' : 'This is a refund, so it pays nothing toward a bill or a visit.') : null,
       kv([
         ['Amount', formatMoney(asMoney(r.fields.amount))],
         ['To', str(r.fields.provider)],
@@ -703,7 +711,7 @@ function paymentView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
         ['Number', str(r.fields.identifier)],
       ]),
     ),
-    parts.length ? card({ title: 'What it paid' }, parts.map((d) => forWhat(d))) : null,
+    parts.length ? card({ title: nothing ? 'What it was for' : 'What it paid' }, parts.map((d) => forWhat(d))) : null,
     recordTechnical(ctx, idx, r, ['detail']),
   ];
 }
@@ -754,6 +762,9 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
   // One entered in error is in no bill, whatever statement it copies.
   const bill = d.doc_type === 'bill' && !inError ? billList(idx).find((b) => b.doc.id === (same ?? d).id) : undefined;
   const later = bill?.medrec && bill.replacedBy ? idx.documents.find((x) => x.id === bill.replacedBy) : undefined;
+  // A statement a portal's bill lists is that bill's paper: what it owes is on the bill (0.9.15 and later).
+  const portal = d.doc_type === 'bill' && !inError ? portalBillOf(idx, d) : undefined;
+  const portalState = portal ? (portal.source?.status === 'cancelled' ? 'cancelled by the provider' : portal.settled ? 'paid' : portal.left ? `${formatMoney(portal.left)} left to pay` : undefined) : undefined;
   const paper = paperView(ctx, d);
   return [
     h(
@@ -775,6 +786,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
         ['Left to pay', bill && (bill.settled || bill.payments.length) ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
         ['Later statement', later ? ['Its balance includes this one: ', link({ name: 'item', person: idx.person, id: later.id }, documentTitle(later))] : undefined],
         ['Same statement as', same ? link({ name: 'item', person: idx.person, id: same.id }, documentTitle(same)) : undefined],
+        ['Its bill', portal ? [link({ name: 'item', person: idx.person, id: portal.doc.id }, `${portal.provider ?? 'The provider'}’s bill`), portalState ? `, ${portalState}` : ''] : undefined],
         ['Pages', d.pages !== undefined ? String(d.pages) : undefined],
       ]),
       bill && disputed(bill) ? conflictNote(idx.person, bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : null,

@@ -19,7 +19,13 @@ export interface Bill {
   /** The bill's paper; for a source's bill, a stand-in by its record id that its first statement gives a file to, where it lists one. */
   doc: MedDocument;
   /** A source's own bill (0.9.15 and later): its record, its statements and the source's word on it. */
-  source?: { record?: MedRecord; papers: MedDocument[]; status?: string };
+  source?: {
+    record?: MedRecord;
+    papers: MedDocument[];
+    status?: string;
+    /** Payments the household marked on it or a statement it lists, which medrec keeps apart (`marked_on_source`): the source's own records say what is paid. */
+    marked: Payment[];
+  };
   provider?: string;
   /** The statement date, else the document's. */
   date?: string;
@@ -161,7 +167,7 @@ function sourceBill(index: PersonIndex, docs: Map<string, MedDocument>, id: stri
   const payments = medrec.payments.map((p): BillPayment => ({ ...p, ...(p.document && docs.has(p.document) ? { receipt: docs.get(p.document)! } : {}) }));
   return {
     doc,
-    source: { ...(record ? { record } : {}), papers, ...(src.status ? { status: src.status } : {}) },
+    source: { ...(record ? { record } : {}), papers, ...(src.status ? { status: src.status } : {}), marked: markedOn(index, id, src.papers) },
     ...(provider ? { provider } : {}),
     ...(date ? { date } : {}),
     ...(amount ? { amount } : {}),
@@ -189,6 +195,25 @@ function namedCents(index: PersonIndex, payment: string, bill: string): number {
   return parts
     .filter((d) => d.bill === bill)
     .reduce((t, d) => t + (toCents(asMoney(d.amount as Json)) ?? (parts.length === 1 ? (toCents(asMoney(r!.fields.amount)) ?? 0) : 0)), 0);
+}
+
+/** The household's marks medrec kept apart on a source's bill, by the bill or a statement it lists, or a copy of one. */
+export function markedOn(index: PersonIndex, id: string, papers: readonly string[]): Payment[] {
+  const own = new Set([id, ...papers, ...index.documents.filter((d) => d.same_statement_as && papers.includes(d.same_statement_as)).map((d) => d.id)]);
+  return (index.bills?.markedOnSource ?? []).filter((m) => (m.bill && own.has(m.bill)) || (m.document && own.has(m.document))).map((m) => m.payment);
+}
+
+/** A source's bill by its record id, cancelled or not, for its own page and its statements'. */
+export function portalBill(index: PersonIndex, id: string): Bill | undefined {
+  const state = index.bills?.states.get(id);
+  return state?.source ? sourceBill(index, new Map(index.documents.map((d) => [d.id, d])), id, state) : undefined;
+}
+
+/** The source's bill that lists a paper, or the statement it copies. */
+export function portalBillOf(index: PersonIndex, d: MedDocument): Bill | undefined {
+  const ids = new Set([d.id, ...(d.same_statement_as ? [d.same_statement_as] : [])]);
+  const found = [...(index.bills?.states ?? [])].find(([, s]) => s.source?.papers.some((p) => ids.has(p)));
+  return found ? portalBill(index, found[0]) : undefined;
 }
 
 /** Whether a source says it cancelled its bill (FHIR Invoice status). */

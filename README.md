@@ -800,7 +800,8 @@ dropped from the address.
     date. The bills of one visit share a row, but for those worth a call. One
     past its due date says "No payment on file", with "unless it was paid
     elsewhere" beside the claim's verdict, or "Not all paid" and what is paid
-    of it, and has **Mark paid**. The card's head gives how many are open and
+    of it, and has **Mark paid** (but for a portal's own bill, whose payments
+    come with its records). The card's head gives how many are open and
     what they ask. One whose payment is marked, or that a receipt whose amount
     could not be read may be for, is counted in a line of its own and asked
     for no more.
@@ -843,12 +844,14 @@ dropped from the address.
   open bills that ask what their claims say you owe, due date first; those
   to check before paying; the shares the claims say you owe with no bill or
   receipt from the provider yet (a pharmacy's are paid at the counter); and
-  the bills paid, by a receipt ("receipt Apr 20, 2025") or by a payment the
-  household marked ("Marked paid, Nov 20, 2026"). **Worth a call**
+  the bills paid, by a receipt ("receipt Apr 20, 2025"), by a payment in the
+  provider's records ("payment Sep 25, 2026") or by a payment the household
+  marked ("Marked paid, Nov 20, 2026"). **Worth a call**
   (`#/money/calls`) gives each bill that asks more than the claims, or that no
   claim backs, its figures and the words to say on the phone. It then lists
   the bills that ask less, the payments at a visit above what its claims say,
-  and the lines the plan left out of a claim's totals in the last year, which
+  the visits whose claim still asks a share though a subscription paid for
+  their time (**Paid by a subscription**), and the lines the plan left out of a claim's totals in the last year, which
   need nothing. A bill no insurer is billed for (medrec's `self_pay`, 0.9.6 and
   later) is to pay and not worth a call, says "No claim expected", and stands
   for no share of its visit's, whoever sent it. Everyone's view leaves private bills off, and a share whose
@@ -896,7 +899,8 @@ dropped from the address.
   A shared screen names it only when neither the visit nor its claim is
   private.
 
-  **Mark paid** is beside each bill with something left to pay: on Bills, on
+  **Mark paid** is beside each bill with something left to pay, but for a
+  portal's own bill, whose payments come with its records: on Bills, on
   Worth a call, on the visit, on the bill itself, and on Home past its due
   date. It asks for the day and the amount (the day starts from a receipt whose
   amount could not be read; a day to come is refused, since a scheduled payment
@@ -1068,8 +1072,18 @@ dropped from the address.
   (`paid_more`) with the receipts paid at the desk, and a subscription that
   paid for the time of a visit whose claim still asks a share
   (`subscription_and_share`). A bill's or payment's page shows its amounts,
-  its statements, and what each part of a payment paid for. Both are private
-  as `private.json` says, by their record id, and with a private visit.
+  its statements, and what each part of a payment paid for; a refund, or a
+  payment a refund undid, says it pays nothing. Both are private as
+  `private.json` says, by their record id and with a private visit; a bill also
+  with a private statement it lists, and a payment with the private claims it
+  paid toward. A statement's own page links to its bill and says whether it is
+  paid, what is left, or that the provider cancelled it; a cancelled bill's
+  page says so and asks for nothing. Payments the household marked on such a
+  statement before medrec read the portal's bill (`marked_on_source`) are on
+  the bill's page, not counted, each with its Undo, and a mark still waiting
+  for the Mac counts on the bill. What a visit's payments paid toward its
+  share is what `not_billed` says, else the payments the portal applied to its
+  claims, on Money, the visit and the provider's page alike.
 - **About another person.** A chart can hold what is about somebody else: a
   screening a parent answers about themselves, or a result its source says is
   another's. medrec 0.9.9 and later name those items by id (`about_another` in
@@ -1194,7 +1208,9 @@ page count. Papers took the place of each person's list of documents. A
   without those items in the folder, and an empty one always says that nothing
   is listed. Only Money's totals, months and limits count them. An open item
   with a private part is the exception: it says how much it leaves out, and its
-  amounts count, in Costs too (below). A visit that is not private can have
+  amounts count, in Costs too (below). A share that a private payment went
+  toward is left off shared screens altogether, rather than asked for again
+  there. A visit that is not private can have
   private items in it: there it is named, placed and priced by the others.
   medrec's words for it and its place show, unless a private paper says the
   place or, from medrec 0.9.9, the visit's entry in `parts` gives others or none
