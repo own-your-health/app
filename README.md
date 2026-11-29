@@ -1083,8 +1083,9 @@ dropped from the address.
   payment a refund undid, says it pays nothing. A bill's page says what was
   paid once, under **You paid**: each payment on a line of its own, with the
   total when there is more than one and every amount was read, and the bill's
-  own paid figure, as **The bill says paid**, only where it differs from that
-  total or there is none. Both are private as
+  own paid figure, as **The bill says paid**, only where it differs from what
+  the counted payments come to, or where that cannot be worked out (no counted
+  payment, or an amount not read). Both are private as
   `private.json` says, by their record id and with a private visit; a bill also
   with a private statement it lists, and a payment with the private claims it
   paid toward. A statement's own page links to its bill and says whether it is
