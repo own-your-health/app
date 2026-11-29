@@ -83,6 +83,11 @@ export class FakeGoogle {
   audience = CLIENT;
   /** The Google accounts signed in to this browser; none when Google's session ended. */
   accounts = [USER, OTHER_USER];
+  /** Who the records folder is shared with, as Drive's permissions: its owner first. Changed only as Google's own sharing page would. */
+  sharedWith: { id: string; type: string; role: string; emailAddress?: string; displayName?: string }[] = [
+    { id: '01234567890123456789', type: 'user', role: 'owner', emailAddress: USER.emailAddress, displayName: USER.displayName },
+    { id: '11234567890123456789', type: 'user', role: 'reader', emailAddress: OTHER_USER.emailAddress, displayName: OTHER_USER.displayName },
+  ];
   /** The account the person picks when Google shows its chooser. */
   chooses = USER;
   /** The account the current token belongs to. */
@@ -121,6 +126,13 @@ export class FakeGoogle {
 
   private childrenOf(id: string): Node[] {
     return [...this.nodes.values()].filter((n) => n.parent === id);
+  }
+
+  /** Another folder beside the records folder, with only these JSON files in it. */
+  addFolder(name: string, files: Record<string, string> = {}): string {
+    const id = this.add({ name, mimeType: FOLDER_MIME, parent: this.nodes.get(this.rootId)!.parent, byApp: false }).id;
+    for (const [file, content] of Object.entries(files)) this.add({ name: file, mimeType: 'application/json', parent: id, byApp: false, content });
+    return id;
   }
 
   /** The folder at a path; `make` adds the folders that are missing, as medrec would. */
@@ -312,9 +324,11 @@ export class FakeGoogle {
       parents: n.parent ? [n.parent] : [],
       ...(n.content !== undefined ? { size: String(n.content.length) } : {}),
       ...(n.md5 !== undefined ? { md5Checksum: n.md5 } : {}),
-      capabilities: { canEdit: n.byApp, canDelete: n.byApp, canAddChildren: n.mimeType === FOLDER_MIME && !this.viewer && !this.saysNo },
+      capabilities: { canEdit: n.byApp, canDelete: n.byApp, canAddChildren: n.mimeType === FOLDER_MIME && !this.viewer && !this.saysNo, canShare: !this.viewer },
       ownedByMe: !this.viewer,
-      owners: [{ displayName: this.viewer ? USER.displayName : this.account.displayName }],
+      owners: [this.viewer ? USER : this.account],
+      // Drive lists a file's permissions only to an account that may share it.
+      ...(n.id === this.rootId && !this.viewer ? { permissions: this.sharedWith } : {}),
     };
   }
 }

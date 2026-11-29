@@ -82,6 +82,33 @@ the app and Refresh.
    with it last; you can also paste a folder link. Where the account cannot
    open the folder, the app names the account its owner has to share it with.
 
+**Inviting someone.** Settings, **People with access** (`#/access`) lists who
+Google Drive says can open the records folder: each person or group with their
+role (Owner, Editor, Commenter, Viewer), and a warning when anyone with the
+link, or anyone at a domain, can open it. Drive shows that only to an account
+that may share the folder; any other is told whose folder it is and what it may
+do. **Invite someone** goes in three steps: what they will have (everything in
+the folder, private items too, and copies they keep), with a box to tick once
+every adult whose records are there was asked; Viewer or Editor, which the one
+sharing chooses ("Continue as Viewer"); and the steps on Google's own sharing
+page, naming that role (and, for a Viewer, leaving downloading on). The app
+shares with no one and removes no one: Google's page does. After, it reads back
+everyone Drive lists, marking New those it did not list when the invitation
+began, with a warning first if anyone with the link, or anyone at a domain, can
+open the folder. When that start is gone, as after a reload partway through,
+it says it cannot tell who is new. Then it gives the link to send them:
+the setup link with the folder after it,
+`#/setup/<client id>/join/<folder id>`, all after the `#`, so no server gets
+it. **How to remove** gives the steps on Google's page and reads back whether
+Drive still lists them. The read is one Drive call for the folder's owners,
+capabilities and permissions; nothing about access is written.
+
+Opening the link shows what it is before anything goes to Google, then signs
+in, opens that folder and says whose records these are, who shared them and
+whether the account is a Viewer or an Editor. An account the folder is not
+shared with is told so, and can sign in with another. Pasted into the app on an
+iPhone's Home Screen, the link does the same.
+
 An account the folder is shared with as a Viewer reads all of it and asks
 nothing of the Mac: it has no Refresh and no Mark paid, and Settings says why.
 
@@ -611,7 +638,10 @@ tested.
   newer medrec. Update the app to see them.", with that button, and **Choose
   a folder** when signed in to Drive. It adds that there is no newer app yet,
   or that the site could not be reached. Focus moves to its heading, which
-  reads with the text.
+  reads with the text. A folder opened from an invitation link is not saved
+  until it opens: the address still names the invitation, so the updated app
+  follows it, and the device keeps the folder it had. The page then offers to
+  open that folder in place of **Choose a folder**.
 - The site says which contract it follows at
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer

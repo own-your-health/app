@@ -3,6 +3,7 @@
 // server. Ids are medrec's (`p_…`, `r_…`, `d_…`, `m_…`, `s_…`), which name
 // nothing about the person or the record.
 
+import type { InviteRole } from '../model/access';
 import { PROVIDER_FIELDS, type ProviderField } from '../model/providers';
 
 export const SECTIONS = [
@@ -74,10 +75,19 @@ export type Route =
   // Health: each person's standing, one person's page, or the sheet to hand their doctor.
   | { name: 'health'; view?: 'doctor'; who?: string }
   | { name: 'papers'; who?: string }
+  | { name: 'access' }
+  | { name: 'invite'; step: InviteStep; role?: InviteRole }
+  | { name: 'remove'; id: string }
+  | { name: 'join'; folder: string }
   | { name: 'huishouden'; hh: string }
   | { name: 'not_found' };
 
 const ID = /^[a-z]_[a-z2-7]{20}$|^[A-Za-z0-9_.-]{1,80}$/;
+/** A Drive folder's id. */
+const FOLDER_ID = /^[A-Za-z0-9_-]{10,100}$/;
+/** The invitation's steps: before, the role, Google's page, and what Drive says after. */
+export type InviteStep = 'before' | 'role' | 'drive' | 'done';
+const INVITE_STEPS: readonly string[] = ['before', 'role', 'drive', 'done'];
 
 /** Money's pages under its landing, the year: `#/money/<view>`. */
 export const MONEY_VIEWS = ['bills', 'calls', 'events'] as const;
@@ -98,6 +108,14 @@ export function parseRoute(hash: string): Route {
   const [head, a, b, c] = parts;
   if (head === 'settings' && parts.length === 1) return { name: 'settings' };
   if (head === 'sources' && parts.length === 1) return { name: 'sources' };
+  if (head === 'access' && parts.length === 1) return { name: 'access' };
+  if (head === 'access' && a === 'invite' && parts.length <= 3) {
+    const step = (b ?? 'before') as InviteStep;
+    const role = query.get('role');
+    if (INVITE_STEPS.includes(step)) return { name: 'invite', step, ...(role === 'viewer' || role === 'editor' ? { role } : {}) };
+  }
+  if (head === 'access' && a === 'remove' && b && ID.test(b) && parts.length === 3) return { name: 'remove', id: b };
+  if (head === 'join' && a && FOLDER_ID.test(a) && parts.length === 2) return { name: 'join', folder: a };
   if (head === 'costs' && parts.length === 1) return costsRoute(query);
   if (head === 'calendar' && parts.length === 1) return calendarRoute(query);
   if (head === 'health' && (parts.length === 1 || (parts.length === 2 && a === 'doctor'))) {
@@ -264,6 +282,14 @@ export function href(route: Route): string {
       return `#/money${route.view ? `/${route.view}` : ''}${moneyQuery(route)}`;
     case 'health':
       return `#/health${route.view ? `/${route.view}` : ''}${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
+    case 'access':
+      return '#/access';
+    case 'invite':
+      return `#/access/invite${route.step === 'before' ? '' : `/${route.step}`}${route.role ? `?${new URLSearchParams({ role: route.role })}` : ''}`;
+    case 'remove':
+      return `#/access/remove/${encodeURIComponent(route.id)}`;
+    case 'join':
+      return `#/join/${encodeURIComponent(route.folder)}`;
     case 'papers':
       return `#/papers${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
     case 'search':
