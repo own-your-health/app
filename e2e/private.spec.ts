@@ -50,9 +50,14 @@ test('someone whose private list can’t be used is left off every shared screen
     await go(page, path);
     await expect(heldNote(page), path).toHaveText(`Sam’s items are left off ${where}. ${WHY} Sam’s own pages show them.`);
     await expect(page.locator('main'), path).not.toContainText(SAMS);
-    // Nothing held back is counted as private, or can be turned on.
+    // Nothing held back is counted as private, and showing private events does not bring it back.
     await expect(page.locator('main'), path).not.toContainText(/\d private (item|event|paper|claim)/);
-    await expect(page.getByRole('button', { name: 'Show them' }), path).toHaveCount(0);
+    const show = page.getByRole('button', { name: 'Show private events' });
+    if (/^#\/calendar\?(month|view=list)/.test(path)) {
+      await show.click();
+      await expect(page.locator('main'), path).not.toContainText(SAMS);
+      await page.getByRole('button', { name: 'Hide private events' }).click();
+    } else await expect(show, path).toHaveCount(0);
   }
   // Everyone's search: none of Sam's, whatever is searched for.
   await go(page, '#/search?q=vitamin');
@@ -148,7 +153,7 @@ test('what the household marked private stays off, and what it marked not privat
     await expect(heldNote(page), path).toHaveCount(0);
   }
   await go(page, '#/calendar?month=2026-09');
-  await expect(page.locator('.cal-private')).toContainText('1 private event (marked private) is kept off this shared view.');
+  await expect(page.locator('.cal-private')).toContainText('Private events show only on their person’s own calendar.');
   // Its one paper marked not private shows, without the visit.
   await go(page, '#/papers');
   const afterward = page.locator('.row', { hasText: 'After your upper endoscopy' });
@@ -161,7 +166,7 @@ test('what the household marked private stays off, and what it marked not privat
   await expect(page.locator('.row', { hasText: 'After your upper endoscopy' }).locator('.paper-place')).toContainText('With Hospital visit at Example Endoscopy Center');
   // The clinic visit, marked not private, is on the shared calendar; its claim, still private, is on no shared Money list.
   await go(page, '#/calendar?month=2026-11');
-  await expect(page.locator('.cal-private')).toContainText('1 private event (sexual health) is kept off this shared view.');
+  await expect(page.locator('.cal-private')).toContainText('Private events show only on their person’s own calendar.');
   await go(page, '#/money/events');
   await expect(page.locator('main')).not.toContainText('Example Sexual Health');
   // Robin's only allergy is private: the sheet must not say there are none.
@@ -197,9 +202,9 @@ async function holds(page: Page, path: string, without?: string): Promise<string
 }
 
 /** The pages everyone's lists are on, whose words say nothing of how many private items there are. */
-const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/costs'], ['#/search?q=example']];
+const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=list'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/costs'], ['#/search?q=example']];
 
-const PARTS: typeof LISTS = [...LISTS, ['#/calendar?view=list', '.cal-private']];
+const PARTS: typeof LISTS = LISTS;
 /** Everyone's pages of providers the sample's open items name. */
 const PROVIDERS = [
   ['provider', ROBIN, itemId(ROBIN, 'records', (r) => r.kind === 'claim' && r.date === '2026-11-18')],

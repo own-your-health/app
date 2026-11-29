@@ -65,29 +65,31 @@ test('a private event stays off the Everyone calendar until shown, and on its pe
   await open(page, '#/calendar');
   await page.getByRole('link', { name: 'Previous month: October 2026' }).click();
   await expect(page).toHaveURL(/#\/calendar\?month=2026-10$/);
-  await expect(page.locator('.cal-private')).toHaveCount(0);
+  // The same line and button in a month with no private event: they tell no one whether there is one.
+  await expect(page.locator('.cal-private')).toContainText('Private events show only on their person’s own calendar.');
+  await expect(page.getByRole('button', { name: 'Show private events' })).toBeVisible();
   await page.getByRole('link', { name: 'Next month: November 2026' }).click();
   const list = card(page, 'What happened in November 2026');
   await expect(list.locator('.row-title')).toHaveText(['Office visit · Example Pediatrics', 'Office visit · Example Health Main Clinic', 'Lisinopril 10 mg tablet · Example Pharmacy', 'Atorvastatin 20 mg tablet · Example Pharmacy']);
   const notice = page.locator('.cal-private');
-  await expect(notice).toContainText('2 private events (sexual health) are kept off this shared view.');
+  await expect(notice).toContainText('Private events show only on their person’s own calendar.');
   await expect(notice).toContainText('This is discretion, not security');
 
   // The button keeps the keyboard, and a screen reader hears what changed.
-  await notice.getByRole('button', { name: 'Show them' }).click();
+  await notice.getByRole('button', { name: 'Show private events' }).click();
   await expect(list.locator('.row', { hasText: 'Clinic visit' }).locator('.chip')).toHaveText('Private');
-  await expect(page.getByRole('button', { name: 'Hide them again' })).toBeFocused();
-  await expect(page.locator('.calendar').getByRole('status')).toHaveText('2 private events now shown.');
+  await expect(page.getByRole('button', { name: 'Hide private events' })).toBeFocused();
+  await expect(page.locator('.calendar').getByRole('status')).toHaveText('Private events shown.');
   await page.keyboard.press('Enter');
   await expect(list.locator('.row', { hasText: 'Clinic visit' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Show them' })).toBeFocused();
-  await expect(page.locator('.calendar').getByRole('status')).toHaveText('2 private events hidden again.');
+  await expect(page.getByRole('button', { name: 'Show private events' })).toBeFocused();
+  await expect(page.locator('.calendar').getByRole('status')).toHaveText('Private events hidden again.');
 
   // Shown, then the calendar is left: back on it, they are hidden again.
-  await page.getByRole('button', { name: 'Show them' }).click();
+  await page.getByRole('button', { name: 'Show private events' }).click();
   await page.goto('./?demo#/');
   await page.goto('./?demo#/calendar?month=2026-11');
-  await expect(page.locator('.cal-private')).toContainText('2 private events (sexual health) are kept off this shared view.');
+  await expect(page.locator('.cal-private')).toContainText('Private events show only on their person’s own calendar.');
 
   // Sam's own calendar shows it, marked, with no notice.
   await page.getByRole('group', { name: 'Whose calendar' }).getByRole('link', { name: 'Sam' }).click();
@@ -113,7 +115,7 @@ test('the list has every event by month, and a person’s Health opens theirs', 
 
   await page.getByRole('group', { name: 'Whose calendar' }).getByRole('link', { name: 'Everyone' }).click();
   await expect(page).toHaveURL(/#\/calendar\?view=list$/);
-  await expect(page.locator('.cal-private')).toContainText('2 private events');
+  await expect(page.locator('.cal-private')).toContainText('Private events show only on their person’s own calendar.');
 });
 
 test('a day billed for a vaccine is a vaccine visit, named for the dose', async ({ page }) => {

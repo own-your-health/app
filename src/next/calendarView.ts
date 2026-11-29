@@ -12,8 +12,8 @@ import { errorsNote } from '../ui/inError';
 import { href, type Route } from '../ui/router';
 import { barPart, errorsLeft, householdEvents, inMonth, isMonth, listPage, markShape, monthLabel, monthOf, MONTHS, monthWeeks, onDay, shiftMonth, shown, type PersonEvent } from './calendar';
 import { doseCount } from './event';
-import { areaText, knownArea } from '../model/private';
-import { anyLeftOff, heldNotes } from './shared';
+import { knownArea } from '../model/private';
+import { heldNotes } from './shared';
 import { aheadView } from './aheadView';
 import { signInWords } from '../ui/views/sources';
 import { eventNumber, eventRoute, headline } from './eventView';
@@ -206,9 +206,6 @@ export function calendarView(ctx: Ctx, route: CalendarRoute): HTMLElement {
   const all = householdEvents(store.household, (id) => store.index(id), today);
   const laneOf = new Map(people.map((p, i) => [p.id, i]));
   const loading = people.filter((p) => !store.index(p.id) && !store.indexErrors.has(p.id)).length;
-  const month = isMonth(r.month) ? r.month : monthOf(today);
-  // What this view would show with private events: the month's, or the list's.
-  const inView = r.view === 'list' ? all : inMonth(all, month);
 
   const views = h(
     'div',
@@ -236,37 +233,30 @@ export function calendarView(ctx: Ctx, route: CalendarRoute): HTMLElement {
   // Showing or hiding private events redraws what is below; this says what changed. It is never redrawn itself.
   const said = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
   const body = h('div', { class: 'stack' });
-  const isPrivate = (x: PersonEvent) => !!knownArea(x.private);
-  const areas = (xs: PersonEvent[]) => [...new Set(xs.map((x) => areaText(x.private!)))].join(', ').toLowerCase();
 
-  const left = !who && anyLeftOff(ctx.store);
+  // Everyone's calendar words an empty month the same whether or not anything is left off.
+  const left = !who;
   const draw = (focusToggle = false) => {
     const { events } = shown(all, who, showPrivate);
-    const { hidden } = shown(inView, who, showPrivate);
-    const privateShown = !who && showPrivate ? inView.filter(isPrivate) : [];
-    const toggle = (on: boolean) =>
-      button(
-        on ? 'Show them' : 'Hide them again',
-        () => {
-          showPrivate = on;
-          const n = inView.filter(isPrivate).length;
-          said.textContent = on ? `${count(n, 'private event')} now shown.` : `${count(n, 'private event')} hidden again.`;
-          draw(true);
-        },
-        { small: true },
-      );
-    const privacy =
-      hidden || privateShown.length
-        ? h(
-            'div',
-            { class: 'cal-private' },
-            hidden
-              ? h('p', null, `${count(hidden, 'private event')} (${areas(inView.filter(isPrivate))}) ${hidden === 1 ? 'is' : 'are'} kept off this shared view. Each shows on its person’s own calendar.`)
-              : h('p', null, 'Private events are shown here until you leave the calendar or reload.'),
-            h('p', { class: 'small muted' }, 'This is discretion, not security: everyone the Drive folder is shared with can still read those files.'),
-            toggle(!!hidden),
-          )
-        : null;
+    // The same line whether or not anything is private, so it tells no one whether there is.
+    const toggle = button(
+      showPrivate ? 'Hide private events' : 'Show private events',
+      () => {
+        showPrivate = !showPrivate;
+        said.textContent = showPrivate ? 'Private events shown.' : 'Private events hidden again.';
+        draw(true);
+      },
+      { small: true },
+    );
+    const privacy = who
+      ? null
+      : h(
+          'div',
+          { class: 'cal-private' },
+          h('p', null, showPrivate ? 'Private events are shown here until you leave the calendar or reload.' : 'Private events show only on their person’s own calendar.'),
+          h('p', { class: 'small muted' }, 'This is discretion, not security: everyone the Drive folder is shared with can still read those files.'),
+          toggle,
+        );
     const list = () => [...listView(r, events, left), r.before ? null : errorsNote(errorsLeft(store.household, (id) => store.index(id), who))];
     body.replaceChildren(...[privacy, ...(r.view === 'list' ? list() : monthView(r, events, laneOf, people, today, left))].filter((x): x is HTMLElement => !!x));
     if (focusToggle) body.querySelector<HTMLButtonElement>('.cal-private button')?.focus();
