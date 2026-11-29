@@ -88,8 +88,13 @@ function changeText(c: MedrecChange): string {
   return c.to ? `Filled as ${c.to}${brand}` : 'Filled as another product';
 }
 
+/** Whether a fill is private: by the view's mark, or by its record or any claim of it, for a mark made since. */
+export function fillPrivate(index: PersonIndex, f: MedrecFill): string | undefined {
+  return recordsPrivate(index, [f.record, ...(f.claim ? [f.claim] : []), ...f.alsoClaims]) ?? (f.private ? 'marked private' : undefined);
+}
+
 function fillOf(index: PersonIndex, f: MedrecFill, name: string): MedicineFill {
-  const area = recordsPrivate(index, [f.record, ...(f.claim ? [f.claim] : [])]);
+  const area = fillPrivate(index, f);
   const quantity = quantityText(f.quantity);
   return {
     id: f.record,
@@ -174,18 +179,26 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
 }
 
 /**
- * When it runs out and its refills, for a list everyone may see: by medrec's
- * `derived.open`, worked out without the private fills, and the refills of a
- * prescription none of whose fills is private.
+ * When it runs out and its refills, for a list everyone may see: medrec's
+ * `derived.open`, worked out without the private fills, and the refills of
+ * the newest open prescription with an open fill, counted without the
+ * private ones (its `open`). Nothing of a medicine that is private whole.
  */
 export function openSupply(index: PersonIndex, ids: readonly string[]): { runsOut?: string; refills?: { left: number; allowed: number } } {
   const line = lineOf(index, ids);
-  if (!line) return {};
-  const p = current(line.prescriptions);
-  // A fill is private when its record or the claim it is joined with is.
-  const claims = p ? line.fills.flatMap((f) => (p.fills.includes(f.record) && f.claim ? [f.claim] : [])) : [];
-  const shown = !!p && !recordsPrivate(index, [p.record, ...p.fills, ...claims]) && p.refillsLeft !== undefined && p.refillsAllowed !== undefined;
-  return { ...(line.open.runsOut ? { runsOut: line.open.runsOut } : {}), ...(shown ? { refills: { left: p.refillsLeft!, allowed: p.refillsAllowed! } } : {}) };
+  if (!line || line.private || recordsPrivate(index, line.records)) return {};
+  const privateFill = new Set(line.fills.filter((f) => fillPrivate(index, f)).map((f) => f.record));
+  const open = line.prescriptions
+    .filter((p) => !p.private && !recordsPrivate(index, [p.record]))
+    .map((p) => {
+      const fills = (p.open?.fills ?? p.fills).filter((id) => !privateFill.has(id));
+      return { p, fills, left: p.open ? p.open.refillsLeft : p.refillsLeft };
+    });
+  const p = open.find((x) => x.fills.length) ?? open[0];
+  // Counts made before a mark the view does not know of would tell of the fill it leaves out.
+  const stale = !!p && (p.p.open?.fills ?? p.p.fills).some((id) => privateFill.has(id));
+  const shown = !!p && !stale && p.left !== undefined && p.p.refillsAllowed !== undefined;
+  return { ...(line.open.runsOut ? { runsOut: line.open.runsOut } : {}), ...(shown ? { refills: { left: p.left!, allowed: p.p.refillsAllowed! } } : {}) };
 }
 
 /** "2 of 5 refills left", "No refills left of 3". */

@@ -20,6 +20,10 @@ export interface MedrecPrescription {
   fills: string[];
   refillsUsed?: number;
   refillsLeft?: number;
+  /** Private as of the private.json the view was written with: its record, or a fill that contains it. */
+  private?: true;
+  /** Without its private fills, when it has one: what a screen everyone sees counts. */
+  open?: { fills: string[]; refillsUsed?: number; refillsLeft?: number };
 }
 
 export interface MedrecFill {
@@ -42,6 +46,10 @@ export interface MedrecFill {
   /** A fill only a claim tells of: `record` and `claim` are the claim's id. */
   fromClaim?: true;
   claim?: string;
+  /** A second claim of its day, which makes it private as `claim` does. */
+  alsoClaims: string[];
+  /** Private as of the private.json the view was written with. */
+  private?: true;
 }
 
 export interface MedrecDerived {
@@ -52,6 +60,12 @@ export interface MedrecDerived {
   /** By calendar year, one entry per currency: the sum and how many fills it sums. */
   paidByYear: Map<string, { paid: Money; fills: number }[]>;
   gaps: { after: string; before: string; runsOut?: string; next?: string; days: number }[];
+}
+
+/** What a screen everyone sees uses: worked out without the private fills, with the changes between open fills and the newest open name where it differs. */
+export interface MedrecOpen extends MedrecDerived {
+  changes: MedrecChange[];
+  name?: string;
 }
 
 export interface MedrecChange {
@@ -73,8 +87,10 @@ export interface MedrecMedicine {
   fills: MedrecFill[];
   derived: MedrecDerived;
   /** The same without the private fills: what a screen of the whole household uses. */
-  open: MedrecDerived;
+  open: MedrecOpen;
   changes: MedrecChange[];
+  /** Private whole: one of its records is, or something of it is and none of its medication records is open. */
+  private?: true;
 }
 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
@@ -101,8 +117,15 @@ function prescription(v: unknown): MedrecPrescription[] {
       fills: texts(v.fills),
       ...(used !== undefined ? { refillsUsed: used } : {}),
       ...(left !== undefined ? { refillsLeft: left } : {}),
+      ...(v.private === true ? { private: true as const } : {}),
+      ...(isObject(v.open) ? { open: openCounts(v.open) } : {}),
     },
   ];
+}
+
+function openCounts(o: Record<string, unknown>): NonNullable<MedrecPrescription['open']> {
+  const [used, left] = [count(o.refills_used), count(o.refills_left)];
+  return { fills: texts(o.fills), ...(used !== undefined ? { refillsUsed: used } : {}), ...(left !== undefined ? { refillsLeft: left } : {}) };
 }
 
 function fill(v: unknown): MedrecFill[] {
@@ -132,6 +155,8 @@ function fill(v: unknown): MedrecFill[] {
       ...(prescription ? { prescription } : {}),
       ...(v.from_claim === true ? { fromClaim: true as const } : {}),
       ...(claim ? { claim } : {}),
+      alsoClaims: texts(v.also_claims),
+      ...(v.private === true ? { private: true as const } : {}),
     },
   ];
 }
@@ -171,6 +196,9 @@ function medicine(v: unknown): MedrecMedicine[] {
   if (!isObject(v) || !line || !name) return [];
   const d = isObject(v.derived) ? v.derived : {};
   const all = derived(d);
+  const changes = list(v.changes).flatMap(change);
+  const o = isObject(d.open) ? d.open : undefined;
+  const openName = o ? text(o.name) : undefined;
   return [
     {
       line,
@@ -179,9 +207,10 @@ function medicine(v: unknown): MedrecMedicine[] {
       prescriptions: list(v.prescriptions).flatMap(prescription),
       fills: list(v.fills).flatMap(fill),
       derived: all,
-      // Without `open`, no fill is private: it equals the rest.
-      open: isObject(d.open) ? derived(d.open) : all,
-      changes: list(v.changes).flatMap(change),
+      // Without `open`, nothing is private: it equals the rest.
+      open: o ? { ...derived(o), changes: list(o.changes).flatMap(change), ...(openName ? { name: openName } : {}) } : { ...all, changes },
+      changes,
+      ...(v.private === true ? { private: true as const } : {}),
     },
   ];
 }

@@ -362,8 +362,25 @@ Every record's page leads with the plain answer. A result shows:
 - the other tests from the same draw, and the visit and lab report it came
   with.
 
-A status badge shows only when the result is not final. A medicine leads
-with how to take it and its last fill. A condition, an allergy, a vaccine, a
+A status badge shows only when the result is not final. A medicine's own
+page (`#/p/<person id>/m/<record id>`, by any record of it) leads with how to
+take it and who prescribed it, then whether it is taken, its refills left,
+the day its prescription is good until (or ended), about when the next refill
+and the last fill's supply run out, what this year's fills cost, and the
+pharmacy. Below are its fills, newest first, each opening its record, with
+what was handed over where it is not the medicine's name and a fill whose
+amount is its claim's member share marked so, then each change of strength,
+product or brand between two fills. The dates and the year's sum are what
+medrec 0.9.18 and later work out in `views/<person id>/medicines.json`
+(`src/model/medicines.ts`, `src/next/medicine.ts`), and the page says so,
+never that anything is due. Before 0.9.18, or where the file cannot be read,
+the page lists what the records say of its fills and says why the rest is
+missing. A private fill is marked on its person's page; a fill is private
+through its record, its claim or a second claim of its day. A list everyone
+sees takes its numbers from medrec's `derived.open`, worked out without the
+private fills; shows a prescription's refills only from its open counts, and
+none when a fill was marked after the view was written; and says nothing of a
+medicine that is private whole. A condition, an allergy, a vaccine, a
 visit and a claim each lead with what a person would ask first. Codes, every
 field, where a record came from, the import that brought it in, its
 identifiers and its raw FHIR stay whole under one folded Technical details.
@@ -592,7 +609,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.17 (`follows` in
+- The app follows medrec's contract up to 0.9.18 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -616,7 +633,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.17"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.18"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -671,7 +688,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all ten scripts.
+  part of a case is named for a person to remove. CI runs all eleven scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -680,6 +697,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release,
   and `test/fixtures/source-bills-0917/` what 0.9.17 writes of the same, by
   `node scripts/source-bill-fixtures.mjs 0.9.17` with `MEDREC` set to it.
+  `test/fixtures/medicines-0918/` is what medrec 0.9.18 writes of invented
+  prescriptions, fills and pharmacy claims, one fill and one medicine marked
+  private, by `node scripts/medicine-fixtures.mjs` with `MEDREC` set to that
+  release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -928,7 +949,7 @@ dropped from the address.
   payments medrec's list does not give now.
 - **Health** (`#/health`, from Where everyone stands on Home) gives each
   person a card: what the records can know about them (doctors' records and
-  claims, doctors' records only, claims and papers only, or no records
+  claims, doctors' records only, claims and papers only, medicines only, or no records
   yet), what is due, what is current and which results are worth a look. A person's page
   (`#/health?who=`) runs in a fixed order: Due, then Current (conditions,
   medicines and allergies, each with when it was last recorded and where

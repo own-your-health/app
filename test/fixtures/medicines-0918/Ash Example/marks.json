@@ -1,0 +1,13 @@
+{
+  "schema": "medrec-marks/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "payments": [],
+  "private": [
+    {
+      "id": "o_rgvohs3sy3qcv45lvxxg",
+      "item": "r_k2kympvhlaif6n3a6ssv",
+      "private": true,
+      "at": "2026-11-15T20:00:00Z"
+    }
+  ]
+}
