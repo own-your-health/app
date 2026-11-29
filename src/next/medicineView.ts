@@ -10,6 +10,7 @@ import { card, chip, empty, kv, link, row, type Ctx } from '../ui/components';
 import { h, icon } from '../ui/dom';
 import { count, dateText, localDay } from '../ui/format';
 import type { Route } from '../ui/router';
+import { differing, isText, saidLines } from '../ui/standing';
 import { medicinePage, paidText, refillsText, type MedicineFill, type MedicinePage } from './medicine';
 import { privateChip } from './moneyParts';
 import { privateOf } from './health';
@@ -40,8 +41,12 @@ function workedOut(p: MedicinePage): HTMLElement | null {
   return h('p', { class: 'small muted' }, `medrec works out ${how.join(', ')}.`);
 }
 
-function headCard(person: string, p: MedicinePage, area: string | undefined): HTMLElement {
-  const status = p.taking ? chip('Taking', 'ok') : chip('Not taking', 'muted');
+function headCard(person: string, p: MedicinePage, area: string | undefined, today: string): HTMLElement {
+  // Where medrec says what each source says, the page says it as the lists do: on hold, ended by its date, a draft.
+  const st = p.item.standing;
+  const status = st ? chip(isText(st.of, today), st.group === 'current' ? 'ok' : 'muted') : p.taking ? chip('Taking', 'ok') : chip('Not taking', 'muted');
+  const said = st ? saidLines(st) : [];
+  const past = (day: string) => day < today;
   const prescriber = p.prescriber && p.prescribedBy ? link({ name: 'provider', person, id: p.prescribedBy, field: 'prescriber' }, p.prescriber) : (p.prescriber ?? null);
   return h(
     'section',
@@ -49,12 +54,15 @@ function headCard(person: string, p: MedicinePage, area: string | undefined): HT
     h('div', { class: 'card-head' }, h('h1', null, p.name), h('span', null, status, privateChip(area))),
     p.dosage ? h('p', null, p.dosage) : null,
     prescriber ? h('p', { class: 'muted' }, 'Prescribed by ', prescriber) : null,
+    st ? differing(st) : null,
     kv([
-      ['Taking', p.taking ? undefined : p.since ? `No, not since ${dateText(p.since)}` : 'No'],
+      // The newest record's day is when it was last recorded, not when it was stopped.
+      ['Taking', st || p.taking ? undefined : p.since ? `No; last recorded ${dateText(p.since)}` : 'No'],
+      ['Each source says', said.length ? h('ul', { class: 'said-list' }, said.map((x) => h('li', null, x))) : undefined],
       ['Refills', p.refills ? refillsText(p.refills) : undefined],
       ['Prescription', p.validUntil ? (p.validUntil.past ? `Ended ${dateText(p.validUntil.day)}` : `Good until ${dateText(p.validUntil.day)}`) : undefined],
       ['Next refill', p.nextRefill ? about(p.nextRefill) : undefined],
-      ['Runs out', p.runsOut ? about(p.runsOut) : undefined],
+      [p.runsOut && past(p.runsOut) ? 'Ran out' : 'Runs out', p.runsOut ? about(p.runsOut) : undefined],
       ['Paid this year', p.paidThisYear ? paidText(p.paidThisYear, p.fillsThisYear) : undefined],
       ['Pharmacy', p.pharmacy ? link({ name: 'provider', person, id: p.pharmacy.record, field: 'pharmacy' }, p.pharmacy.name) : undefined],
     ]),
@@ -74,7 +82,7 @@ export function medicineView(ctx: Ctx, route: MedicineRoute): HTMLElement {
     'div',
     { class: 'stack' },
     back,
-    headCard(route.person, p, privateOf(idx, p.item)),
+    headCard(route.person, p, privateOf(idx, p.item), localDay(ctx.now())),
     card({ title: 'Fills' }, p.fills.length ? p.fills.map((f) => fillRow(route.person, f)) : empty('No fill of it is in these records.')),
     p.changes.length ? card({ title: 'Changes' }, p.changes.map((c) => row({ route: { name: 'item', person: route.person, id: c.id }, title: c.text, meta: c.date ? dateText(c.date) : null }))) : null,
     card({ title: 'Its records' }, h('p', null, link({ name: 'item', person: route.person, id: p.item.latest.id }, 'The newest record of it'), h('span', { class: 'small muted' }, ` · ${count(p.item.records.length, 'record')} in all`))),

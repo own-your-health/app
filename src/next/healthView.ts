@@ -92,26 +92,36 @@ function conditionRow(p: Person, idx: PersonIndex, c: ConditionItem, from: From)
 const filledText = (m: MedicineItem) => (m.lastFill?.date ? `filled ${fillDay(m.lastFill)}${m.lastFill.pharmacy ? ` at ${m.lastFill.pharmacy}` : ''}` : null);
 const dosageOf = (m: MedicineItem) => (typeof m.latest.fields.dosage === 'string' ? m.latest.fields.dosage : null);
 
-function medicineRow(p: Person, idx: PersonIndex, m: MedicineItem, from: From, today: string, title: string | undefined, fill: string | null): HTMLElement {
-  const ended = m.standing?.group === 'endedByDate' ? isText(m.standing.of, today) : null;
-  // When it runs out and the refills left, as medrec works them out without the private fills: Health is a screen everyone sees.
+/**
+ * When it runs out (or ran out) and the refills left, as medrec works them
+ * out without the private fills: Health is a screen everyone sees. They are
+ * the medicine's, so they go once on a medicine, never on each of several
+ * prescriptions of it.
+ */
+function supplyText(idx: PersonIndex, m: MedicineItem, today: string): string | null {
   const open = openSupply(idx, recordsOf(idx, m).map((r) => r.id));
-  const supply = open.runsOut ? `runs out about ${dateText(open.runsOut)}` : null;
+  const supply = open.runsOut ? `${open.runsOut < today ? 'ran' : 'runs'} out about ${dateText(open.runsOut)}` : null;
   const refills = open.refills ? refillsText(open.refills).replace(/^./, (c) => c.toLowerCase()) : null;
+  return supply ? meta(supply, refills) : null;
+}
+
+function medicineRow(p: Person, idx: PersonIndex, m: MedicineItem, from: From, today: string, title: string | undefined, fill: string | null, supply: string | null): HTMLElement {
+  const ended = m.standing?.group === 'endedByDate' ? isText(m.standing.of, today) : null;
   return row({
     route: { name: 'medicine', person: p.id, id: m.latest.id },
     title: title ?? m.name,
     // Where it runs out, that and its refills say more than who prescribed it and its last fill, which its page has.
-    ...saying(m, from, meta(title === dosageOf(m) ? null : dosageOf(m), supply ? null : m.prescriber ? `prescribed by ${m.prescriber}` : null, ended, supply ? null : (fill ?? recorded(m)), supply, refills) || null, privateChip(privateOf(idx, m))),
+    ...saying(m, from, meta(title === dosageOf(m) ? null : dosageOf(m), supply ? null : m.prescriber ? `prescribed by ${m.prescriber}` : null, ended, supply ? null : (fill ?? recorded(m)), supply) || null, privateChip(privateOf(idx, m))),
   });
 }
 
-/** Medicines: one row each, or where several prescriptions are of one medicine, a row for each under its name. */
+/** Medicines: one row each, or where several prescriptions are of one medicine, a row for each under its name, which says its supply or last fill. */
 function medicineRows(p: Person, idx: PersonIndex, xs: MedicineItem[], from: From, today: string): HTMLElement[] {
   return underHeadings(xs).flatMap((of) => {
     const [first] = of;
-    if (of.length === 1) return [medicineRow(p, idx, first!, from, today, undefined, filledText(first!))];
-    return [headedRows('h4', first!.name, filledText(first!), of.map((m) => medicineRow(p, idx, m, from, today, dosageOf(m) ?? prescriptionOf(m), null)))];
+    const supply = supplyText(idx, first!, today);
+    if (of.length === 1) return [medicineRow(p, idx, first!, from, today, undefined, filledText(first!), supply)];
+    return [headedRows('h4', first!.name, supply ?? filledText(first!), of.map((m) => medicineRow(p, idx, m, from, today, dosageOf(m) ?? prescriptionOf(m), null, null)))];
   });
 }
 

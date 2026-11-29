@@ -42,13 +42,20 @@ test('a medicine’s page says its refills, when it runs out and the year’s co
 
 test('Health, a screen everyone sees, gives a medicine’s supply and refills without the private fill, and nothing of one private whole', async ({ page }) => {
   await open(page, `#/health?who=${ASH}`);
-  const twenty = page.locator('main a[href*="/m/"]', { hasText: 'Lisinopril 20 mg tablet' });
+  const twenty = page.locator('main a[href*="/m/"]', { hasText: 'Lisinopril 20 mg tablet' }).filter({ hasText: 'Take 1 tablet' });
   await expect(twenty).toContainText('runs out about Dec 1, 2026');
   await expect(twenty).toContainText('1 of 2 refills left');
   await page.goto('about:blank');
   await open(page, `#/health?who=${BEA}`);
-  const omeprazole = page.locator('main a[href*="/m/"]', { hasText: 'Omeprazole' });
+  const omeprazole = page.locator('main a[href*="/m/"]', { hasText: 'Omeprazole' }).filter({ hasText: 'Take 1 capsule' });
   await expect(omeprazole).toContainText('Private');
   await expect(omeprazole).not.toContainText('runs out');
   await expect(omeprazole).not.toContainText('refill');
+});
+
+test('a pharmacy’s page lists each medicine once, opening its page', async ({ page }) => {
+  await open(page, `#/p/${ASH}/provider/${prescribed('Ash Example', '2026-11-01')}/pharmacy`);
+  const rows = page.locator('main section', { has: page.getByRole('heading', { name: 'Medicines' }) }).locator('a.row, .row a').filter({ hasText: 'Lisinopril' });
+  await expect(rows).toHaveCount(2);
+  for (const r of await rows.all()) await expect(r).toHaveAttribute('href', /\/m\//);
 });

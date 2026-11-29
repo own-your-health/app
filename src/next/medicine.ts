@@ -182,22 +182,19 @@ export function medicinePage(index: PersonIndex, id: string, today: string): Med
  * When it runs out and its refills, for a list everyone may see: medrec's
  * `derived.open`, worked out without the private fills, and the refills of
  * the newest open prescription with an open fill, counted without the
- * private ones (its `open`). Nothing of a medicine that is private whole.
+ * private ones (its `open`). Nothing of a medicine that is private whole,
+ * nor of one with a fill marked since the view was written: medrec worked
+ * out its numbers knowing nothing of that mark, so they could tell of it.
  */
 export function openSupply(index: PersonIndex, ids: readonly string[]): { runsOut?: string; refills?: { left: number; allowed: number } } {
   const line = lineOf(index, ids);
   if (!line || line.private || recordsPrivate(index, line.records)) return {};
-  const privateFill = new Set(line.fills.filter((f) => fillPrivate(index, f)).map((f) => f.record));
+  if (line.fills.some((f) => !f.private && fillPrivate(index, f))) return {};
   const open = line.prescriptions
     .filter((p) => !p.private && !recordsPrivate(index, [p.record]))
-    .map((p) => {
-      const fills = (p.open?.fills ?? p.fills).filter((id) => !privateFill.has(id));
-      return { p, fills, left: p.open ? p.open.refillsLeft : p.refillsLeft };
-    });
+    .map((p) => ({ p, fills: p.open?.fills ?? p.fills, left: p.open ? p.open.refillsLeft : p.refillsLeft }));
   const p = open.find((x) => x.fills.length) ?? open[0];
-  // Counts made before a mark the view does not know of would tell of the fill it leaves out.
-  const stale = !!p && (p.p.open?.fills ?? p.p.fills).some((id) => privateFill.has(id));
-  const shown = !!p && !stale && p.left !== undefined && p.p.refillsAllowed !== undefined;
+  const shown = !!p && p.left !== undefined && p.p.refillsAllowed !== undefined;
   return { ...(line.open.runsOut ? { runsOut: line.open.runsOut } : {}), ...(shown ? { refills: { left: p.left!, allowed: p.p.refillsAllowed! } } : {}) };
 }
 

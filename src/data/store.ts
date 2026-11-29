@@ -299,7 +299,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
       }),
     ]);
   }
@@ -566,7 +566,11 @@ export class Store {
    * medicine pages say why.
    */
   private async loadMedicines(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
-    if (views === null || this.viewsError) return;
+    const err = this.viewsError;
+    if (err)
+      for (const index of this.indexes.values())
+        index.medicinesUnread = err.kind === 'newer_format' ? 'This folder’s summary is written by a newer medrec, so refills, what was paid and when it runs out are not shown. Update the app.' : 'This folder’s summary couldn’t be read, so refills, what was paid and when it runs out are not shown.';
+    if (views === null || err) return;
     await Promise.all(
       this.household.people.map(async (p) => {
         const index = this.indexes.get(p.id);

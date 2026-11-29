@@ -43,13 +43,14 @@ describe('medicines, as medrec 0.9.18 writes them', () => {
     expect(openSupply(ash, [twenty.id])).toEqual({ runsOut: '2026-12-01', refills: { left: 1, allowed: 2 } });
   });
 
-  it('hide a prescription’s refills from a list everyone sees once one of its fills is marked after the view was written: the counts would tell of it', () => {
-    const july = lineOf(ash, [twenty.id])!.fills.find((f) => f.date === '2026-07-21')!;
+  it('say nothing to a list everyone sees once a fill is marked after the view was written: medrec’s numbers could tell of it', () => {
+    const fills = lineOf(ash, [twenty.id])!.fills;
     const known = ash.privacy!;
     if (known.kind !== 'known') throw new Error('Ash’s private items were not read');
-    const since: PersonIndex = { ...ash, privacy: { ...known, records: new Map([...known.records, [july.record, 'Marked since']]) } };
-    expect(fillPrivate(since, july)).toBe('Marked since');
-    expect(openSupply(since, [twenty.id])).toEqual({ runsOut: '2026-12-01' });
+    const marking = (day: string): PersonIndex => ({ ...ash, privacy: { ...known, records: new Map([...known.records, [fills.find((f) => f.date === day)!.record, 'Marked since']]) } });
+    // The newest fill, whose date and supply the run-out date is worked out from, and an older one, which the refills count.
+    expect(fillPrivate(marking('2026-11-01'), fills.find((f) => f.date === '2026-11-01')!)).toBe('Marked since');
+    expect([openSupply(marking('2026-11-01'), [twenty.id]), openSupply(marking('2026-07-21'), [twenty.id])]).toEqual([{}, {}]);
   });
 
   it('take a fill as private when a second claim of its day is', () => {
@@ -64,5 +65,40 @@ describe('medicines, as medrec 0.9.18 writes them', () => {
     const line = lineOf(bea, [omeprazole.id])!;
     expect([line.private, line.prescriptions[0]!.private]).toEqual([true, true]);
     expect(openSupply(bea, [omeprazole.id])).toEqual({});
+  });
+});
+
+describe('medicines, where medrec’s list of them is not read', () => {
+  const without = (change: (files: Record<string, string>) => void) => {
+    const files = medicineFiles();
+    change(files);
+    return new Store(folderOf(files));
+  };
+  const noMedicines = (files: Record<string, string>) => {
+    for (const f of Object.keys(files)) if (/\/medicines\.[0-9a-f]+\.json$/.test(f)) delete files[f];
+  };
+
+  it('give the page what the records say of the fills, and why the rest is missing', async () => {
+    const late = without(noMedicines);
+    await late.load();
+    const idx = late.index(ash.person)!;
+    const page = medicinePage(idx, twenty.id, TODAY)!;
+    expect([idx.medicines, page.refills, page.runsOut, page.paidThisYear]).toEqual([undefined, undefined, undefined, undefined]);
+    expect(page.fills.map((f) => f.date)).toEqual(['2026-11-01', '2026-07-21']);
+    expect(page.unsaid).toBe('medrec’s list of medicines has not arrived yet, so refills, what was paid and when it runs out are not shown.');
+  });
+
+  it('are part of what a read is compared by, so a list that comes later is drawn', async () => {
+    const late = without(noMedicines);
+    await late.load();
+    expect(late.snapshot).not.toBe(store.snapshot);
+  });
+
+  it('say the summary is the trouble when views.json cannot be read, not the medrec release', async () => {
+    const broken = without((files) => {
+      files['views/views.json'] = '{';
+    });
+    await broken.load();
+    expect(medicinePage(broken.index(ash.person)!, twenty.id, TODAY)!.unsaid).toBe('This folder’s summary couldn’t be read, so refills, what was paid and when it runs out are not shown.');
   });
 });

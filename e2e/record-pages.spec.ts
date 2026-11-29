@@ -108,7 +108,10 @@ test('a number the lab sent as text reads as one: its unit, the range bar and th
 });
 
 test('a medicine leads with how to take it and its last fill', async ({ page }) => {
+  // The list opens the medicine's own page, which opens its newest record.
   await openFromList(page, 'Robin', 'medicines', 'Lisinopril');
+  await expect(page).toHaveURL(/\/m\//);
+  await page.getByRole('link', { name: 'The newest record of it' }).click();
   const head = page.locator('section.card').first();
   await expect(head.locator('h1')).toHaveText('Lisinopril 10 mg tablet');
   await expect(head.locator('.result-value')).toHaveText('Take 1 tablet by mouth once a day');

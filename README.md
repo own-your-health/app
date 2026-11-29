@@ -364,10 +364,14 @@ Every record's page leads with the plain answer. A result shows:
 
 A status badge shows only when the result is not final. A medicine's own
 page (`#/p/<person id>/m/<record id>`, by any record of it) leads with how to
-take it and who prescribed it, then whether it is taken, its refills left,
+take it and who prescribed it, then whether it is taken (where medrec says
+what each source says, in the lists' words: current, on hold, ended by its
+date, with each source's word and Sources differ; else Taking, or Not taking
+with the day it was last recorded), its refills left,
 the day its prescription is good until (or ended), about when the next refill
-and the last fill's supply run out, what this year's fills cost, and the
-pharmacy. Below are its fills, newest first, each opening its record, with
+and the last fill's supply run out (ran out, once past), what this year's
+fills cost, and the pharmacy. Health's rows, the Medicines list, Refill and
+a prescriber's or pharmacy's page open it. Below are its fills, newest first, each opening its record, with
 what was handed over where it is not the medicine's name and a fill whose
 amount is its claim's member share marked so, then each change of strength,
 product or brand between two fills. The dates and the year's sum are what
@@ -379,8 +383,10 @@ missing. A private fill is marked on its person's page; a fill is private
 through its record, its claim or a second claim of its day. A list everyone
 sees takes its numbers from medrec's `derived.open`, worked out without the
 private fills; shows a prescription's refills only from its open counts, and
-none when a fill was marked after the view was written; and says nothing of a
-medicine that is private whole. A condition, an allergy, a vaccine, a
+says nothing of a
+medicine that is private whole, nor anything of a medicine with a fill
+marked after the view was written, since medrec worked out its numbers
+without that mark. A condition, an allergy, a vaccine, a
 visit and a claim each lead with what a person would ask first. Codes, every
 field, where a record came from, the import that brought it in, its
 identifiers and its raw FHIR stay whole under one folded Technical details.
@@ -953,7 +959,10 @@ dropped from the address.
   yet), what is due, what is current and which results are worth a look. A person's page
   (`#/health?who=`) runs in a fixed order: Due, then Current (conditions,
   medicines and allergies, each with when it was last recorded and where
-  from), then Worth noticing (each test whose newest result is out of range
+  from; a medicine opens its own page, and where medrec says when it runs
+  out (or ran out), its row says that, with any refills left it may show, in
+  place of the prescriber and the last fill; several prescriptions of one
+  medicine say it once, on their heading), then Worth noticing (each test whose newest result is out of range
   and from the last two years, with its trend), then Recently. Quiet comes
   last, folded: the past conditions, medicines and allergies, the tests in
   range, older results out of range and the vaccines given, counted, each
