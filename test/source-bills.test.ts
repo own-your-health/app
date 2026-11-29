@@ -66,6 +66,17 @@ describe('a portal’s own bills', () => {
     expect(amount(change(bare, namesNone))).toEqual({ amount: '10.00', currency: 'USD' });
   });
 
+  it('cancelled, are no bill, and nor is the statement only they list', () => {
+    const states = new Map(idx.bills!.states);
+    const state = states.get(checkupBill.id)!;
+    states.set(checkupBill.id, { ...state, source: { ...state.source!, status: 'cancelled' } });
+    const later: typeof idx = { ...idx, bills: { ...idx.bills!, states } };
+    expect(billList(later).map((b) => b.doc.id)).toEqual([recheckBill.id]);
+    expect(visitPapers(later, on('2026-09-03').event)).toEqual([]);
+    expect(visitPapers(later, on('2026-09-17').event).map((d) => d.id)).toEqual([recheckBill.id]);
+    expect(openBills(later, events, TODAY)).toEqual([]);
+  });
+
   it('are in the visit bills.json names, and the statement they list in no other', () => {
     expect([billEvent(idx, events, billList(idx).find((b) => b.doc.id === checkupBill.id)!.doc)?.event.start, billEvent(idx, events, billList(idx).find((b) => b.doc.id === recheckBill.id)!.doc)?.event.start]).toEqual(['2026-09-03', '2026-09-17']);
     expect(on('2026-09-17').event.papers.map((p) => p.doc.id)).toContain(statement.id);

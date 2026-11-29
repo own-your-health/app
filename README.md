@@ -1059,7 +1059,8 @@ dropped from the address.
   works it out. Where `asked_in_all` is absent
   (0.9.15), the app judges whether it asks more or less than its claim from
   that amount, since 0.9.15 compared what was still due. A statement it lists is its
-  paper, not a bill of its own, and is in no visit's bills. Its visit is the
+  paper, not a bill of its own, and is in no visit's bills. A bill its source
+  cancelled is no bill, and nor is a statement it lists. Its visit is the
   one `bills.json` names. It has no **Mark paid**: its payments come with its
   records, and its page says so. A payment toward a visit with no bill lowers
   what the visit's claims say is not billed yet, and meets it when it is all

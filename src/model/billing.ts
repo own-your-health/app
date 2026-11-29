@@ -89,9 +89,10 @@ function paidBill(receipt: MedDocument, bills: Bill[]): Bill | undefined {
  */
 export function billList(index: PersonIndex): Bill[] {
   const docs = new Map(index.documents.map((d) => [d.id, d]));
-  const sources = [...(index.bills?.states ?? [])].filter(([, state]) => state.source);
-  // A statement a source's bill lists, or a copy of one, is that bill's paper.
-  const listed = new Set(sources.flatMap(([, state]) => state.source!.papers));
+  const all = [...(index.bills?.states ?? [])].filter(([, state]) => state.source);
+  // A statement a source's bill lists, or a copy of one, is that bill's paper. A cancelled one is no bill, nor are the papers it alone lists.
+  const listed = new Set(all.flatMap(([, state]) => state.source!.papers));
+  const sources = all.filter(([, state]) => !cancelled(state));
   const own = (d: MedDocument) => !listed.has(d.id) && !(d.same_statement_as && listed.has(d.same_statement_as));
   const receipts = index.documents.filter((d) => d.doc_type === 'receipt').sort((a, b) => (receiptDay(a) ?? '').localeCompare(receiptDay(b) ?? '') || a.id.localeCompare(b.id));
   const bills = sortByDateDesc(
@@ -189,6 +190,9 @@ function namedCents(index: PersonIndex, payment: string, bill: string): number {
     .filter((d) => d.bill === bill)
     .reduce((t, d) => t + (toCents(asMoney(d.amount as Json)) ?? (parts.length === 1 ? (toCents(asMoney(r!.fields.amount)) ?? 0) : 0)), 0);
 }
+
+/** Whether a source says it cancelled its bill (FHIR Invoice status). */
+export const cancelled = (state: BillState): boolean => state.source?.status === 'cancelled';
 
 /** A bill with the receipts that pay it, as medrec would list them. */
 function paidBy(b: Bill, receipts: MedDocument[]): Bill {

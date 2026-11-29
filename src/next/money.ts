@@ -129,7 +129,8 @@ export function anyBill(idx: PersonIndex, events: PersonEvent[], shared: boolean
  */
 export function visitPapers(idx: PersonIndex, e: Pick<CareEvent, 'id' | 'papers'>): MedDocument[] {
   const sources = billList(idx).filter((b) => b.source);
-  const listed = new Set(sources.flatMap((b) => b.source!.papers.map((d) => d.id)));
+  // A cancelled source's bill is in no list, but the papers it lists are still its own.
+  const listed = new Set([...(idx.bills?.states.values() ?? [])].flatMap((s) => s.source?.papers ?? []));
   const own = sources.filter((b) => b.medrec?.source?.event === e.id).map((b) => b.doc);
   return [...e.papers.map((p) => p.doc).filter((d) => (d.doc_type === 'bill' || d.doc_type === 'receipt') && !listed.has(d.id) && !(d.same_statement_as && listed.has(d.same_statement_as))), ...own];
 }
