@@ -8,6 +8,7 @@ import { KIND_LABELS } from '../src/model/records';
 import { search, searchAll } from '../src/model/search';
 import { eventOf, eventPrivate, sharedForm } from '../src/next/event';
 import { personEvents } from '../src/next/load';
+import { visitTimeline } from '../src/model/visits';
 import { sharedIndex } from '../src/model/parts';
 import { folderOf, messagesFiles } from './helpers';
 
@@ -34,6 +35,14 @@ describe('a portal’s messages', () => {
     expect([about.start, about.visits.map((v) => v.record.id)]).toEqual(['2026-09-03', [message('Your visit on Sep 3').fields.visit]]);
     expect(about.recorded.map((r) => r.display)).toContain('Your visit on Sep 3');
     expect(eventOf(events, message('Refill question').id)).toBeUndefined();
+  });
+
+  it('are of the visit they name where the app groups the visits itself too', () => {
+    const own = personEvents({ ...idx, events: undefined }, store.household, TODAY);
+    expect(eventOf(own, message('Your visit on Sep 3').id)?.recorded.map((r) => r.display)).toContain('Your visit on Sep 3');
+    expect(eventOf(own, message('Refill question').id)).toBeUndefined();
+    const checkup = visitTimeline(idx, store.household, idx.person, TODAY).visits.find((v) => v.record.id === message('Your visit on Sep 3').fields.visit)!;
+    expect(checkup.recorded).toEqual([{ kind: 'message', records: [message('Your visit on Sep 3')] }]);
   });
 
   it('are private by the visit they name, as private.json says, and stay off a shared screen with it', () => {

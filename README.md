@@ -669,7 +669,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all eight scripts.
+  part of a case is named for a person to remove. CI runs all nine scripts.
+  `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
+  with a portal's messages, by `node scripts/message-fixtures.mjs` with
+  `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1030,7 +1033,9 @@ dropped from the address.
   with their own line breaks, and says that only the names of its attachments
   are in the folder; it opens no link of its own and gets no "learn more" link.
   A message that names a visit is part of that visit, whose page lists it under
-  **A message about it**; one that names none is in no visit. Search finds a
+  **A message about it**, also where the app groups the visits itself, and the
+  visit record's **At this visit** names it; one that names none is in no
+  visit. Search finds a
   message by its words, under **Messages**. A message is private as medrec's
   `private.json` says (by who it is from or to, its words, its clinician, or
   the private visit it names), and stays off everyone's screens and search like

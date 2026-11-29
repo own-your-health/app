@@ -46,6 +46,13 @@ test('a visit lists the portal’s message about it, which opens as who wrote wh
   await expect(card(page, 'Attachment')).toContainText('Only the names of attachments are in these records.');
 });
 
+test('the visit record’s own page names its message among what was at the visit', async ({ page }) => {
+  const visit = RECORDS.find((r) => r.kind === 'encounter' && r.id === fixture<{ records: { id: string; fields: { visit?: string } }[] }>('messages/Ash Example/index.json').records.find((x) => x.id === message('Your visit on Sep 3'))!.fields.visit)!.id;
+  await go(page, `#/p/${ASH}/r/${visit}`);
+  await expect(card(page, 'At this visit')).toContainText('Message: Your visit on Sep 3');
+  await expect(card(page, 'At this visit')).not.toContainText('Nothing else in these records');
+});
+
 test('a message that names no visit opens on its own, part of none', async ({ page }) => {
   await go(page, `#/p/${ASH}/r/${message('Refill question')}`);
   await expect(main(page).locator('h1')).toHaveText('Refill question');

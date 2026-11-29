@@ -129,6 +129,9 @@ export function visitTimeline(index: PersonIndex, household: Household, person: 
       const rs = mine.filter((r) => r.kind === kind && fromVisit(v, r.provenance));
       if (rs.length) v.recorded.push({ kind, records: rs });
     }
+    // A portal's message (medrec 0.9.14 and later) is of the visit it names, whatever its day.
+    const messages = index.records.filter((r) => r.kind === 'message' && !isWithdrawn(r) && r.fields.visit === v.record.id);
+    if (messages.length) v.recorded.push({ kind: 'message', records: messages });
     v.claims = claims.filter((r) => {
       if (isContractClaim(r)) return linkedVisit(r) === v.record.id;
       if (!mine.includes(r)) return false;
