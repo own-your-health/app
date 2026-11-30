@@ -1,8 +1,8 @@
 // The only things the app keeps in browser storage: the Google OAuth client
 // id the household registered, which Drive folder holds its records, the
 // Google account that last signed in, the theme, and the day the household's
-// plan year starts when its claims do not say, and when this browser last
-// opened What's new and Updates. None is a secret. Everything read from the
+// plan year starts when its claims do not say, and the newest What's new
+// entry and update this browser has shown. None is a secret. Everything read from the
 // folder stays in memory.
 
 const PREFIX = 'own-your-health-app.';

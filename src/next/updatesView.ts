@@ -6,7 +6,7 @@
 import { called } from '../model/people';
 import { button, card, empty, link, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
-import { dateText, monthDayText } from '../ui/format';
+import { dateText, localDay, monthDayText } from '../ui/format';
 import { parseRoute, type Route } from '../ui/router';
 import { getUpdatesSeen, setUpdatesSeen } from '../settings';
 import { known } from '../model/private';
@@ -27,9 +27,10 @@ export function updatesSince(): string | null {
 }
 
 export function linesOf(ctx: Ctx): UpdateLine[] {
-  // A claim of a private visit is no more named here than on any other shared screen.
-  const quiet = quietClaims(ctx.store, ctx.now().toISOString().slice(0, 10));
-  return updateLines(ctx.store.household, (id) => ctx.store.index(id), ctx.store.household.sources, undefined, (id) => quiet.has(id));
+  // A claim of a private visit is no more named here than on any other shared screen; one day for both, as other screens use.
+  const today = localDay(ctx.now());
+  const quiet = quietClaims(ctx.store, today);
+  return updateLines(ctx.store.household, (id) => ctx.store.index(id), ctx.store.household.sources, undefined, (id) => quiet.has(id), today);
 }
 
 const names = (who: string[]) => (who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0]!);
@@ -121,13 +122,17 @@ function monthRead(ctx: Ctx, month: string): { kind: 'reading' } | { kind: 'read
   return { kind: 'reading' };
 }
 
-/** Whose month could not be read, and why, with Read again: the folder read afresh, as the app's own Read again does. */
+/** Whose month could not be read, and why, with Read again: the app's own, which reads the folder afresh and says what came of it. */
 function monthFailed(ctx: Ctx, month: string, failed: { who: string; why: string }[]): HTMLElement {
-  return card(
-    {},
-    h('p', { role: 'status' }, `${monthName(month)}: ${failed.map((f) => `${f.who}’s changes couldn’t be read (${f.why})`).join('; ')}.`),
-    button('Read again', () => void ctx.store.reload().then(() => ctx.render(), () => ctx.render())),
-  );
+  const again = button('Read again', () => {
+    again.disabled = true;
+    again.textContent = 'Reading…';
+    void ctx.readAgain().finally(() => {
+      again.disabled = false;
+      again.textContent = 'Read again';
+    });
+  });
+  return card({}, h('p', { role: 'status' }, `${monthName(month)}: ${failed.map((f) => `${f.who}’s changes couldn’t be read (${f.why})`).join('; ')}.`), again);
 }
 
 /** Whether everything medrec lists of everyone is read and shown here, so what Updates shows can be marked seen. */
@@ -170,7 +175,12 @@ export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
       back(),
       h('h1', null, monthName(month)),
       state.failed.length ? monthFailed(ctx, month, state.failed) : null,
-      card({}, h('p', { class: 'sr-only', role: 'status' }, `${of.length} ${of.length === 1 ? 'line' : 'lines'} in ${monthName(month)}`), of.length ? of.map(lineRow) : empty('Nothing that is not private changed this month.'), monthLinks),
+      card(
+        {},
+        h('p', { class: 'sr-only', role: 'status' }, `${of.length} ${of.length === 1 ? 'line' : 'lines'} in ${monthName(month)}`),
+        of.length ? of.map(lineRow) : empty(state.failed.length ? 'Nothing is listed from the histories that were read.' : 'Nothing that is not private changed this month.'),
+        monthLinks,
+      ),
       ...notes,
       privateLine('Private items show only on their person’s own pages.'),
     );
@@ -219,8 +229,11 @@ function heldNote(ctx: Ctx): HTMLElement | null {
 
 /** Home's line: how many lines are new since Updates was last opened. */
 export function updatesLink(ctx: Ctx): HTMLElement | null {
-  if (!ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changeMonths)) return null;
+  // As Updates itself: a history late or unreadable for everyone still has a page that says why.
+  if (!ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changeMonths || ctx.store.index(p.id)?.changesUnread)) return null;
   const since = updatesSince();
   const n = since ? linesOf(ctx).filter((l) => l.entries.some((e) => e.at > since)).length : 0;
-  return row({ route: { name: 'updates' }, title: 'Updates', aside: since ? (n ? h('span', { class: 'num' }, `${n} since your last visit`) : h('span', { class: 'small muted' }, 'Nothing new')) : null, class: 'home-updates' });
+  const unread = ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changesUnread || ctx.store.index(p.id)?.changeMonthsUnread?.size);
+  const aside = n ? h('span', { class: 'num' }, `${n} since your last visit`) : unread ? h('span', { class: 'small muted' }, 'Some not listed yet') : since ? h('span', { class: 'small muted' }, 'Nothing new') : null;
+  return row({ route: { name: 'updates' }, title: 'Updates', aside, class: 'home-updates' });
 }

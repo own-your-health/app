@@ -121,13 +121,20 @@ function isPrivate(idx: PersonIndex, id: string, quiet: (id: string) => boolean,
   return quiet(id) || !!(sourcePrivate(idx, id) ?? recordPrivate(idx, id));
 }
 
-/** Counts no greater than medrec's open ones, kind by kind: what is counted again never brings back what `open` left out. */
-function capped(k: KindCounts, open: KindCounts): KindCounts {
+/**
+ * Counts no greater than medrec's open ones, kind by kind: what is counted
+ * again never brings back what `open` left out. An id of no known kind
+ * (`record`) takes only what is left of `open` after the known kinds.
+ */
+function capped(k: KindCounts, open: KindCounts, dropped: number): KindCounts {
   const out: KindCounts = {};
   for (const [kind, n] of Object.entries(k)) {
-    const most = open[kind] ?? (kind === 'record' ? total(open) : 0);
-    if (Math.min(n, most) > 0) out[kind] = Math.min(n, most);
+    if (kind === 'record' && open.record === undefined) continue;
+    if (Math.min(n, open[kind] ?? 0) > 0) out[kind] = Math.min(n, open[kind]!);
   }
+  // Those dropped as private now held some of open's count: they don't free it for another.
+  const left = total(open) - total(out) - dropped;
+  if (k.record && open.record === undefined && left > 0) out.record = Math.min(k.record, left);
   return out;
 }
 
@@ -160,7 +167,7 @@ export function openEntry(idx: PersonIndex, e: ChangeEntry, quiet: (id: string) 
       const k = (worked[d.what] ??= {});
       k[kindOf(idx, d.id)] = (k[kindOf(idx, d.id)] ?? 0) + 1;
     }
-    for (const w of Object.keys(worked) as DerivedWhat[]) worked[w] = capped(worked[w]!, e.open.derived[w] ?? {});
+    for (const w of Object.keys(worked) as DerivedWhat[]) worked[w] = capped(worked[w]!, e.open.derived[w] ?? {}, e.openDerived.filter((d) => d.what === w).length - derived.filter((d) => d.what === w).length);
     // A removed record is no longer in the index: open's own count, less those private now, taken from its largest kinds.
     const gone: KindCounts = { ...e.open.removed };
     for (let n = e.removed.length - removed.length; n > 0; n--) {
@@ -169,10 +176,11 @@ export function openEntry(idx: PersonIndex, e: ChangeEntry, quiet: (id: string) 
       if (top[1] > 1) gone[top[0]] = top[1] - 1;
       else delete gone[top[0]];
     }
-    counts = { added: capped(by(added), e.open.added), changed: capped(by(changed.map((c) => c.id)), e.open.changed), removed: gone, derived: worked };
+    counts = { added: capped(by(added), e.open.added, e.added.length - added.length), changed: capped(by(changed.map((c) => c.id)), e.open.changed, e.changed.length - changed.length), removed: gone, derived: worked };
   }
   if (!any(counts)) return undefined;
-  return { ...e, added, changed, removed, derived, counts, open: counts, openDerived: derived };
+  // A removed record can't be matched to open's counts, so its page lists no more removals than they say.
+  return { ...e, added, changed, removed: removed.slice(0, total(counts.removed)), derived, counts, open: counts, openDerived: derived };
 }
 
 function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): string {
@@ -206,7 +214,7 @@ export const linesInMonth = (lines: readonly UpdateLine[], month: string): Updat
 const dayOf = (at: string, zone?: string) => new Date(at).toLocaleDateString('en-CA', zone ? { timeZone: zone } : {});
 
 /** Every person's lines, newest first, as a shared screen shows them. */
-export function updateLines(household: Household, index: (id: string) => PersonIndex | undefined, sources: readonly Source[], zone?: string, quiet: (id: string) => boolean = () => false): UpdateLine[] {
+export function updateLines(household: Household, index: (id: string) => PersonIndex | undefined, sources: readonly Source[], zone?: string, quiet: (id: string) => boolean = () => false, today?: string): UpdateLine[] {
   const groups = new Map<string, UpdateLine>();
   for (const p of household.people) {
     const idx = index(p.id);
@@ -215,7 +223,7 @@ export function updateLines(household: Household, index: (id: string) => PersonI
     if (!idx || idx.changesUnreadable || !known(idx)) continue;
     // The person's events as their pages make them, read once and only where a line names one.
     let events: Map<string, CareEvent> | undefined;
-    const event = (id: string) => (events ??= new Map(personEvents(idx, household, dayOf(new Date().toISOString(), zone)).map((x) => [x.id, x]))).get(id);
+    const event = (id: string) => (events ??= new Map(personEvents(idx, household, today ?? dayOf(new Date().toISOString(), zone)).map((x) => [x.id, x]))).get(id);
     for (const raw of idx?.changes ?? []) {
       const e = openEntry(idx, raw, quiet, event);
       if (!e) continue;

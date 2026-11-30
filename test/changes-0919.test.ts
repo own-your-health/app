@@ -85,6 +85,17 @@ describe('what Updates leaves out, judged again by the private list read now', (
     expect([out.counts.removed, out.counts.added]).toEqual([{}, { condition: 1, result: 1 }]);
   });
 
+  it('never counts an id no longer here beyond what is left of open', () => {
+    const e = { ...nov10, added: [...nov10.added, 'r_notintheindexnow00'] };
+    const out = openEntry(marking({ records: [[glucose, 'household']] }), e)!;
+    expect(out.counts.added).toEqual({ condition: 1, result: 1 });
+  });
+
+  it('lists no more removals on a line’s page than open counts', () => {
+    const e = { ...nov10, removed: [{ id: 'r_removedwhileprivate0' }], open: { ...nov10.open, removed: {} } };
+    expect(openEntry(ash, e)!.removed).toEqual([]);
+  });
+
   it('leaves out a claim of a private visit', () => {
     const claimed = { ...nov10, added: [glucose], open: { ...nov10.open, added: { result: 1 } }, openDerived: [] };
     expect(openEntry(ash, claimed, (id) => id === glucose)).toBeUndefined();

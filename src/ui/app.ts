@@ -600,6 +600,7 @@ export class App {
       now: () => this.now(),
       go: (r: Route) => (location.hash = href(r)),
       render: () => this.render(),
+      readAgain: () => this.readAgain(),
       leaving: this.leave.signal,
       toast: (t, kind) => this.toast(t, kind),
       refresh: (scope, what) => this.refresh(scope, what),
