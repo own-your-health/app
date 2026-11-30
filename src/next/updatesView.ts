@@ -144,12 +144,12 @@ export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
   );
 }
 
-/** Whose history medrec could not read on the Mac: their lines may stop at its last pass. */
+/** Whose history medrec could not read on the Mac: left off Updates, a screen everyone sees, since what is private in it may be out of date. */
 function unreadableNote(ctx: Ctx): HTMLElement | null {
   const who = ctx.store.household.people.filter((p) => ctx.store.index(p.id)?.changesUnreadable).map((p) => called(p));
   if (!who.length) return null;
   const names = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0];
-  return h('p', { class: 'small muted' }, `${names}’s history can’t be read on the Mac, so Updates may not list what changed since medrec last read it.`);
+  return h('p', { class: 'small muted' }, `${names}’s history can’t be read on the Mac, so their updates are left off here until it reads again.`);
 }
 
 /** Home's line: how many lines are new since Updates was last opened. */

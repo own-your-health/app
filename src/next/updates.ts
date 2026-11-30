@@ -134,6 +134,8 @@ export function updateLines(household: Household, index: (id: string) => PersonI
   const groups = new Map<string, UpdateLine>();
   for (const p of household.people) {
     const idx = index(p.id);
+    // A history the Mac can't read carries months whose `open` was judged by an older private.json: a shared screen leaves the person out.
+    if (idx?.changesUnreadable) continue;
     for (const raw of idx?.changes ?? []) {
       const e = openEntry(idx!, raw);
       if (!e) continue;
