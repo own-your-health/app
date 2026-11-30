@@ -10,6 +10,8 @@ export interface NewsEntry {
 }
 
 export const NEWS: readonly NewsEntry[] = [
+  { day: '2026-11-29', text: 'Updates says what changed in the records, day by day, with medrec 0.9.19 and later.' },
+  { day: '2026-11-29', text: 'Each medicine has a page: its prescriptions, fills, refills and when it runs out.' },
   { day: '2026-11-29', text: 'A bill from a patient portal counts each payment once, toward the bill it paid.' },
   { day: '2026-11-29', text: 'A bill’s page lists each payment once, with the total when there are several.' },
   { day: '2026-11-29', text: 'Messages from a patient portal show on their visit and on a page of their own.' },

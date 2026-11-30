@@ -24,7 +24,7 @@ describe('why something is no longer current', () => {
 
 describe('a changed field', () => {
   it('is named without medrec’s prefix for a record’s own fields', () => {
-    expect(['fields.interpretation', 'status', 'fields.days_supply'].map(fieldWord)).toEqual(['interpretation', 'status', 'days supply']);
+    expect(['fields.interpretation', 'status', 'fields.days_supply'].map(fieldWord)).toEqual(['flag', 'status', 'days’ supply']);
   });
 });
 

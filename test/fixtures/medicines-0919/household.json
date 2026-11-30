@@ -1,0 +1,94 @@
+{
+  "schema": "medrec-household/v1",
+  "format": 1,
+  "folder_id": "f_xs2d7utu344ppkdlyul5",
+  "rev": 5,
+  "created_at": "2026-11-10T20:00:00Z",
+  "people": [
+    {
+      "id": "p_jaunclpuyoxnfg6a7jnu",
+      "name": "Ash Example",
+      "folder": "Ash Example",
+      "birth_date": "1980-02-14",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-65a1f47a",
+          "kind": "patient"
+        },
+        {
+          "source": "caremark:example-rx-plan",
+          "value": "pat-058cc680",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-10T20:00:00Z"
+    },
+    {
+      "id": "p_tdqufklbaaycrhuouihd",
+      "name": "Bea Example",
+      "folder": "Bea Example",
+      "birth_date": "1982-07-21",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-a22f7868",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-10T20:00:00Z"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "g_qnz2jolv256kefihl7sw",
+      "name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4"
+    },
+    {
+      "id": "g_i6zemjhperqw2zbsadmz",
+      "name": "Example Pharmacy Benefits",
+      "fhir_base": "https://rx.example.org/r4"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s_bjrl5h7lzkbwmvtwnux2",
+      "kind": "fhir",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-65a1f47a",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    },
+    {
+      "id": "s_wyp3xbjwrmvvblmlvmn5",
+      "kind": "fhir",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "caremark",
+      "organization": "example-rx-plan",
+      "organization_name": "Example Pharmacy Benefits",
+      "fhir_base": "https://rx.example.org/r4",
+      "patient_id": "pat-058cc680",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    },
+    {
+      "id": "s_6vouhijehfmxppkbcugp",
+      "kind": "fhir",
+      "person": "p_tdqufklbaaycrhuouihd",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-a22f7868",
+      "patient_label": "Bea Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    }
+  ]
+}

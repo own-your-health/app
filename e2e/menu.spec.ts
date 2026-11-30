@@ -17,7 +17,7 @@ test('the menu opens the sources and the settings', async ({ page }) => {
   const button = page.getByRole('button', { name: 'Menu: a source needs attention' });
   await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
   await openMenu(page);
-  await expect(menu(page).locator('.menu-item')).toHaveText(['SourcesA source needs attention', 'Settings']);
+  await expect(menu(page).locator('.menu-item')).toHaveText(['SourcesA source needs attention', 'What’s newNew', 'Settings']);
   // The first choice takes focus, and Escape gives it back to the button.
   await expect(menu(page).locator('.menu-item').first()).toBeFocused();
   await page.keyboard.press('Escape');

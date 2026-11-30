@@ -1,0 +1,924 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "rev": 3,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_p2obict6ga4cjm7piebb",
+      "kind": "medication",
+      "key": "medication|http://www.nlm.nih.gov/research/umls/rxnorm|314076|2026-05-01",
+      "date": "2026-05-01",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314076",
+        "display": "Lisinopril 10 mg tablet"
+      },
+      "display": "Lisinopril 10 mg tablet",
+      "status": "active",
+      "fields": {
+        "when": "2026-05-01",
+        "start": "2026-05-01",
+        "end": "2027-05-01",
+        "end_of": "prescription",
+        "dosage": "Take 1 tablet by mouth daily",
+        "prescriber": "Jordan Placeholder, MD",
+        "intent": "order",
+        "refills_allowed": 3,
+        "valid": {
+          "start": "2026-05-01",
+          "end": "2027-05-01"
+        },
+        "source": "request"
+      },
+      "words": [
+        {
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationRequest/medicationrequest-ac8d67be.json",
+          "status": "active",
+          "end": "2027-05-01",
+          "end_of": "prescription",
+          "version": "82f6df2bc800bfb8"
+        }
+      ],
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationRequest",
+            "id": "medicationrequest-ac8d67be",
+            "last_updated": "2026-05-01T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationRequest/medicationrequest-ac8d67be.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_opi6gma6yljraopkvw7m",
+      "kind": "medication",
+      "key": "medication-dispense|id|https://fhir.example.org/r4|mychart|example-health|medicationdispense-50eae24a|2026-05-02",
+      "date": "2026-05-02",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314076",
+        "display": "Lisinopril 10 mg tablet"
+      },
+      "display": "Lisinopril 10 mg tablet",
+      "status": "completed",
+      "fields": {
+        "when": "2026-05-02",
+        "quantity": {
+          "value": 30,
+          "unit": "TAB"
+        },
+        "days_supply": 30,
+        "pharmacy": "Example Pharmacy",
+        "type": "FF",
+        "ndc": "00000-3333-30",
+        "product": "Lisinopril 10 mg tablet",
+        "refill": false,
+        "prescription_ref": "MedicationRequest/medicationrequest-ac8d67be",
+        "paid": {
+          "amount": "5",
+          "currency": "USD"
+        },
+        "source": "dispense",
+        "prescriber": "Jordan Placeholder, MD"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationDispense",
+            "id": "medicationdispense-50eae24a",
+            "last_updated": "2026-05-02T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationDispense/medicationdispense-50eae24a.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_2uxm6e7dcq7if4gin4xa",
+      "kind": "medication",
+      "key": "medication-dispense|id|https://fhir.example.org/r4|mychart|example-health|medicationdispense-4ba3ed48|2026-06-01",
+      "date": "2026-06-01",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314076",
+        "display": "Lisinopril 10 mg tablet"
+      },
+      "display": "Lisinopril 10 mg tablet",
+      "status": "completed",
+      "fields": {
+        "when": "2026-06-01",
+        "quantity": {
+          "value": 30,
+          "unit": "TAB"
+        },
+        "days_supply": 30,
+        "pharmacy": "Example Pharmacy",
+        "type": "RF",
+        "ndc": "00000-3333-30",
+        "product": "Lisinopril 10 mg tablet",
+        "refill": true,
+        "prescription_ref": "MedicationRequest/medicationrequest-ac8d67be",
+        "paid": {
+          "amount": "5",
+          "currency": "USD"
+        },
+        "source": "dispense",
+        "prescriber": "Jordan Placeholder, MD"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationDispense",
+            "id": "medicationdispense-4ba3ed48",
+            "last_updated": "2026-06-01T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationDispense/medicationdispense-4ba3ed48.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_x6o2pqsjkxjopm4wa62f",
+      "kind": "medication",
+      "key": "medication|http://www.nlm.nih.gov/research/umls/rxnorm|314077|2026-07-20",
+      "date": "2026-07-20",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314077",
+        "display": "Lisinopril 20 mg tablet"
+      },
+      "display": "Lisinopril 20 mg tablet",
+      "status": "active",
+      "fields": {
+        "when": "2026-07-20",
+        "start": "2026-07-20",
+        "end": "2027-07-20",
+        "end_of": "prescription",
+        "dosage": "Take 1 tablet by mouth daily",
+        "prescriber": "Jordan Placeholder, MD",
+        "intent": "order",
+        "refills_allowed": 2,
+        "valid": {
+          "start": "2026-07-20",
+          "end": "2027-07-20"
+        },
+        "source": "request"
+      },
+      "words": [
+        {
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationRequest/medicationrequest-e7c28a41.json",
+          "status": "active",
+          "end": "2027-07-20",
+          "end_of": "prescription",
+          "version": "d8cb22e4c1b16404"
+        }
+      ],
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationRequest",
+            "id": "medicationrequest-e7c28a41",
+            "last_updated": "2026-07-20T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationRequest/medicationrequest-e7c28a41.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_jlr7wbkgp3rrcxadxki6",
+      "kind": "medication",
+      "key": "medication-dispense|id|https://fhir.example.org/r4|mychart|example-health|medicationdispense-b8e896f0|2026-07-21",
+      "date": "2026-07-21",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314077",
+        "display": "Lisinopril 20 mg tablet"
+      },
+      "display": "Lisinopril 20 mg tablet",
+      "status": "completed",
+      "fields": {
+        "when": "2026-07-21",
+        "quantity": {
+          "value": 30,
+          "unit": "TAB"
+        },
+        "days_supply": 30,
+        "pharmacy": "Example Pharmacy",
+        "type": "FF",
+        "ndc": "00000-3334-30",
+        "product": "Lisinopril 20 mg tablet",
+        "refill": false,
+        "prescription_ref": "MedicationRequest/medicationrequest-e7c28a41",
+        "source": "dispense",
+        "prescriber": "Jordan Placeholder, MD"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationDispense",
+            "id": "medicationdispense-b8e896f0",
+            "last_updated": "2026-07-21T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationDispense/medicationdispense-b8e896f0.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_wpqhromklod5r5ctve3n",
+      "kind": "medication",
+      "key": "medication-dispense|id|https://fhir.example.org/r4|mychart|example-health|medicationdispense-bd498fb6|2026-11-01",
+      "date": "2026-11-01",
+      "code": {
+        "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+        "code": "314077",
+        "display": "Lisinopril 20 mg tablet"
+      },
+      "display": "Lisinopril 20 mg tablet",
+      "status": "completed",
+      "fields": {
+        "when": "2026-11-01",
+        "quantity": {
+          "value": 30,
+          "unit": "TAB"
+        },
+        "days_supply": 30,
+        "pharmacy": "Example Pharmacy",
+        "type": "RF",
+        "ndc": "00000-3334-30",
+        "product": "Lisinopril 20 mg tablet",
+        "refill": true,
+        "prescription_ref": "MedicationRequest/medicationrequest-e7c28a41",
+        "paid": {
+          "amount": "7",
+          "currency": "USD"
+        },
+        "source": "dispense",
+        "prescriber": "Jordan Placeholder, MD"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "MedicationDispense",
+            "id": "medicationdispense-bd498fb6",
+            "last_updated": "2026-11-01T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/MedicationDispense/medicationdispense-bd498fb6.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_hgpyjiedkaq6ux2ghmj5",
+      "kind": "claim",
+      "key": "claim|id|https://rx.example.org/r4|caremark|example-rx-plan|explanationofbenefit-af373e25|2026-07-21",
+      "date": "2026-07-21",
+      "code": {
+        "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+        "code": "pharmacy",
+        "display": "Pharmacy"
+      },
+      "display": "LISINOPRIL 20MG TAB · Example Pharmacy",
+      "status": "active",
+      "fields": {
+        "when": "2026-07-21",
+        "provider": "Example Pharmacy",
+        "insurer": "Example Pharmacy Benefits",
+        "outcome": "complete",
+        "billable_period": {
+          "start": "2026-07-21",
+          "end": "2026-07-21"
+        },
+        "total": [
+          {
+            "category": "Submitted Amount",
+            "amount": {
+              "amount": "40",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Discount",
+            "amount": {
+              "amount": "23",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Eligible Amount",
+            "amount": {
+              "amount": "17",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Benefit Amount",
+            "amount": {
+              "amount": "10",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Deductible",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Copay",
+            "amount": {
+              "amount": "7",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Coinsurance",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Member liability",
+            "amount": {
+              "amount": "7",
+              "currency": "USD"
+            }
+          }
+        ],
+        "payment": {
+          "amount": "10",
+          "currency": "USD"
+        },
+        "type": "Pharmacy",
+        "use": "claim",
+        "category": "pharmacy",
+        "amounts": {
+          "billed": {
+            "amount": "40",
+            "currency": "USD"
+          },
+          "allowed": {
+            "amount": "17",
+            "currency": "USD"
+          },
+          "plan_paid": {
+            "amount": "10",
+            "currency": "USD"
+          },
+          "deductible": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "copay": {
+            "amount": "7",
+            "currency": "USD"
+          },
+          "coinsurance": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "discount": {
+            "amount": "23",
+            "currency": "USD"
+          },
+          "you_owe": {
+            "amount": "7",
+            "currency": "USD"
+          }
+        },
+        "items": [
+          {
+            "sequence": 1,
+            "category": "pharmacy",
+            "amounts": {
+              "billed": {
+                "amount": "40",
+                "currency": "USD"
+              },
+              "allowed": {
+                "amount": "17",
+                "currency": "USD"
+              },
+              "plan_paid": {
+                "amount": "10",
+                "currency": "USD"
+              },
+              "deductible": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "copay": {
+                "amount": "7",
+                "currency": "USD"
+              },
+              "coinsurance": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "discount": {
+                "amount": "23",
+                "currency": "USD"
+              },
+              "you_owe": {
+                "amount": "7",
+                "currency": "USD"
+              }
+            },
+            "service": {
+              "system": "http://hl7.org/fhir/sid/ndc",
+              "code": "00000-3334-30",
+              "display": "LISINOPRIL 20MG TAB"
+            },
+            "serviced": "2026-07-21",
+            "quantity": {
+              "value": 30,
+              "unit": null
+            },
+            "net": {
+              "amount": "40",
+              "currency": "USD"
+            },
+            "adjudication": [
+              {
+                "category": "Submitted Amount",
+                "amount": {
+                  "amount": "40",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Discount",
+                "amount": {
+                  "amount": "23",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Eligible Amount",
+                "amount": {
+                  "amount": "17",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Benefit Amount",
+                "amount": {
+                  "amount": "10",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Deductible",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Copay",
+                "amount": {
+                  "amount": "7",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Coinsurance",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Member liability",
+                "amount": {
+                  "amount": "7",
+                  "currency": "USD"
+                },
+                "reason": null
+              }
+            ]
+          }
+        ],
+        "days_supply": 30,
+        "refill_number": 0,
+        "refills_authorized": 2,
+        "brand_generic": "Generic"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "caremark",
+            "cli_version": "0.3.0",
+            "organization_id": "example-rx-plan",
+            "fhir_base": "https://rx.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "ExplanationOfBenefit",
+            "id": "explanationofbenefit-af373e25",
+            "last_updated": "2026-07-21T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/caremark-example-rx-plan/ExplanationOfBenefit/explanationofbenefit-af373e25.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_k2kympvhlaif6n3a6ssv",
+      "kind": "claim",
+      "key": "claim|id|https://rx.example.org/r4|caremark|example-rx-plan|explanationofbenefit-0b1dad90|2026-08-20",
+      "date": "2026-08-20",
+      "code": {
+        "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+        "code": "pharmacy",
+        "display": "Pharmacy"
+      },
+      "display": "LISINOPRIL 20MG TAB · Example Pharmacy",
+      "status": "active",
+      "fields": {
+        "when": "2026-08-20",
+        "provider": "Example Pharmacy",
+        "insurer": "Example Pharmacy Benefits",
+        "outcome": "complete",
+        "billable_period": {
+          "start": "2026-08-20",
+          "end": "2026-08-20"
+        },
+        "total": [
+          {
+            "category": "Submitted Amount",
+            "amount": {
+              "amount": "40",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Discount",
+            "amount": {
+              "amount": "23",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Eligible Amount",
+            "amount": {
+              "amount": "17",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Benefit Amount",
+            "amount": {
+              "amount": "10",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Deductible",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Copay",
+            "amount": {
+              "amount": "7",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Coinsurance",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Member liability",
+            "amount": {
+              "amount": "7",
+              "currency": "USD"
+            }
+          }
+        ],
+        "payment": {
+          "amount": "10",
+          "currency": "USD"
+        },
+        "type": "Pharmacy",
+        "use": "claim",
+        "category": "pharmacy",
+        "amounts": {
+          "billed": {
+            "amount": "40",
+            "currency": "USD"
+          },
+          "allowed": {
+            "amount": "17",
+            "currency": "USD"
+          },
+          "plan_paid": {
+            "amount": "10",
+            "currency": "USD"
+          },
+          "deductible": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "copay": {
+            "amount": "7",
+            "currency": "USD"
+          },
+          "coinsurance": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "discount": {
+            "amount": "23",
+            "currency": "USD"
+          },
+          "you_owe": {
+            "amount": "7",
+            "currency": "USD"
+          }
+        },
+        "items": [
+          {
+            "sequence": 1,
+            "category": "pharmacy",
+            "amounts": {
+              "billed": {
+                "amount": "40",
+                "currency": "USD"
+              },
+              "allowed": {
+                "amount": "17",
+                "currency": "USD"
+              },
+              "plan_paid": {
+                "amount": "10",
+                "currency": "USD"
+              },
+              "deductible": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "copay": {
+                "amount": "7",
+                "currency": "USD"
+              },
+              "coinsurance": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "discount": {
+                "amount": "23",
+                "currency": "USD"
+              },
+              "you_owe": {
+                "amount": "7",
+                "currency": "USD"
+              }
+            },
+            "service": {
+              "system": "http://hl7.org/fhir/sid/ndc",
+              "code": "00000-3334-30",
+              "display": "LISINOPRIL 20MG TAB"
+            },
+            "serviced": "2026-08-20",
+            "quantity": {
+              "value": 30,
+              "unit": null
+            },
+            "net": {
+              "amount": "40",
+              "currency": "USD"
+            },
+            "adjudication": [
+              {
+                "category": "Submitted Amount",
+                "amount": {
+                  "amount": "40",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Discount",
+                "amount": {
+                  "amount": "23",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Eligible Amount",
+                "amount": {
+                  "amount": "17",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Benefit Amount",
+                "amount": {
+                  "amount": "10",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Deductible",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Copay",
+                "amount": {
+                  "amount": "7",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Coinsurance",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Member liability",
+                "amount": {
+                  "amount": "7",
+                  "currency": "USD"
+                },
+                "reason": null
+              }
+            ]
+          }
+        ],
+        "days_supply": 30,
+        "refill_number": 1,
+        "refills_authorized": 2,
+        "brand_generic": "Generic"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "caremark",
+            "cli_version": "0.3.0",
+            "organization_id": "example-rx-plan",
+            "fhir_base": "https://rx.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "ExplanationOfBenefit",
+            "id": "explanationofbenefit-0b1dad90",
+            "last_updated": "2026-08-20T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/caremark-example-rx-plan/ExplanationOfBenefit/explanationofbenefit-0b1dad90.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_pejig46cxgnzmtknitih",
+      "source_dir": "Ash Example/Records/mychart-example-health",
+      "stream_sha256": "89c5d853452e707083a265d97749b863fc072a95e0eb12caa9878238d483820f",
+      "stream_bytes": 5079,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-65a1f47a",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "MedicationDispense": 4,
+        "MedicationRequest": 2,
+        "Patient": 1
+      },
+      "records_added": 6,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 7,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    },
+    {
+      "id": "i_yssgipqxo4yn47yugbnm",
+      "source_dir": "Ash Example/Records/caremark-example-rx-plan",
+      "stream_sha256": "5d6ed6089db576a571ee99fba719515f5580bdc840b734b07371ffe96a28f99a",
+      "stream_bytes": 9276,
+      "cli": "caremark",
+      "cli_version": "0.3.0",
+      "organization": "example-rx-plan",
+      "patient_id": "pat-058cc680",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "ExplanationOfBenefit": 2,
+        "Patient": 1
+      },
+      "records_added": 2,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 3,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+import { lay } from './lay';
+import { changeFiles, fixture } from '../test/helpers';
+
+// What changed in the records, as medrec 0.9.19 writes its history
+// (scripts/change-fixtures.mjs): two imports for Ash and Bea, Ash's chart
+// again on Nov 13, a letter filed Nov 15, and the Nov 12 A1c marked private.
+
+const people = fixture<{ people: { id: string; name: string }[] }>('changes-0919/household.json').people;
+const ASH = people.find((p) => p.name === 'Ash Example')!.id;
+/** The A1c's name as the app shows it, which Updates must not show: it was marked private after it came. */
+const A1C = 'A1c';
+
+let problems: string[] = [];
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('pageerror', (e) => problems.push(String(e)));
+  await page.clock.setFixedTime(new Date('2026-11-29T20:00:00Z'));
+  await lay(page, changeFiles());
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
+const open = async (page: Page, path: string) => {
+  await page.goto(`./?demo${path}`);
+  await page.locator('main h1').first().waitFor();
+};
+
+test('Home links to Updates, which lists a line for each day, person and source, newest first', async ({ page }) => {
+  await open(page, '');
+  await page.locator('main').getByRole('link', { name: /^Updates/ }).click();
+  const main = page.locator('main');
+  await expect(main.locator('h1')).toHaveText('Updates');
+  const rows = main.locator('section', { has: page.getByRole('heading', { name: 'Recently' }) }).locator('.row');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('1 new paper for Ash');
+  await expect(rows.nth(0)).toContainText('Papers filed on the Mac');
+  await expect(rows.nth(1)).toContainText('1 diagnosis no longer listed as current');
+  await expect(rows.nth(1)).toContainText('Example Health');
+  await expect(main).not.toContainText(A1C);
+});
+
+test('a line’s page lists what changed and what medrec worked out, in words, and names nothing marked private since', async ({ page }) => {
+  await open(page, '#/updates');
+  await page.locator('main .row', { hasText: '1 diagnosis no longer listed as current' }).click();
+  const main = page.locator('main');
+  await expect(main.locator('h1')).toHaveText('Example Health');
+  const changed = main.locator('section', { has: page.getByRole('heading', { name: 'Changed' }) });
+  await expect(changed).toContainText('flag and value changed');
+  await expect(changed).not.toContainText('fields.');
+  const worked = main.locator('section', { has: page.getByRole('heading', { name: 'Worked out by medrec' }) });
+  await expect(worked).toContainText('No longer listed as current · resolved by its source');
+  await expect(worked).toContainText('Flagged high');
+  await expect(main.getByRole('heading', { name: 'New' })).toHaveCount(0);
+  await expect(main).not.toContainText(A1C);
+});
+
+test('the next visit puts what came since first, and Home says nothing is new', async ({ page }) => {
+  await open(page, '#/updates');
+  await page.reload();
+  await page.locator('main h1').first().waitFor();
+  await expect(page.locator('main')).toContainText('Nothing has changed since Nov 29, 2026.');
+  await open(page, '');
+  await expect(page.locator('main').getByRole('link', { name: /^Updates/ })).toContainText('Nothing new');
+});
+
+test('the record Updates leaves out still has its own page', async ({ page }) => {
+  const a1c = fixture<{ records: { id: string; kind: string; date?: string }[] }>('changes-0919/Ash Example/index.json').records.find((r) => r.kind === 'result' && r.date?.startsWith('2026-11-12'))!.id;
+  await open(page, `#/p/${ASH}/r/${a1c}`);
+  await expect(page.locator('main')).toContainText('Blood sugar (A1c)');
+});
+
+test('What’s new lists what changed in the app, newest first, and is marked New in the menu until it is opened', async ({ page }) => {
+  await open(page, '');
+  await page.getByRole('button', { name: /^Menu/ }).click();
+  const item = page.locator('.menu-item', { hasText: 'What’s new' });
+  await expect(item).toContainText('New');
+  await item.click();
+  const main = page.locator('main');
+  await expect(main.locator('h1')).toHaveText('What’s new');
+  await expect(main).toContainText('Updates says what changed in the records');
+  await page.reload();
+  await page.locator('main h1').first().waitFor();
+  await page.getByRole('button', { name: /^Menu/ }).click();
+  await expect(page.locator('.menu-item', { hasText: 'What’s new' })).not.toContainText('New');
+});

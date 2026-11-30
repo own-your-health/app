@@ -32,7 +32,11 @@ export function linesOf(ctx: Ctx): UpdateLine[] {
 }
 
 /** A changed field's name in words: a record's own fields are `fields.<name>`. */
-export const fieldWord = (f: string): string => f.replace(/^fields\./, '').replaceAll('_', ' ');
+const FIELD: Record<string, string> = { abatement: 'end date', words: 'wording', interpretation: 'flag', onset: 'start date', days_supply: 'days’ supply' };
+export const fieldWord = (f: string): string => {
+  const name = f.replace(/^fields\./, '');
+  return FIELD[name] ?? name.replaceAll('_', ' ');
+};
 const CHANGE_WHY: Record<string, string> = { new_version: 'its source sent it otherwise', reread: 'read again', rule: 'read by a new rule', edit: 'edited' };
 const REMOVE_WHY: Record<string, string> = { in_error: 'its source says it was entered in error', not_served: 'its source no longer sends it', gone: 'medrec no longer has it' };
 /** Why something is no longer current, by medrec's word for it (its `left_current`). */
