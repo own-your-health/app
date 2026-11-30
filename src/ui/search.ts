@@ -20,7 +20,7 @@
 import { KIND_LABELS } from '../model/records';
 import { errorsIndex } from '../model/inError';
 import { partSays, sharedIndex, sharedTexts } from '../model/parts';
-import { HELD, isHeld, itemPrivate, studyPrivate } from '../model/private';
+import { itemPrivate } from '../model/private';
 import { conceptOf, find, matchRanges, terms, type Found, type Hit, type Searchable } from '../model/search';
 import type { Person, PersonText } from '../model/types';
 import { button, card, empty, filterChips, row, type Ctx } from './components';
@@ -189,20 +189,14 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
   // Says what everyone's results leave off, whatever was searched for.
   const left = h('div');
   // Everyone's chip is there to choose whoever has a match, and the line is there whether or not anything is left off: neither says whose private item matched, or that there is one.
-  const unjudged = () =>
-    people.reduce((n, p) => {
-      const idx = ctx.store.index(p.id);
-      return n + (idx && !isHeld(idx) ? idx.studies.filter((s) => studyPrivate(idx, s) === HELD).length : 0);
-    }, 0);
-  /** Imaging no report judges, counted for everyone and never for what was searched for. */
-  const imagingLeft = (n: number) => (n ? ` So ${n === 1 ? 'is' : 'are'} ${count(n, 'imaging study', 'imaging studies')} with no report in these records: nothing says whether ${n === 1 ? 'it is' : 'they are'} private.` : '');
   let errors: { own: string[]; shared: number } = { own: [], shared: 0 };
   /** Whose papers' text changed since medrec said what in it is private. */
   let unsaid: string[] = [];
   const leftNotes = () =>
     many && who === 'all'
       ? [
-          h('p', { class: 'small muted' }, `Private items are left off everyone’s results.${imagingLeft(unjudged())} Choose a person to search theirs.`),
+          h('p', { class: 'small muted' }, // The same words whatever is left off: a count of imaging no report judges would say there is some.
+          `Private items, and imaging with no report in these records, are left off everyone’s results. Choose a person to search theirs.`),
           ...heldNotes(ctx, 'everyone’s results'),
           ...(unsaid.length ? [h('p', { class: 'small muted' }, `The text of ${unsaid.join(' and ')}’s papers is not searched here: it changed since medrec said what in it is private. medrec says it again after its next import or refresh.`)] : []),
         ]
