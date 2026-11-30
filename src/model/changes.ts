@@ -1,15 +1,17 @@
 // What medrec says changed in a person's records, pass by pass (medrec 0.9.19
 // and later): `changes.json` lists the newest 18 months, and each month's
 // `changes-YYYY-MM.json` (`medrec-changes/v1`) its entries, newest first.
-// An entry names records and papers by id and fields by name, never a value.
-// `open` is the same entry's counts without the private ids, for shared
-// screens. A kind is a record kind, "document" or "event".
+// An entry names records and papers by id and fields by name, never a value
+// (a record's own fields as `fields.<name>`). `open` is the same entry's
+// counts and derived lines without the ids private now, for shared screens.
+// A kind is a record kind, "document" or "event". Ids of records about
+// another person are never in them.
 import { FolderError, isObject } from './parse';
 
 export const CHANGES_SCHEMA = 'medrec-changes/v1';
 export const CHANGES_INDEX_SCHEMA = 'medrec-changes-index/v1';
 
-export type ChangeBy = 'import' | 'reindex' | 'upgrade' | 'mark' | 'edit';
+export type ChangeBy = 'import' | 'reindex' | 'upgrade' | 'mark' | 'intake' | 'edit';
 export type DerivedWhat = 'bill_settled' | 'no_longer_current' | 'now_current' | 'result_flagged' | 'new_share_owed';
 
 /** Counts by record kind ("result", "encounter", "document"…). */
@@ -32,19 +34,32 @@ export interface ChangeEntry {
   added: string[];
   changed: { id: string; fields: string[]; why?: string }[];
   removed: { id: string; why?: string }[];
-  derived: { what: DerivedWhat; id: string; why?: string; flag?: string }[];
+  derived: DerivedLine[];
   counts: ChangeCounts;
+  /** Without the ids private when the views were made: what a shared screen counts and names. */
   open: ChangeCounts;
+  openDerived: DerivedLine[];
+}
+
+/** What a write moved in the views. `why` is medrec's dry-run word (`status_resolved`, `ended_by_date`); `flag` is `high`, `low`, `critical` or `abnormal`. */
+export interface DerivedLine {
+  what: DerivedWhat;
+  id: string;
+  why?: string;
+  flag?: string;
 }
 
 export interface ChangeMonth {
   month: string;
   at?: string;
+  /** Its entries' counts summed, and without the private ids. */
+  counts?: ChangeCounts;
+  open?: ChangeCounts;
 }
 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const BY: readonly string[] = ['import', 'reindex', 'upgrade', 'mark', 'edit'];
+const BY: readonly string[] = ['import', 'reindex', 'upgrade', 'mark', 'intake', 'edit'];
 const WHAT: readonly string[] = ['bill_settled', 'no_longer_current', 'now_current', 'result_flagged', 'new_share_owed'];
 
 function kinds(v: unknown): KindCounts {
@@ -70,11 +85,15 @@ function items(v: unknown, d: unknown) {
   return { added, changed, removed };
 }
 
+const derivedLines = (v: unknown): DerivedLine[] => list(v).flatMap((x) => (isObject(x) && text(x.id) && WHAT.includes(x.what as string) ? [{ what: x.what as DerivedWhat, id: x.id as string, ...(text(x.why) ? { why: x.why as string } : {}), ...(text(x.flag) ? { flag: x.flag as string } : {}) }] : []));
+
 function entry(v: unknown): ChangeEntry[] {
   if (!isObject(v) || !text(v.id) || !text(v.at) || !isObject(v.by) || !BY.includes(v.by.kind as string)) return [];
   const by = v.by;
-  const derived = list(v.derived).flatMap((x) => (isObject(x) && text(x.id) && WHAT.includes(x.what as string) ? [{ what: x.what as DerivedWhat, id: x.id as string, ...(text(x.why) ? { why: x.why as string } : {}), ...(text(x.flag) ? { flag: x.flag as string } : {}) }] : []));
+  const derived = derivedLines(v.derived);
   const all = counts(v.counts);
+  // A backfilled entry's `open` is its counts; without one, nothing is private.
+  const open = isObject(v.open) ? v.open : undefined;
   return [
     {
       id: v.id as string,
@@ -84,7 +103,8 @@ function entry(v: unknown): ChangeEntry[] {
       ...items(v.records, v.documents),
       derived,
       counts: all,
-      open: isObject(v.open) ? counts(v.open) : all,
+      open: open ? counts(open.counts) : all,
+      openDerived: open ? derivedLines(open.derived) : derived,
     },
   ];
 }
@@ -94,7 +114,7 @@ export function parseChangeIndex(raw: unknown, person: string): ChangeMonth[] {
   if (!isObject(raw) || raw.schema !== CHANGES_INDEX_SCHEMA) throw new FolderError('malformed', 'it is not medrec’s list of changes.');
   if (raw.person !== person) throw new FolderError('malformed', 'it is for someone else.');
   return list(raw.months)
-    .flatMap((m) => (isObject(m) && typeof m.month === 'string' && /^\d{4}-\d{2}$/.test(m.month) ? [{ month: m.month, ...(text(m.at) ? { at: m.at as string } : {}) }] : []))
+    .flatMap((m) => (isObject(m) && typeof m.month === 'string' && /^\d{4}-\d{2}$/.test(m.month) ? [{ month: m.month, ...(text(m.at) ? { at: m.at as string } : {}), ...(isObject(m.counts) ? { counts: counts(m.counts) } : {}), ...(isObject(m.open) ? { open: counts(m.open) } : {}) }] : []))
     .sort((a, b) => b.month.localeCompare(a.month));
 }
 

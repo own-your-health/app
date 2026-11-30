@@ -98,7 +98,8 @@ const isPrivate = (idx: PersonIndex, id: string) => !!(recordPrivate(idx, id) ??
 /** An entry as a shared screen shows it: no private id, or nothing when all it names is private. */
 export function openEntry(idx: PersonIndex, e: ChangeEntry): ChangeEntry | undefined {
   const keep = (id: string) => !isPrivate(idx, id);
-  const out: ChangeEntry = { ...e, added: e.added.filter(keep), changed: e.changed.filter((c) => keep(c.id)), removed: e.removed.filter((r) => keep(r.id)), derived: e.derived.filter((d) => keep(d.id)), counts: e.open, open: e.open };
+  // medrec's open lines, and the private.json read now, for a mark made since.
+  const out: ChangeEntry = { ...e, added: e.added.filter(keep), changed: e.changed.filter((c) => keep(c.id)), removed: e.removed.filter((r) => keep(r.id)), derived: e.openDerived.filter((d) => keep(d.id)), counts: e.open, open: e.open, openDerived: e.openDerived };
   const c = e.open;
   const any = total(c.added) + total(c.changed) + total(c.removed) + Object.values(c.derived).reduce((a, k) => a + total(k), 0);
   return any ? out : undefined;
@@ -117,6 +118,8 @@ function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): s
       return 'medrec read the records again';
     case 'mark':
       return 'Marked on the Mac';
+    case 'intake':
+      return 'Papers filed on the Mac';
     case 'edit':
       return 'Changed on the Mac';
   }

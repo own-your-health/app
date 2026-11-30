@@ -30,6 +30,14 @@ export function linesOf(ctx: Ctx): UpdateLine[] {
   return updateLines(ctx.store.household, (id) => ctx.store.index(id), ctx.store.household.sources);
 }
 
+/** A changed field's name in words: a record's own fields are `fields.<name>`. */
+export const fieldWord = (f: string): string => f.replace(/^fields\./, '').replaceAll('_', ' ');
+const CHANGE_WHY: Record<string, string> = { new_version: 'its source sent it otherwise', reread: 'read again', rule: 'read by a new rule', edit: 'edited' };
+const REMOVE_WHY: Record<string, string> = { in_error: 'its source says it was entered in error', not_served: 'its source no longer sends it', gone: 'medrec no longer has it' };
+/** medrec's dry-run words for why something is no longer current, in words: `status_resolved` is "resolved". */
+export const whyWord = (w: string): string => (w === 'ended_by_date' ? 'ended by its date' : w.replace(/^status_/, '').replaceAll('_', ' '));
+const FLAG: Record<string, string> = { high: 'high', low: 'low', critical: 'critical', abnormal: 'abnormal' };
+
 const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 function lineRow(l: UpdateLine): HTMLElement {
@@ -61,9 +69,9 @@ function linePage(ctx: Ctx, l: UpdateLine, idx: PersonIndex): HTMLElement {
       backfilled ? h('p', { class: 'small muted' }, `medrec counted these when it was updated from ${backfilled.by.from ?? 'an older version'}, so they name no records (backfilled from the sitting’s count).`) : null,
     ),
     added.length ? card({ title: 'New' }, added.map((id) => item(id, what(id)))) : null,
-    changed.length ? card({ title: 'Changed' }, changed.map((c) => item(c.id, c.fields.length ? `${c.fields.join(', ').replace(/, ([^,]*)$/, ' and $1')} changed` : (c.why ?? 'changed')))) : null,
-    removed.length ? card({ title: 'Removed' }, removed.map((r) => row({ title: 'A record removed', meta: r.why ?? 'medrec no longer has it' }))) : null,
-    derived.length ? card({ title: 'Worked out by medrec' }, derived.map((d) => item(d.id, [WORKED[d.what], d.flag ?? null, d.why ?? null].filter(Boolean).join(' · ')))) : null,
+    changed.length ? card({ title: 'Changed' }, changed.map((c) => item(c.id, c.fields.length ? `${c.fields.map(fieldWord).join(', ').replace(/, ([^,]*)$/, ' and $1')} changed` : c.why ? (CHANGE_WHY[c.why] ?? 'changed') : 'changed'))) : null,
+    removed.length ? card({ title: 'Removed' }, removed.map((r) => row({ title: 'A record removed', meta: (r.why ? REMOVE_WHY[r.why] : undefined) ?? 'medrec no longer has it' }))) : null,
+    derived.length ? card({ title: 'Worked out by medrec' }, derived.map((d) => item(d.id, [d.what === 'result_flagged' && d.flag ? `Flagged ${FLAG[d.flag] ?? d.flag}` : WORKED[d.what], d.why ? whyWord(d.why) : null].filter(Boolean).join(' · ')))) : null,
     privateLine('Private items show only on their person’s own pages.'),
   );
 }
