@@ -1338,9 +1338,9 @@ page count. Papers took the place of each person's list of documents. A
   (`withoutPrivate`, `sharedEvents`, `sharedOpen`). `e2e/private.spec.ts`
   compares each
   screen with the same folder's, its private items renamed and on other days
-  of the month, or gone. Search never looks at private items and always says
-  so, with how many imaging studies it leaves off because no report judges
-  them. The Everyone calendar and Health each say so in one fixed line, the
+  of the month, or gone. Search never looks at private items, nor at imaging no
+  report judges, and always says so in one fixed line, with no count. The
+  Everyone calendar and Health each say so in one fixed line, the
   same whether or not anything is private, and the calendar always has Show
   private events, which brings them back there until the calendar is left or
   the page reloaded. Nothing about it is stored. An empty list on either says that nothing
