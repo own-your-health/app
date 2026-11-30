@@ -4,6 +4,12 @@
 // (medicines.json among them). No field of them is set here.
 //
 //   MEDREC=<medrec 0.9.18> node scripts/medicine-fixtures.mjs
+//   MEDREC=<medrec 0.9.19> node scripts/medicine-fixtures.mjs 0.9.19
+//
+// With 0.9.19, test/fixtures/medicines-0919/: the same, but the plan's
+// claims name the drug as a pharmacy plan prints it (LISINOPRIL 20MG TAB),
+// not as the chart does. From 0.9.19 the same NDC is the same product, so
+// medrec makes no product change of it.
 //
 // Ash's chart (Example Health) serves two prescriptions of lisinopril and
 // the pharmacy's fills of them; Ash's pharmacy plan serves the claims:
@@ -27,7 +33,10 @@ import { APP_VIEW } from './medrec.mjs';
 import { machineWith } from './providers.mjs';
 import { claim, fillInfo, line, NDC, resource, rid, RXNORM } from './sample/fhir.mjs';
 
-const CASE = 'medicines-0918';
+const RELEASES = { '0.9.18': 'medicines-0918', '0.9.19': 'medicines-0919' };
+const RELEASE = process.argv[2] ?? '0.9.18';
+const CASE = RELEASES[RELEASE];
+if (!CASE) throw new Error(`no medicine case for medrec ${RELEASE}`);
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'test', 'fixtures', CASE);
 const DAY = 24 * 60 * 60;
 
@@ -44,8 +53,8 @@ const PHARMACY = 'Example Pharmacy';
 const PAID = 'https://own-your-health.github.io/medrec-cli/fhir/patient-paid';
 const ACT = 'http://terminology.hl7.org/CodeSystem/v3-ActCode';
 
-const TEN = { rxnorm: '314076', ndc: '00000-3333-30', text: 'Lisinopril 10 mg tablet' };
-const TWENTY = { rxnorm: '314077', ndc: '00000-3334-30', text: 'Lisinopril 20 mg tablet' };
+const TEN = { rxnorm: '314076', ndc: '00000-3333-30', text: 'Lisinopril 10 mg tablet', plan: 'LISINOPRIL 10MG TAB' };
+const TWENTY = { rxnorm: '314077', ndc: '00000-3334-30', text: 'Lisinopril 20 mg tablet', plan: 'LISINOPRIL 20MG TAB' };
 const OMEPRAZOLE = { rxnorm: '402014', ndc: '00000-4444-30', text: 'Omeprazole 20 mg capsule' };
 const med = ({ rxnorm, ndc, text }) => ({ coding: [{ system: RXNORM, code: rxnorm }, { system: NDC, code: ndc }], text });
 
@@ -83,7 +92,7 @@ const rxClaim = (what, { date, drug, refill, copay }) =>
     provider: PHARMACY,
     insurer: PLAN.name,
     prints: ['submitted', 'discount', 'eligible', 'benefit', 'deductible', 'copay', 'coinsurance', 'owed'],
-    lines: [line(drug.ndc, drug.text, '40.00', { system: NDC, quantity: 30, copay, paid: '10.00' })],
+    lines: [line(drug.ndc, RELEASE === '0.9.18' ? drug.text : drug.plan, '40.00', { system: NDC, quantity: 30, copay, paid: '10.00' })],
     info: fillInfo({ days: 30, refill, refills: 2, brand: 'Generic' }),
   });
 
@@ -101,7 +110,7 @@ const ASH_PLAN = [rxClaim('ash lisinopril claim july', { date: '2026-07-21', dru
 const omeprazole = request('bea omeprazole', { date: '2026-10-01', drug: OMEPRAZOLE, dosage: 'Take 1 capsule by mouth before breakfast', refills: 1, until: '2027-10-01' });
 const BEA_CHART = [omeprazole, dispense('bea omeprazole october', { date: '2026-10-02', drug: OMEPRAZOLE, of: omeprazole, first: true, paid: 4 })];
 
-const { root, at, imports } = machineWith(PEOPLE, SOURCES, '0.9.18');
+const { root, at, imports } = machineWith(PEOPLE, SOURCES, RELEASE);
 at(12 * DAY, 'profiles', 'add', 'demo');
 at(12 * DAY, 'init', root);
 for (const p of Object.values(PEOPLE)) at(12 * DAY, 'people', 'add', p.name, '--birth-date', p.born, ...p.args);

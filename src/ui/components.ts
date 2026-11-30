@@ -22,6 +22,8 @@ export interface Ctx {
   now(): Date;
   go(route: Route): void;
   render(): void;
+  /** Reads the folder again at the person's asking, as the banner's Read again does: says what came of it, and draws the page again only where something changed. */
+  readAgain(): Promise<void>;
   /** Aborted when this drawing of the page is replaced: a paper open on it is closed. */
   leaving: AbortSignal;
   toast(text: string, kind?: 'info' | 'error'): void;

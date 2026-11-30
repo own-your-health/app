@@ -1,8 +1,9 @@
 // The only things the app keeps in browser storage: the Google OAuth client
 // id the household registered, which Drive folder holds its records, the
 // Google account that last signed in, the theme, and the day the household's
-// plan year starts when its claims do not say. None is a secret. Everything
-// read from the folder stays in memory.
+// plan year starts when its claims do not say, and the newest What's new
+// entry and update this browser has shown. None is a secret. Everything read from the
+// folder stays in memory.
 
 const PREFIX = 'own-your-health-app.';
 const CLIENT_ID = `${PREFIX}client_id`;
@@ -10,6 +11,8 @@ const FOLDER = `${PREFIX}folder`;
 const ACCOUNT = `${PREFIX}account`;
 const THEME = `${PREFIX}theme`;
 const PLAN_START = `${PREFIX}plan_year_start`;
+const NEWS_SEEN = `${PREFIX}news_seen`;
+const UPDATES_SEEN = `${PREFIX}updates_seen`;
 
 export interface FolderSetting {
   id: string;
@@ -98,5 +101,30 @@ export function setPlanStart(monthDay: string | null, kv: KV | null = store()): 
   else kv?.removeItem(PLAN_START);
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/** The day of the newest What's new entry this browser has shown; null before the first time. */
+export function getNewsSeen(kv: KV | null = store()): string | null {
+  const v = kv?.getItem(NEWS_SEEN);
+  return v && DAY.test(v) ? v : null;
+}
+
+export function setNewsSeen(day: string | null, kv: KV | null = store()): void {
+  if (day && DAY.test(day)) kv?.setItem(NEWS_SEEN, day);
+  else kv?.removeItem(NEWS_SEEN);
+}
+
+/** The time of the newest update Updates showed this browser (an ISO time in UTC); null before the first time. */
+export function getUpdatesSeen(kv: KV | null = store()): string | null {
+  const v = kv?.getItem(UPDATES_SEEN);
+  return v && AT.test(v) ? v : null;
+}
+
+export function setUpdatesSeen(at: string | null, kv: KV | null = store()): void {
+  if (at && AT.test(at)) kv?.setItem(UPDATES_SEEN, at);
+  else kv?.removeItem(UPDATES_SEEN);
+}
+
 /** Every key this app may write, for the tests and the privacy page. */
-export const STORAGE_KEYS = [CLIENT_ID, FOLDER, ACCOUNT, THEME, PLAN_START];
+export const STORAGE_KEYS = [CLIENT_ID, FOLDER, ACCOUNT, THEME, PLAN_START, NEWS_SEEN, UPDATES_SEEN];

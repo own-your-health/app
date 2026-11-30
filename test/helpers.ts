@@ -184,8 +184,14 @@ export function sourceBillFiles(name: 'source-bills' | 'source-bills-0917' = 'so
 }
 
 /** The folder medrec 0.9.18 writes of prescriptions, fills and pharmacy claims (scripts/medicine-fixtures.mjs): Ash Example's and Bea Example's, by each file's path in it. */
-export function medicineFiles(): Record<string, string> {
-  const dir = join(FIXTURES, 'medicines-0918');
+export function medicineFiles(release: '0918' | '0919' = '0918'): Record<string, string> {
+  const dir = join(FIXTURES, `medicines-${release}`);
+  return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+}
+
+/** The folder medrec 0.9.19 writes of two people's data updates (scripts/change-fixtures.mjs): Ash Example's and Bea Example's, by each file's path in it. */
+export function changeFiles(): Record<string, string> {
+  const dir = join(FIXTURES, 'changes-0919');
   return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 }
 

@@ -258,9 +258,31 @@ code,
   gap: 4px;
 }
 
-/* A dot on Sources while a source needs attention at the Mac. */
-.icon-button-alert {
+/* A dot on the menu while a source needs attention at the Mac, or the app has news this browser has not shown. */
+.icon-button-alert,
+.icon-button-new {
   position: relative;
+}
+
+.icon-button-new::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--teal-300);
+  box-shadow: 0 0 0 2px var(--bar);
+}
+
+.news-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.news-list li + li {
+  margin-top: 6px;
 }
 
 .icon-button-alert::after {

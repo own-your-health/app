@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAccount, getClientId, getFolder, getPlanStart, getTheme, setAccount, setClientId, setFolder, setPlanStart, setTheme, STORAGE_KEYS } from '../src/settings';
+import { getAccount, getClientId, getFolder, getPlanStart, getTheme, setAccount, setClientId, setFolder, setPlanStart, getNewsSeen, setNewsSeen, getUpdatesSeen, setUpdatesSeen, setTheme, STORAGE_KEYS } from '../src/settings';
 
 function kv() {
   const m = new Map<string, string>();
@@ -7,13 +7,17 @@ function kv() {
 }
 
 describe('settings', () => {
-  it('keep only the client id, the folder, the account, the theme and the plan year’s start', () => {
+  it('keep only the client id, the folder, the account, the theme, the plan year’s start and when What’s new and Updates were last opened', () => {
     const s = kv();
     setClientId(' 123456789012-abcdefghijklmnop.apps.googleusercontent.com ', s);
     setFolder({ id: 'folder-1', name: 'Medical Records' }, s);
     setAccount('robin@example.com', s);
     setTheme('dark', s);
     setPlanStart('10-01', s);
+    setNewsSeen('2026-11-29', s);
+    setUpdatesSeen('2026-11-29T20:00:00Z', s);
+    expect(getNewsSeen(s)).toBe('2026-11-29');
+    expect(getUpdatesSeen(s)).toBe('2026-11-29T20:00:00Z');
     expect([...s.m.keys()].sort()).toEqual([...STORAGE_KEYS].sort());
     expect(getClientId(s)).toBe('123456789012-abcdefghijklmnop.apps.googleusercontent.com');
     expect(getFolder(s)).toEqual({ id: 'folder-1', name: 'Medical Records' });
@@ -22,6 +26,8 @@ describe('settings', () => {
     setFolder(null, s);
     setTheme('system', s);
     setPlanStart(null, s);
+    setNewsSeen(null, s);
+    setUpdatesSeen(null, s);
     expect(s.m.size).toBe(0);
   });
 

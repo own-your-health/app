@@ -7,6 +7,7 @@ import { FolderError, isObject, parseAttempts, parseHousehold, parseIndex, parse
 import { buildMark, buildRequest, markRecorded, requestFileName, sameScope } from '../model/requests';
 import { macState, sourceViews, type MacState, type SourceView } from '../model/sources';
 import { parseBills } from '../model/bills';
+import { parseChangeIndex, parseChanges } from '../model/changes';
 import { parseMedicines } from '../model/medicines';
 import { parseMedrecEvents } from '../model/events';
 import { atLeast, held, isHeld, noList, parsePrivate, type HeldWhy, type Privacy } from '../model/private';
@@ -269,6 +270,7 @@ export class Store {
     this.medrec = next.medrec;
     this.viewsError = next.viewsError;
     this.eventsNotes = next.eventsNotes;
+    this.changeViews = next.changeViews;
     this.texts = next.texts;
     this.loadedAt = next.loadedAt;
     this.snapshot = next.snapshot;
@@ -291,7 +293,7 @@ export class Store {
     // Whoever compares with it says why it could not be read; with no view to compare, nobody does.
     household.catch(() => undefined);
     await this.leaveOutAbout(views, household);
-    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadMedicines(views, household), this.loadClaimVaccines(views, household)]);
+    await Promise.all([this.loadEvents(views, household), this.loadPrivate(views, household), this.loadNames(views, household), this.loadBills(views, household), this.loadMedicines(views, household), this.loadChanges(views, household), this.loadClaimVaccines(views, household)]);
     this.loadedAt = Date.now();
     this.snapshot = JSON.stringify([
       this.household,
@@ -299,7 +301,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.changesRead ? [...index.changesRead] : null, index?.changeMonths?.map((m) => m.month) ?? null, index?.changesUnreadable ?? null, index?.changesUnread ?? null, index?.changeMonthsUnread ? [...index.changeMonthsUnread] : null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
       }),
     ]);
   }
@@ -593,6 +595,103 @@ export class Store {
         }
       }),
     );
+  }
+
+  /**
+   * What medrec says changed in each person's records (0.9.19 and later):
+   * the months it lists, and the newest two months' entries. Where they do
+   * not read or match the folder, `changesUnread` says why, and Updates
+   * says so; an older month is read when it is opened.
+   */
+  private async loadChanges(views: Record<string, unknown> | null, household: Promise<string | null | undefined>): Promise<void> {
+    const err = this.viewsError;
+    if (err) for (const index of this.indexes.values()) index.changesUnread = err.kind === 'newer_format' ? 'the folder’s summary is written by a newer medrec' : 'the folder’s summary couldn’t be read';
+    if (views === null || err) return;
+    this.changeViews = { views, household };
+    await Promise.all(
+      this.household.people.map(async (p) => {
+        const index = this.indexes.get(p.id);
+        if (!index) return;
+        try {
+          const months = await this.readChange(p, views, household, 'changes.json');
+          if (months.kind === 'none') return;
+          if (months.kind === 'late') {
+            this.late.add(`${p.id} changes`);
+            index.changesUnread = months.why;
+            return;
+          }
+          index.changeMonths = parseChangeIndex(months.raw, p.id);
+          delete index.changesUnread;
+          // A history file on the Mac that does not read: medrec lists no months until it reads again.
+          if (isObject(months.raw) && months.raw.unreadable === true) index.changesUnreadable = true;
+          else delete index.changesUnreadable;
+          index.changes = [];
+          index.changesRead = new Set();
+          index.changeMonthsUnread = new Map();
+          for (const m of index.changeMonths.slice(0, 2)) await this.readChangeMonth(p, index, m.month, views, household, true);
+        } catch (e) {
+          if (!(e instanceof FolderError)) this.late.add(`${p.id} changes`);
+          index.changesUnread = `medrec’s history couldn’t be read: ${e instanceof Error ? e.message : 'unknown error'}`;
+        }
+      }),
+    );
+  }
+
+  /** The views changes were read by, so an older month can be read when it is opened. */
+  private changeViews?: { views: Record<string, unknown>; household: Promise<string | null | undefined> };
+
+  /** A change file of a person's: none in the views (an older medrec), late with why, or its contents. */
+  private async readChange(p: Person, views: Record<string, unknown>, household: Promise<string | null | undefined>, file: ViewFile): Promise<{ kind: 'none' } | { kind: 'late'; why: string } | { kind: 'read'; raw: unknown }> {
+    const view = viewOf(views, p.id, file);
+    if (!view) return { kind: 'none' };
+    const state = await this.viewState(p, view, household);
+    const raw = state ? null : await readJson(this.folder, `views/${p.id}/${view.name}`);
+    if (raw === null) return { kind: 'late', why: `medrec’s history ${state?.kind === 'behind' ? `is behind ${state.than}` : state?.kind === 'unchecked' ? 'could not be checked against the folder' : 'has not arrived yet'}` };
+    return { kind: 'read', raw };
+  }
+
+  /** Reads one month's entries, or notes why it could not be. */
+  private async readChangeMonth(p: Person, index: PersonIndex, month: string, views: Record<string, unknown>, household: Promise<string | null | undefined>, atLoad = false): Promise<void> {
+    try {
+      const got = await this.readChange(p, views, household, `changes-${month}.json`);
+      if (got.kind === 'read') {
+        index.changes = [...(index.changes ?? []), ...parseChanges(got.raw, p.id)].sort((a, b) => b.at.localeCompare(a.at));
+        index.changesRead?.add(month);
+        index.changeMonthsUnread?.delete(month);
+      } else {
+        // One read with the folder that is late makes the app read again by itself, as other late views do.
+        if (atLoad && got.kind === 'late') this.late.add(`${p.id} changes-${month}`);
+        index.changeMonthsUnread?.set(month, got.kind === 'late' ? got.why : 'medrec’s history does not list this month’s file');
+      }
+    } catch (e) {
+      if (atLoad && !(e instanceof FolderError)) this.late.add(`${p.id} changes-${month}`);
+      index.changeMonthsUnread?.set(month, `medrec’s history couldn’t be read: ${e instanceof Error ? e.message : 'unknown error'}`);
+    }
+  }
+
+  /** Months being read, so one opened twice is read once. */
+  private monthReads = new Map<string, Promise<void>>();
+
+  /** Reads a month of changes for everyone who has one not read yet; where it can't be, `changeMonthsUnread` says why. */
+  changeMonth(month: string): Promise<void> {
+    const reading = this.monthReads.get(month);
+    if (reading) return reading;
+    const from = this.changeViews;
+    const read = (async () => {
+      if (!from) {
+        for (const index of this.indexes.values()) if (index.changeMonths?.some((m) => m.month === month) && !index.changesRead?.has(month)) index.changeMonthsUnread?.set(month, 'the folder’s summary is not read');
+        return;
+      }
+      await Promise.all(
+        this.household.people.map(async (p) => {
+          const index = this.indexes.get(p.id);
+          if (!index?.changeMonths?.some((m) => m.month === month) || index.changesRead?.has(month)) return;
+          await this.readChangeMonth(p, index, month, from.views, from.household);
+        }),
+      );
+    })().finally(() => this.monthReads.delete(month));
+    this.monthReads.set(month, read);
+    return read;
   }
 
   /** Null when the folder holds the files medrec wrote a person's view from, and the view file it names; else why not. */

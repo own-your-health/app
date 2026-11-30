@@ -93,7 +93,8 @@ export function atLeast(version: string | undefined, than: [number, number, numb
   return i < 0 || v[i]! > than[i]!;
 }
 
-const known = (index: PersonIndex) => (index.privacy?.kind === 'known' ? index.privacy : undefined);
+/** The person's private list, when it is current; undefined while their items are held back. */
+export const known = (index: PersonIndex) => (index.privacy?.kind === 'known' ? index.privacy : undefined);
 
 /** Whether all of a person's items are held back from shared screens. Someone with none yet has nothing to hold back. */
 export const isHeld = (index: PersonIndex): boolean => !known(index) && index.records.length + index.documents.length + index.studies.length + (index.events?.events.length ?? 0) > 0;
