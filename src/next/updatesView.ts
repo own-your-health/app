@@ -2,6 +2,7 @@
 // this browser last opened it on top. Each line opens what it names: the one
 // item, or a page of its own listing them. Older months are one tap away.
 
+import { called } from '../model/people';
 import { card, empty, link, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
 import { dateText, monthDayText } from '../ui/format';
@@ -138,8 +139,17 @@ export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
       rest.length ? rest.slice(0, SHOWN).map(lineRow) : empty('Nothing earlier.'),
       older.length ? h('p', { class: 'card-all' }, ...older.slice(0, 3).flatMap((m, i) => [i ? ' · ' : '', link({ name: 'updates', month: m }, monthName(m))])) : null,
     ),
+    unreadableNote(ctx),
     privateLine('Private items show only on their person’s own pages.'),
   );
+}
+
+/** Whose history medrec could not read on the Mac: their lines may stop at its last pass. */
+function unreadableNote(ctx: Ctx): HTMLElement | null {
+  const who = ctx.store.household.people.filter((p) => ctx.store.index(p.id)?.changesUnreadable).map((p) => called(p));
+  if (!who.length) return null;
+  const names = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0];
+  return h('p', { class: 'small muted' }, `${names}’s history can’t be read on the Mac, so Updates may not list what changed since medrec last read it.`);
 }
 
 /** Home's line: how many lines are new since Updates was last opened. */

@@ -108,7 +108,8 @@ export function openEntry(idx: PersonIndex, e: ChangeEntry): ChangeEntry | undef
 function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): string {
   switch (e.by.kind) {
     case 'import': {
-      // Two sources can share a CLI: the entry names its source.
+      // Two sources can share a CLI: the entry names its source. One pass of several imports names one only where they all share it.
+      if (!e.by.source && !e.by.cli) return 'Several sources';
       const s = sources.find((x) => x.id === e.by.source) ?? sources.find((x) => x.cli === e.by.cli && x.person === person);
       return s ? sourceName(s) : (e.by.cli ?? 'A source');
     }

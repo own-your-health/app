@@ -300,7 +300,7 @@ export class Store {
       this.viewsError,
       ...this.household.people.map((p) => {
         const index = this.indexes.get(p.id);
-        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.changesRead ? [...index.changesRead] : null, index?.changeMonths?.map((m) => m.month) ?? null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
+        return [index?.rev, index?.aboutUnsure, this.indexErrors.get(p.id), this.eventsNotes.get(p.id), index?.privacy?.kind === 'held' ? index.privacy.text : null, !!index?.codeNames, !!index?.providerLabels, !!index?.standing, this.standingNotes.get(p.id), this.billsNotes.get(p.id), !!index?.medicines, index?.medicinesUnread ?? null, index?.changesRead ? [...index.changesRead] : null, index?.changeMonths?.map((m) => m.month) ?? null, index?.changesUnreadable ?? null, index?.claimVaccines?.map((v) => [v.key, v.display, v.named.title]) ?? null, index?.claimVaccinesUnread ?? null, index?.vaccineNamesUnread ?? null];
       }),
     ]);
   }
@@ -620,6 +620,9 @@ export class Store {
           const months = await read('changes.json');
           if (months === undefined) return;
           index.changeMonths = parseChangeIndex(months, p.id);
+          // A history file on the Mac that does not read: the months are the last pass's, or none.
+          if (isObject(months) && months.unreadable === true) index.changesUnreadable = true;
+          else delete index.changesUnreadable;
           index.changes = [];
           index.changesRead = new Set();
           for (const m of index.changeMonths.slice(0, 2)) await this.readChangeMonth(p, index, m.month, read);
