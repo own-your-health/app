@@ -114,7 +114,9 @@ nothing of the Mac: it has no Refresh and no Mark paid, and Settings says why.
 
 Home, Calendar, Money, Health and Papers are tabs: at the bottom of a
 phone's screen, and a row above the page from 640px wide. The bar's menu
-holds Sources and Settings. A sign-in that needs a person is a line of Home's
+holds Sources, What's new and Settings. Its button carries a dot while a
+source needs attention, or else while What's new has something not yet seen.
+A sign-in that needs a person is a line of Home's
 Do now ("Example Pediatrics needs a sign-in", "On the Mac"), which opens the
 source; Home closes with when the records last loaded, which opens Sources,
 and **Refresh**, which asks for everything. **Sources** (`#/sources`, in the bar's menu, which
@@ -545,8 +547,8 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   one (`own-your-health-app.theme`), and the month your plan year starts,
   when you set it (`own-your-health-app.plan_year_start`), and when this
   browser last opened What's new (`own-your-health-app.news_seen`, a day) and
-  Updates (`own-your-health-app.updates_seen`, a time), so each can mark what
-  came since. None is a secret. The client
+  Updates (`own-your-health-app.updates_seen`, the time of the newest update
+  it showed), so each can mark what came since. None is a secret. The client
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.
@@ -899,18 +901,25 @@ dropped from the address.
   (`views/<person id>/changes.json` and one `changes-YYYY-MM.json` a month;
   `src/model/changes.ts`, `src/next/updates.ts`). One line for each day,
   person and source, newest first: a portal's import names the portal,
-  "Papers filed on the Mac" a paper filed, "Changed on the Mac" a mark, a
-  decision or another person's import, and "Several sources" one pass of
-  several imports. A line counts what was new, changed or removed and what
-  medrec worked out (now current, no longer current with its reason, a
+  "Papers filed on the Mac" a paper filed, "Changed on the Mac" an edit (a
+  decision, another person's import), and "Several sources" one pass of
+  several imports; "Marked on the Mac" is a mark, "Records updated to medrec
+  <version>" an upgrade, and "medrec read the records again" a reindex. A
+  line counts what was new, changed or removed and what medrec worked out (now current, no longer current with its reason, a
   result flagged high, low, critical or abnormal, a bill settled). It opens
-  the one record it names, or a page listing each. Those since this browser
-  last opened Updates come first. The month shown is the newest; an older one
-  is read when it is opened. Updates is a screen everyone sees: it counts and
-  names only what medrec's `open` keeps, leaves out what `private.json` marks
-  now, and leaves out a person whose history the Mac cannot read
-  (`unreadable` in `changes.json`), saying so. Before 0.9.19 it says the
-  records were written by an older medrec.
+  the one record or visit it names, or a page listing each; that page's
+  link names its month. Lines newer than the newest one this browser last
+  showed come first, then up to eight earlier ones, then a link to each
+  month medrec lists. The newest two months are read with the folder, and
+  an older one when it is opened; one that can't be read says why, with
+  **Read again**. A person whose history is behind, still arriving or
+  unreadable is named under the lists with the reason. Updates is a screen
+  everyone sees: it counts and names only what medrec's `open` keeps, less
+  what `private.json` marks now (a visit, a paper, a portal's bill or
+  payment, a record), counted again from what is left. It leaves out a
+  person whose history the Mac cannot read (`unreadable` in
+  `changes.json`), and one whose items are all held back, saying so. Before
+  0.9.19 it says the records were written by an older medrec.
 - **What's new** (`#/new`, in the menu, marked New when there is something
   since this browser last opened it) lists what changed in the app, a line
   each, newest first (`src/whatsNew.ts`). medrec's changes are not in it.

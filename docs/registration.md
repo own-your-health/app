@@ -93,8 +93,8 @@ and this one never uses it.
 
 Each browser and phone you use needs the client id once. The browser keeps
 the client id, the folder, the email of the account that signed in, a theme
-if you choose one, and the month your plan year starts if you set it. None is
-a secret. The app gives the email to Google as a
+if you choose one, the month your plan year starts if you set it, and when it
+last opened What's new and Updates. None is a secret. The app gives the email to Google as a
 `login_hint` on the next sign-in, so a browser signed in to several Google
 accounts goes straight in, with no account chooser, and the hourly renewal
 happens without you. **Use a different account** on the sign-in screen forgets

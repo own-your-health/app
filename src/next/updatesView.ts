@@ -1,13 +1,15 @@
 // Updates: what changed in everyone's records, newest first, the lines since
 // this browser last opened it on top. Each line opens what it names: the one
-// item, or a page of its own listing them. Older months are one tap away.
+// item, or a page of its own listing them. Every month medrec lists is one
+// tap away.
 
 import { called } from '../model/people';
-import { card, empty, link, row, type Ctx } from '../ui/components';
+import { button, card, empty, link, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
 import { dateText, monthDayText } from '../ui/format';
-import type { Route } from '../ui/router';
+import { parseRoute, type Route } from '../ui/router';
 import { getUpdatesSeen, setUpdatesSeen } from '../settings';
+import { known } from '../model/private';
 import type { PersonIndex } from '../model/types';
 import { privateLine } from './shared';
 import { lineOf, noun, updateLines, type UpdateLine } from './updates';
@@ -16,13 +18,10 @@ type UpdatesRoute = Extract<Route, { name: 'updates' }>;
 
 const SHOWN = 8;
 
-/** When this browser last opened Updates, as it was when this page load first opened it. */
+/** What this browser last saw on Updates (the newest entry shown), as it was when this page load first opened it. */
 let sinceAtOpen: string | null | undefined;
 
-/** The months this page load asked the store to read. */
-const asked = new Set<string>();
-
-/** The time Updates was last opened, before this page load opened it. */
+/** The newest entry Updates last showed, before this page load opened it. */
 export function updatesSince(): string | null {
   return sinceAtOpen === undefined ? getUpdatesSeen() : sinceAtOpen;
 }
@@ -30,6 +29,9 @@ export function updatesSince(): string | null {
 export function linesOf(ctx: Ctx): UpdateLine[] {
   return updateLines(ctx.store.household, (id) => ctx.store.index(id), ctx.store.household.sources);
 }
+
+const names = (who: string[]) => (who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0]!);
+const back = () => h('p', null, link({ name: 'updates' }, 'Updates'));
 
 /** A changed field's name in words: a record's own fields are `fields.<name>`. */
 const FIELD: Record<string, string> = { abatement: 'end date', words: 'wording', interpretation: 'flag', onset: 'start date', days_supply: 'days’ supply' };
@@ -98,62 +100,109 @@ function linePage(ctx: Ctx, l: UpdateLine, idx: PersonIndex): HTMLElement {
   );
 }
 
+/**
+ * A month's state for everyone who lists it: read, being read, or why it
+ * could not be. One not read is asked for, and the page drawn again when it
+ * is, if it still shows that month.
+ */
+function monthRead(ctx: Ctx, month: string): { kind: 'read' } | { kind: 'reading' } | { kind: 'failed'; why: string[] } {
+  const listing = ctx.store.household.people.map((p) => ctx.store.index(p.id)).filter((idx) => idx?.changeMonths?.some((m) => m.month === month) && !idx.changesRead?.has(month));
+  if (!listing.length) return { kind: 'read' };
+  const why = listing.flatMap((idx) => (idx?.changeMonthsUnread?.has(month) ? [idx.changeMonthsUnread.get(month)!] : []));
+  if (why.length) return { kind: 'failed', why: [...new Set(why)] };
+  void ctx.store.changeMonth(month).then(() => {
+    const r = parseRoute(location.hash);
+    if (r.name === 'updates' && r.month === month) ctx.render();
+  });
+  return { kind: 'reading' };
+}
+
+/** A month that is being read, or could not be: says so where a screen reader hears it, with Read again. */
+function monthNotRead(ctx: Ctx, month: string, state: { kind: 'reading' } | { kind: 'failed'; why: string[] }): HTMLElement {
+  if (state.kind === 'reading') return card({}, h('p', { class: 'muted', role: 'status' }, `Reading ${monthName(month)}’s changes…`));
+  return card(
+    {},
+    h('p', { role: 'status' }, `${monthName(month)}’s changes couldn’t be read: ${state.why.join('; ')}.`),
+    button('Read again', () => {
+      ctx.store.forgetMonth(month);
+      ctx.render();
+    }),
+  );
+}
+
 export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
-  const lines = linesOf(ctx);
   if (route.person && route.entry) {
-    const l = lineOf(lines, route.person, route.entry);
+    const l = lineOf(linesOf(ctx), route.person, route.entry);
     const idx = ctx.store.index(route.person);
     if (l && idx) return linePage(ctx, l, idx);
-    return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), card({}, empty('This update is not in the records now.')));
+    // A line of a month not read yet: its link names the month.
+    const state = route.month ? monthRead(ctx, route.month) : { kind: 'read' as const };
+    return h('div', { class: 'stack' }, back(), state.kind === 'read' ? card({}, empty('This update is not in the records now.')) : monthNotRead(ctx, route.month!, state));
   }
-  if (sinceAtOpen === undefined) {
-    sinceAtOpen = getUpdatesSeen();
-    setUpdatesSeen(ctx.now().toISOString().replace(/\.\d+Z$/, 'Z'));
-  }
+  const lines = linesOf(ctx);
+  const people = ctx.store.household.people.map((p) => ({ p, idx: ctx.store.index(p.id) }));
+  if (sinceAtOpen === undefined) sinceAtOpen = getUpdatesSeen();
   const since = sinceAtOpen;
-  const months = [...new Set(ctx.store.household.people.flatMap((p) => (ctx.store.index(p.id)?.changeMonths ?? []).map((m) => m.month)))].sort().reverse();
-  const anyView = ctx.store.household.people.some((p) => ctx.store.index(p.id)?.changeMonths);
+  // What was shown, not when: the newest entry, and only once everyone's history is read, so what arrives later is still new.
+  const newest = lines.reduce<string | undefined>((a, l) => (!a || l.at > a ? l.at : a), undefined);
+  const stored = getUpdatesSeen();
+  if (newest && people.every(({ idx }) => !idx?.changesUnread) && (!stored || newest > stored)) setUpdatesSeen(newest);
+  const months = [...new Set(people.flatMap(({ idx }) => (idx?.changeMonths ?? []).map((m) => m.month)))].sort().reverse();
   const head = h('h1', null, 'Updates');
-  if (!anyView) return h('div', { class: 'stack' }, head, card({}, empty('medrec 0.9.19 and later say what each load added, changed and removed. These records were written by an older medrec.')));
+  const notes = [unreadNote(ctx), unreadableNote(ctx), heldNote(ctx)];
+  if (!people.some(({ idx }) => idx?.changeMonths || idx?.changesUnread))
+    return h('div', { class: 'stack' }, head, card({}, empty('medrec 0.9.19 and later say what each load added, changed and removed. These records were written by an older medrec.')));
+  const monthLinks = months.length ? h('p', { class: 'card-all' }, 'By month: ', ...months.flatMap((m, i) => [i ? ' · ' : '', link({ name: 'updates', month: m }, monthName(m))])) : null;
   if (route.month) {
     const month = route.month;
-    const unread = ctx.store.household.people.some((p) => {
-      const idx = ctx.store.index(p.id);
-      return idx?.changeMonths?.some((m) => m.month === month) && !idx.changesRead?.has(month);
-    });
-    // An older month is read when it is opened, then drawn again.
-    if (unread && !asked.has(month)) {
-      asked.add(month);
-      void ctx.store.changeMonth(month).then(() => ctx.render(), () => ctx.render());
-    }
-    if (unread) return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), h('h1', null, monthName(month)), card({}, empty('Reading this month’s changes…')));
+    const state = monthRead(ctx, month);
+    if (state.kind !== 'read') return h('div', { class: 'stack' }, back(), h('h1', null, monthName(month)), monthNotRead(ctx, month, state), ...notes);
     const of = lines.filter((l) => l.day.startsWith(month));
-    return h('div', { class: 'stack' }, h('p', null, link({ name: 'updates' }, 'Updates')), h('h1', null, monthName(route.month)), card({}, of.length ? of.map(lineRow) : empty('Nothing changed this month, or it is older than the app reads.')), privateLine('Private items show only on their person’s own pages.'));
+    return h(
+      'div',
+      { class: 'stack' },
+      back(),
+      h('h1', null, monthName(month)),
+      card({}, h('p', { class: 'sr-only', role: 'status' }, `${of.length} ${of.length === 1 ? 'line' : 'lines'} in ${monthName(month)}`), of.length ? of.map(lineRow) : empty('Nothing that is not private changed this month.'), monthLinks),
+      ...notes,
+      privateLine('Private items show only on their person’s own pages.'),
+    );
   }
   const fresh = since ? lines.filter((l) => l.entries.some((e) => e.at > since)) : [];
   const rest = lines.filter((l) => !fresh.includes(l));
-  const older = months.slice(1);
   return h(
     'div',
     { class: 'stack' },
     head,
-    since ? card({ title: 'Since your last visit' }, fresh.length ? fresh.map(lineRow) : empty(`Nothing has changed since ${dateText(since.slice(0, 10))}.`)) : null,
-    card(
-      { title: since ? 'Earlier' : 'Recently' },
-      rest.length ? rest.slice(0, SHOWN).map(lineRow) : empty('Nothing earlier.'),
-      older.length ? h('p', { class: 'card-all' }, ...older.slice(0, 3).flatMap((m, i) => [i ? ' · ' : '', link({ name: 'updates', month: m }, monthName(m))])) : null,
-    ),
-    unreadableNote(ctx),
+    since ? card({ title: 'Since your last visit' }, fresh.length ? fresh.map(lineRow) : empty('Nothing new since your last visit.')) : null,
+    card({ title: since ? 'Earlier' : 'Recently' }, rest.length ? rest.slice(0, SHOWN).map(lineRow) : empty('Nothing earlier.'), monthLinks),
+    ...notes,
     privateLine('Private items show only on their person’s own pages.'),
   );
+}
+
+/** Whose history is not read here, and why: behind, still arriving, or not readable. */
+function unreadNote(ctx: Ctx): HTMLElement | null {
+  const why = ctx.store.household.people.flatMap((p) => {
+    const w = ctx.store.index(p.id)?.changesUnread;
+    return w ? [`${called(p)}’s: ${w}`] : [];
+  });
+  return why.length ? h('p', { class: 'small muted' }, `Some updates aren’t listed yet. ${why.join('. ')}.`) : null;
 }
 
 /** Whose history medrec could not read on the Mac: left off Updates, a screen everyone sees, since what is private in it may be out of date. */
 function unreadableNote(ctx: Ctx): HTMLElement | null {
   const who = ctx.store.household.people.filter((p) => ctx.store.index(p.id)?.changesUnreadable).map((p) => called(p));
-  if (!who.length) return null;
-  const names = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0];
-  return h('p', { class: 'small muted' }, `${names}’s history can’t be read on the Mac, so their updates are left off here until it reads again.`);
+  return who.length ? h('p', { class: 'small muted' }, `${names(who)}’s history can’t be read on the Mac, so their updates are left off here until it reads again.`) : null;
+}
+
+/** Whose items are all held back: none of their updates is shown here. */
+function heldNote(ctx: Ctx): HTMLElement | null {
+  const who = ctx.store.household.people.filter((p) => {
+    const idx = ctx.store.index(p.id);
+    return idx?.changeMonths && !known(idx);
+  });
+  return who.length ? h('p', { class: 'small muted' }, `${names(who.map((p) => called(p)))}’s updates are left off here while it isn’t known which of their items are private. Their own pages show their records.`) : null;
 }
 
 /** Home's line: how many lines are new since Updates was last opened. */

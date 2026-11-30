@@ -113,11 +113,10 @@ export function parseRoute(hash: string): Route {
   if (head === 'settings' && parts.length === 1) return { name: 'settings' };
   if (head === 'sources' && parts.length === 1) return { name: 'sources' };
   if (head === 'new' && parts.length === 1) return { name: 'news' };
-  if (head === 'updates' && parts.length === 1) {
-    const month = query.get('month') ?? '';
-    return { name: 'updates', ...(/^\d{4}-\d{2}$/.test(month) ? { month } : {}) };
-  }
-  if (head === 'updates' && a && ID.test(a) && b && ID.test(b) && parts.length === 3) return { name: 'updates', person: a, entry: b };
+  const updatesMonth = /^\d{4}-\d{2}$/.test(query.get('month') ?? '') ? { month: query.get('month')! } : {};
+  if (head === 'updates' && parts.length === 1) return { name: 'updates', ...updatesMonth };
+  // A line's page carries its month, so a line of an older month opens from a link.
+  if (head === 'updates' && a && ID.test(a) && b && ID.test(b) && parts.length === 3) return { name: 'updates', person: a, entry: b, ...updatesMonth };
   if (head === 'access' && parts.length === 1) return { name: 'access' };
   if (head === 'access' && a === 'invite' && parts.length <= 3) {
     const step = (b ?? 'before') as InviteStep;
@@ -296,7 +295,7 @@ export function href(route: Route): string {
     case 'news':
       return '#/new';
     case 'updates':
-      return route.person && route.entry ? `#/updates/${encodeURIComponent(route.person)}/${encodeURIComponent(route.entry)}` : `#/updates${route.month ? `?${new URLSearchParams({ month: route.month })}` : ''}`;
+      return `#/updates${route.person && route.entry ? `/${encodeURIComponent(route.person)}/${encodeURIComponent(route.entry)}` : ''}${route.month ? `?${new URLSearchParams({ month: route.month })}` : ''}`;
     case 'access':
       return '#/access';
     case 'invite':

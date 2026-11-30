@@ -61,7 +61,7 @@ test('the next visit puts what came since first, and Home says nothing is new', 
   await open(page, '#/updates');
   await page.reload();
   await page.locator('main h1').first().waitFor();
-  await expect(page.locator('main')).toContainText('Nothing has changed since Nov 29, 2026.');
+  await expect(page.locator('main')).toContainText('Nothing new since your last visit.');
   await open(page, '');
   await expect(page.locator('main').getByRole('link', { name: /^Updates/ })).toContainText('Nothing new');
 });
@@ -85,4 +85,24 @@ test('What’s new lists what changed in the app, newest first, and is marked Ne
   await page.locator('main h1').first().waitFor();
   await page.getByRole('button', { name: /^Menu/ }).click();
   await expect(page.locator('.menu-item', { hasText: 'What’s new' })).not.toContainText('New');
+});
+
+test('every month medrec lists is a link, and a line’s page names its month', async ({ page }) => {
+  await open(page, '#/updates');
+  await page.locator('main').getByRole('link', { name: 'November 2026' }).click();
+  await expect(page.locator('main h1')).toHaveText('November 2026');
+  await expect(page.locator('main .row')).toHaveCount(5);
+  await page.locator('main .row', { hasText: '1 diagnosis no longer listed as current' }).click();
+  await expect(page).toHaveURL(/#\/updates\/p_\w+\/g_\w+\?month=2026-11$/);
+});
+
+test('a month whose file has not arrived says so, with Read again', async ({ page }) => {
+  const files = changeFiles();
+  const month = Object.keys(files).find((f) => f.startsWith(`views/${ASH}/changes-2026-11.`))!;
+  await lay(page, Object.fromEntries(Object.entries(files).filter(([f]) => f !== month)));
+  await open(page, '#/updates?month=2026-11');
+  const main = page.locator('main');
+  await expect(main.getByRole('status')).toHaveText('November 2026’s changes couldn’t be read: medrec’s history has not arrived yet.');
+  await main.getByRole('button', { name: 'Read again' }).click();
+  await expect(main.getByRole('status')).toHaveText('November 2026’s changes couldn’t be read: medrec’s history has not arrived yet.');
 });

@@ -28,6 +28,12 @@ describe('a changed field', () => {
   });
 });
 
+describe('a derived count of several kinds', () => {
+  it('names records, not the kind medrec counts most often', () => {
+    expect(countsText({ added: {}, changed: {}, removed: {}, derived: { no_longer_current: { condition: 1, medication: 2 } } }, 'Ash')).toBe('3 records no longer listed as current for Ash');
+  });
+});
+
 describe('a settled bill', () => {
   it('is a bill whether medrec counts a statement (document) or a source’s own bill (bill)', () => {
     const settled = (by: Record<string, number>) => countsText({ added: {}, changed: {}, removed: {}, derived: { bill_settled: by } }, 'Ash');

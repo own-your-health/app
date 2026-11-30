@@ -286,6 +286,10 @@ export interface PersonIndex {
   changesRead?: Set<string>;
   /** medrec could not read this person's history on the Mac (`unreadable` in changes.json): it lists no months, and Updates leaves them out. */
   changesUnreadable?: true;
+  /** Why medrec's history of this person is not read here: behind, arriving, or not readable. Updates says so. */
+  changesUnread?: string;
+  /** Months listed but not read, with why: Updates says so where the month is asked for. */
+  changeMonthsUnread?: Map<string, string>;
   /** What medrec says of these medicines (src/model/medicines.ts, 0.9.18 and later), when the store found it written from this index: without it, the records alone say. */
   medicines?: MedrecMedicine[];
   /** Why medicines.json was not read, for the medicine pages. */

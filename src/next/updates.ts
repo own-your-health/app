@@ -3,11 +3,12 @@
 // words: "3 new results for Robin, 1 visit changed; a bill settled".
 //
 // Updates is a screen everyone sees. A line counts what is not private (the
-// entry's `open`), names no private item, and is left out when all it names
-// is private; the person's own pages say the rest.
+// entry's `open`, less what private.json marks now), names no private item,
+// and is left out when nothing of it is left; a person whose items are all
+// held back is left out whole. The person's own pages say the rest.
 import { called } from '../model/people';
 import type { ChangeCounts, ChangeEntry, DerivedWhat, KindCounts } from '../model/changes';
-import { paperPrivate, recordPrivate } from '../model/private';
+import { known, paperPrivate, recordPrivate, sourcePrivate } from '../model/private';
 import { sourceName } from '../model/sources';
 import type { Household, PersonIndex, Source } from '../model/types';
 import type { Route } from '../ui/router';
@@ -87,24 +88,61 @@ export function countsText(c: ChangeCounts, name?: string): string {
   const worked = (Object.entries(c.derived) as [DerivedWhat, KindCounts][]).flatMap(([w, k]) => {
     const n = total(k);
     if (!n) return [];
-    const kind = Object.keys(k).length === 1 && Object.keys(k)[0] !== 'record' ? Object.keys(k)[0]! : DERIVED_KIND[w];
+    // One kind names it; several kinds of one noun (a bill as a statement or a record) name that; else "records".
+    const nouns = new Set(Object.keys(k).map((x) => noun(x, 2)));
+    const kind = nouns.size > 1 ? 'record' : Object.keys(k).length === 1 && Object.keys(k)[0] !== 'record' ? Object.keys(k)[0]! : nouns.size === 1 && !nouns.has(noun('record', 2)) ? Object.keys(k)[0]! : DERIVED_KIND[w];
     return [DERIVED[w](noun(kind, n), n > 1)];
   });
   if (!phrases.length && worked.length && name) worked[0] = `${worked[0]} for ${name}`;
   return [phrases.join(', '), worked.join(', ')].filter(Boolean).join('; ');
 }
 
-/** Whether an id an entry names is private: a record's or a paper's. */
-const isPrivate = (idx: PersonIndex, id: string) => !!(recordPrivate(idx, id) ?? (idx.documents.some((d) => d.id === id) ? paperPrivate(idx, id) : undefined));
+const isEvent = (idx: PersonIndex, id: string) => id.startsWith('e_') || !!idx.events?.events.some((e) => e.id === id);
+const isPaper = (idx: PersonIndex, id: string) => idx.documents.some((d) => d.id === id);
 
-/** An entry as a shared screen shows it: no private id, or nothing when all it names is private. */
+/** Whether an id an entry names is private now, judged by what it is: a visit, a paper, a portal's bill or payment, or a record. */
+function isPrivate(idx: PersonIndex, id: string): boolean {
+  const p = known(idx);
+  if (!p) return true;
+  if (isEvent(idx, id)) return p.events.has(id);
+  if (isPaper(idx, id)) return !!paperPrivate(idx, id);
+  return !!(sourcePrivate(idx, id) ?? recordPrivate(idx, id));
+}
+
+/** The kind an id is counted under, for counting it again. */
+const kindOf = (idx: PersonIndex, id: string): string => (isEvent(idx, id) ? 'event' : isPaper(idx, id) ? 'document' : (idx.records.find((r) => r.id === id)?.kind ?? 'record'));
+
+const any = (c: ChangeCounts) => total(c.added) + total(c.changed) + total(c.removed) + Object.values(c.derived).reduce((a, k) => a + total(k), 0);
+
+/**
+ * An entry as a shared screen shows it: medrec's open lines and counts, less
+ * what private.json marks now (a mark made since), counted again from what
+ * is left; undefined when nothing is.
+ */
 export function openEntry(idx: PersonIndex, e: ChangeEntry): ChangeEntry | undefined {
   const keep = (id: string) => !isPrivate(idx, id);
-  // medrec's open lines, and the private.json read now, for a mark made since.
-  const out: ChangeEntry = { ...e, added: e.added.filter(keep), changed: e.changed.filter((c) => keep(c.id)), removed: e.removed.filter((r) => keep(r.id)), derived: e.openDerived.filter((d) => keep(d.id)), counts: e.open, open: e.open, openDerived: e.openDerived };
-  const c = e.open;
-  const any = total(c.added) + total(c.changed) + total(c.removed) + Object.values(c.derived).reduce((a, k) => a + total(k), 0);
-  return any ? out : undefined;
+  const added = e.added.filter(keep);
+  const changed = e.changed.filter((c) => keep(c.id));
+  const removed = e.removed.filter((r) => keep(r.id));
+  const derived = e.openDerived.filter((d) => keep(d.id));
+  const dropped = added.length < e.added.length || changed.length < e.changed.length || removed.length < e.removed.length || derived.length < e.openDerived.length;
+  let counts = e.open;
+  if (dropped) {
+    const by = (ids: string[]): KindCounts => {
+      const k: KindCounts = {};
+      for (const id of ids) k[kindOf(idx, id)] = (k[kindOf(idx, id)] ?? 0) + 1;
+      return k;
+    };
+    const worked: ChangeCounts['derived'] = {};
+    for (const d of derived) {
+      const k = (worked[d.what] ??= {});
+      k[kindOf(idx, d.id)] = (k[kindOf(idx, d.id)] ?? 0) + 1;
+    }
+    // A removed record is no longer in the index, so its kind is not known.
+    counts = { added: by(added), changed: by(changed.map((c) => c.id)), removed: removed.length ? { record: removed.length } : {}, derived: worked };
+  }
+  if (!any(counts)) return undefined;
+  return { ...e, added, changed, removed, derived, counts, open: counts, openDerived: derived };
 }
 
 function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): string {
@@ -128,6 +166,9 @@ function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): s
   }
 }
 
+/** The month of medrec's history file an entry is in. */
+export const monthOf = (e: ChangeEntry): string => e.at.slice(0, 7);
+
 /** The local day of a time, as the screen groups it. */
 const dayOf = (at: string, zone?: string) => new Date(at).toLocaleDateString('en-CA', zone ? { timeZone: zone } : {});
 
@@ -137,9 +178,10 @@ export function updateLines(household: Household, index: (id: string) => PersonI
   for (const p of household.people) {
     const idx = index(p.id);
     // A history the Mac can't read: medrec lists none of it, and a shared screen leaves the person out and says why.
-    if (idx?.changesUnreadable) continue;
+    // So is a person whose items are all held back: without a current private list, nothing of theirs is shown.
+    if (!idx || idx.changesUnreadable || !known(idx)) continue;
     for (const raw of idx?.changes ?? []) {
-      const e = openEntry(idx!, raw);
+      const e = openEntry(idx, raw);
       if (!e) continue;
       const day = dayOf(e.at, zone);
       const source = sourceOf(e, p.id, sources);
@@ -156,7 +198,14 @@ export function updateLines(household: Household, index: (id: string) => PersonI
     const ids = new Set(l.entries.flatMap((e) => [...e.added, ...e.changed.map((c) => c.id), ...e.derived.map((d) => d.id)]));
     const removed = l.entries.some((e) => e.removed.length);
     const counted = l.entries.reduce((n, e) => n + total(e.counts.added) + total(e.counts.changed), 0);
-    l.route = ids.size === 1 && !removed && counted <= 1 ? { name: 'item', person: l.person.id, id: [...ids][0]! } : { name: 'updates', person: l.person.id, entry: l.entries[0]!.id };
+    const only = [...ids][0];
+    const idx = index(l.person.id);
+    l.route =
+      ids.size === 1 && !removed && counted <= 1 && only
+        ? idx && isEvent(idx, only)
+          ? { name: 'event', person: l.person.id, id: only }
+          : { name: 'item', person: l.person.id, id: only }
+        : { name: 'updates', person: l.person.id, entry: l.entries[0]!.id, month: monthOf(l.entries[0]!) };
   }
   return lines.sort((a, b) => b.at.localeCompare(a.at));
 }

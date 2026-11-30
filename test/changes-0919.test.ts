@@ -4,7 +4,7 @@
 // everyone sees.
 import { describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
-import { lineOf, updateLines } from '../src/next/updates';
+import { lineOf, openEntry, updateLines } from '../src/next/updates';
 import type { PersonIndex } from '../src/model/types';
 import { changeFiles, folderOf } from './helpers';
 
@@ -54,5 +54,57 @@ describe('Updates, a screen everyone sees', () => {
   it('leaves out a person whose history the Mac can’t read', () => {
     const unreadable = lines((id) => (id === ash.person ? { ...ash, changesUnreadable: true } : store.index(id)));
     expect(unreadable.map((l) => l.person.name)).toEqual(['Bea', 'Bea']);
+  });
+});
+
+describe('what Updates leaves out, judged again by the private list read now', () => {
+  const privacy = ash.privacy as Extract<NonNullable<PersonIndex['privacy']>, { kind: 'known' }>;
+  const marking = (more: Partial<Record<'records' | 'events', [string, string][]>>): PersonIndex => ({
+    ...ash,
+    privacy: { ...privacy, records: new Map([...privacy.records, ...(more.records ?? [])]), events: new Map([...privacy.events, ...(more.events ?? [])]) },
+  });
+  const withAsh = (idx: PersonIndex) => lines((id) => (id === ash.person ? idx : store.index(id)));
+  const nov10 = ash.changes!.find((e) => e.at.startsWith('2026-11-10'))!;
+  const glucose = nov10.added.find((id) => ash.records.find((r) => r.id === id)?.display?.includes('Glucose'))!;
+
+  it('leaves out a person whose items are all held back', () => {
+    expect(withAsh({ ...ash, privacy: { kind: 'held', why: 'behind', text: 'behind' } }).map((l) => l.person.name)).toEqual(['Bea', 'Bea']);
+  });
+
+  it('counts a line again without a record marked private since medrec wrote the views', () => {
+    const line = withAsh(marking({ records: [[glucose, 'household']] })).find((l) => l.day === '2026-11-10' && l.person.name === 'Ash')!;
+    expect(line.text).toBe('1 new diagnosis for Ash, 1 new result; 1 diagnosis now listed as current');
+    expect(line.entries.flatMap((e) => e.added)).not.toContain(glucose);
+  });
+
+  it('leaves out a private visit a derived line names, and the line with it when nothing is left', () => {
+    const e = { ...nov10, id: 'c_visitonly', added: [], changed: [], removed: [], derived: [], openDerived: [{ what: 'new_share_owed' as const, id: 'e_privatevisit000000000' }], open: { added: {}, changed: {}, removed: {}, derived: { new_share_owed: { event: 1 } } } };
+    expect(openEntry(ash, e)?.derived.map((d) => d.id)).toEqual(['e_privatevisit000000000']);
+    expect(openEntry(marking({ events: [['e_privatevisit000000000', 'household']] }), e)).toBeUndefined();
+  });
+
+  it('opens a visit a line names alone on the visit’s page', () => {
+    const e = { ...nov10, id: 'c_visitonly', added: [], changed: [], removed: [], derived: [], openDerived: [{ what: 'new_share_owed' as const, id: 'e_somevisit00000000000' }], open: { added: {}, changed: {}, removed: {}, derived: { new_share_owed: { event: 1 } } } };
+    const line = withAsh({ ...ash, changes: [e] }).find((l) => l.person.name === 'Ash')!;
+    expect(line.route).toEqual({ name: 'event', person: ash.person, id: 'e_somevisit00000000000' });
+  });
+
+  it('gives a line’s own page its month', () => {
+    expect(lines().find((l) => l.day === '2026-11-13' && l.person.name === 'Ash')!.route).toMatchObject({ name: 'updates', month: '2026-11' });
+  });
+});
+
+describe('a month that can’t be read', () => {
+  it('says why, and is read again when asked after that is forgotten', async () => {
+    const files = changeFiles();
+    const month = Object.keys(files).find((f) => f.startsWith(`views/${ash.person}/changes-2026-11.`))!;
+    const other = new Store(folderOf(Object.fromEntries(Object.entries(files).filter(([f]) => f !== month))));
+    await other.load();
+    const idx = other.index(ash.person)!;
+    expect([idx.changesUnread, idx.changesRead?.has('2026-11'), idx.changeMonthsUnread?.get('2026-11')]).toEqual([undefined, false, 'medrec’s history has not arrived yet']);
+    other.forgetMonth('2026-11');
+    expect(idx.changeMonthsUnread?.has('2026-11')).toBe(false);
+    await other.changeMonth('2026-11');
+    expect(idx.changeMonthsUnread?.get('2026-11')).toBe('medrec’s history has not arrived yet');
   });
 });
