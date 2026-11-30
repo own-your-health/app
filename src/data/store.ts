@@ -620,7 +620,7 @@ export class Store {
           const months = await read('changes.json');
           if (months === undefined) return;
           index.changeMonths = parseChangeIndex(months, p.id);
-          // A history file on the Mac that does not read: the months are the last pass's, or none.
+          // A history file on the Mac that does not read: medrec lists no months until it reads again.
           if (isObject(months) && months.unreadable === true) index.changesUnreadable = true;
           else delete index.changesUnreadable;
           index.changes = [];
