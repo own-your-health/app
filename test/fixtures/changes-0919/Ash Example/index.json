@@ -1,0 +1,328 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_uizihdzg33hjws5sfr62",
+  "rev": 4,
+  "documents": [
+    {
+      "id": "d_ni6k2ngxubv34a6ihc6u",
+      "path": "Ash Example/Documents/2026/2026-11-14_letter_example_health_Letter from Example Health.pdf",
+      "sha256": "f6387a19999cfcd642d635aefbd53041b734557679a27b57d0204b8e132e4eb7",
+      "md5": "ce43247d58208627abd499d5f3783617",
+      "size": 767,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Letter from Example Health.pdf",
+      "doc_type": "letter",
+      "date": "2026-11-14",
+      "organization": "Example Health",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Letter from Example Health.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 48,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_uizihdzg33hjws5sfr62",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-11-14",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "letter",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Health",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Documents/2026/2026-11-14_letter_example_health_Letter from Example Health.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.9.19"
+      }
+    }
+  ],
+  "records": [
+    {
+      "id": "r_zprjiekvu5fxme5w2k7a",
+      "kind": "result",
+      "key": "result|http://loinc.org|2345-7|2026-11-01",
+      "date": "2026-11-01",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "2345-7",
+        "display": "Glucose"
+      },
+      "display": "Glucose",
+      "status": "final",
+      "fields": {
+        "when": "2026-11-01",
+        "value": {
+          "value": 104,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "70-99 mg/dL",
+        "interpretation": "High",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-2e72973d",
+            "last_updated": "2026-11-12T08:00:00Z"
+          },
+          "fetched_at": "2026-11-13T20:00:00Z",
+          "filed_at": "2026-11-13T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Observation/observation-2e72973d.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_liqvquj273euopqcbrmr",
+      "kind": "result",
+      "key": "result|http://loinc.org|2093-3|2026-11-01",
+      "date": "2026-11-01",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "2093-3",
+        "display": "Cholesterol"
+      },
+      "display": "Cholesterol",
+      "status": "final",
+      "fields": {
+        "when": "2026-11-01",
+        "value": {
+          "value": 180,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "<200 mg/dL",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-0c1ae1ed",
+            "last_updated": "2026-11-01T08:00:00Z"
+          },
+          "fetched_at": "2026-11-10T20:00:00Z",
+          "filed_at": "2026-11-10T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Observation/observation-0c1ae1ed.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_2wbqukov7azkv7jn5syf",
+      "kind": "condition",
+      "key": "condition|http://hl7.org/fhir/sid/icd-10-cm|S93.401A|2026-10-08",
+      "date": "2026-10-08",
+      "code": {
+        "system": "http://hl7.org/fhir/sid/icd-10-cm",
+        "code": "S93.401A",
+        "display": "Sprain of ankle"
+      },
+      "display": "Sprain of ankle",
+      "status": "resolved",
+      "fields": {
+        "when": "2026-10-08",
+        "onset": "2026-10-08",
+        "verification_status": "confirmed",
+        "category": "Problem list item",
+        "categories": [
+          "Problem list item"
+        ],
+        "abatement": "2026-11-12"
+      },
+      "words": [
+        {
+          "raw_path": "Ash Example/Records/mychart-example-health/Condition/condition-ff116379.json",
+          "status": "resolved",
+          "verification": "confirmed",
+          "categories": [
+            "Problem list item"
+          ],
+          "abatement": "2026-11-12",
+          "version": "ee0b68e6a622a816"
+        }
+      ],
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Condition",
+            "id": "condition-ff116379",
+            "last_updated": "2026-11-12T08:00:00Z"
+          },
+          "fetched_at": "2026-11-13T20:00:00Z",
+          "filed_at": "2026-11-13T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Condition/condition-ff116379.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_2yac3pgccm5j4ztxrjyl",
+      "kind": "result",
+      "key": "result|http://loinc.org|4548-4|2026-11-12",
+      "date": "2026-11-12",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "4548-4",
+        "display": "Hemoglobin A1c"
+      },
+      "display": "Hemoglobin A1c",
+      "status": "final",
+      "fields": {
+        "when": "2026-11-12",
+        "value": {
+          "value": 6.9,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "4.0-5.6 %",
+        "interpretation": "High",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-94cb36a8",
+            "last_updated": "2026-11-12T08:00:00Z"
+          },
+          "fetched_at": "2026-11-13T20:00:00Z",
+          "filed_at": "2026-11-13T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Observation/observation-94cb36a8.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_g6t4ao4gzszi7xonnxtn",
+      "source_dir": "Ash Example/Records/mychart-example-health",
+      "stream_sha256": "012f6f8285d4204e730002deecf9dd6953e0fc0865e6c46557132bcd1f3c7b43",
+      "stream_bytes": 2242,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-65a1f47a",
+      "pulled_at": "2026-11-10T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-10T20:00:00Z",
+      "counts": {
+        "Condition": 1,
+        "Observation": 2,
+        "Patient": 1
+      },
+      "records_added": 3,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 4,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    },
+    {
+      "id": "i_2ls4l725ckcf6nbwsb6f",
+      "source_dir": "Ash Example/Records/mychart-example-health",
+      "stream_sha256": "9b67f826d2c2bbba0bfb52b9fd0ed098d9b4ad3d3292692a26b11159581276b4",
+      "stream_bytes": 2552,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-65a1f47a",
+      "pulled_at": "2026-11-13T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-13T20:00:00Z",
+      "counts": {
+        "Condition": 1,
+        "Observation": 2,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 2,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 1,
+      "resources_written": 3,
+      "resources_unchanged": 1,
+      "documents_added": 0
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "medrec-household/v1",
+  "format": 1,
+  "folder_id": "f_s634b6utgobxponh5vzy",
+  "rev": 6,
+  "created_at": "2026-11-08T20:00:00Z",
+  "people": [
+    {
+      "id": "p_uizihdzg33hjws5sfr62",
+      "name": "Ash Example",
+      "folder": "Ash Example",
+      "birth_date": "1980-02-14",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-65a1f47a",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-08T20:00:00Z"
+    },
+    {
+      "id": "p_pugo73bd7vy7zislybji",
+      "name": "Bea Example",
+      "folder": "Bea Example",
+      "birth_date": "1982-07-21",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-a22f7868",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-08T20:00:00Z"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "g_cc66e2i4awn6qme3s6bi",
+      "name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s_vnl4ohjms6tpbwdhxjia",
+      "kind": "fhir",
+      "person": "p_uizihdzg33hjws5sfr62",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-65a1f47a",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-13T20:00:00Z"
+    },
+    {
+      "id": "s_hkdemqtn6absdjrggypi",
+      "kind": "fhir",
+      "person": "p_pugo73bd7vy7zislybji",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-a22f7868",
+      "patient_label": "Bea Example",
+      "last_pull": "2026-11-13T20:00:00Z"
+    }
+  ]
+}

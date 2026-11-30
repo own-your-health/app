@@ -4,6 +4,7 @@
 
 import type { Unsure } from './aboutAnother';
 import type { MedrecBills } from './bills';
+import type { ChangeEntry, ChangeMonth } from './changes';
 import type { MedrecMedicine } from './medicines';
 import type { CodeNames } from './codeNames';
 import type { ProviderLabels } from './providerLabels';
@@ -277,6 +278,18 @@ export interface PersonIndex {
   standing?: Standings;
   /** What medrec says of these bills (src/model/bills.ts), when the store found it written from this index: without it, the receipts say what is paid. */
   bills?: MedrecBills;
+  /** What medrec says changed, newest first, from the newest two months it lists (src/model/changes.ts, 0.9.19 and later). */
+  changes?: ChangeEntry[];
+  /** The months medrec lists changes for, newest first. */
+  changeMonths?: ChangeMonth[];
+  /** The months whose entries are in `changes`. */
+  changesRead?: Set<string>;
+  /** medrec could not read this person's history on the Mac (`unreadable` in changes.json): it lists no months, and Updates leaves them out. */
+  changesUnreadable?: true;
+  /** Why medrec's history of this person is not read here: behind, arriving, or not readable. Updates says so. */
+  changesUnread?: string;
+  /** Months listed but not read, with why: Updates says so where the month is asked for. */
+  changeMonthsUnread?: Map<string, string>;
   /** What medrec says of these medicines (src/model/medicines.ts, 0.9.18 and later), when the store found it written from this index: without it, the records alone say. */
   medicines?: MedrecMedicine[];
   /** Why medicines.json was not read, for the medicine pages. */

@@ -1,0 +1,155 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_pugo73bd7vy7zislybji",
+  "rev": 3,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_4kivoj7i2sab7bz56efh",
+      "kind": "result",
+      "key": "result|http://loinc.org|2345-7|2026-11-02",
+      "date": "2026-11-02",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "2345-7",
+        "display": "Glucose"
+      },
+      "display": "Glucose",
+      "status": "final",
+      "fields": {
+        "when": "2026-11-02",
+        "value": {
+          "value": 92,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "70-99 mg/dL",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-2b42d385",
+            "last_updated": "2026-11-02T08:00:00Z"
+          },
+          "fetched_at": "2026-11-10T20:00:00Z",
+          "filed_at": "2026-11-10T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/Observation/observation-2b42d385.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    },
+    {
+      "id": "r_ta5lruxfeksczm37jhdp",
+      "kind": "result",
+      "key": "result|http://loinc.org|2345-7|2026-11-12",
+      "date": "2026-11-12",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "2345-7",
+        "display": "Glucose"
+      },
+      "display": "Glucose",
+      "status": "final",
+      "fields": {
+        "when": "2026-11-12",
+        "value": {
+          "value": 88,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "70-99 mg/dL",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-008c0fe7",
+            "last_updated": "2026-11-12T08:00:00Z"
+          },
+          "fetched_at": "2026-11-13T20:00:00Z",
+          "filed_at": "2026-11-13T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/Observation/observation-008c0fe7.json",
+          "filed_by": "medrec 0.9.19"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_7tls4xdstwgbjfwrdyof",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "bd00262aff4b451ed5afe34bf74953b7cbfc8a5d1017f983a187d55ad4a5fc75",
+      "stream_bytes": 1184,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-10T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-10T20:00:00Z",
+      "counts": {
+        "Observation": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    },
+    {
+      "id": "i_23bc43uunwwmmrh5a4pj",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "dc8f1b1c93c46cf2e18ebca114d87b32532687c0708e0db8f439c28567e51107",
+      "stream_bytes": 1701,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-13T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-13T20:00:00Z",
+      "counts": {
+        "Observation": 2,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 1,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 1,
+      "resources_unchanged": 2,
+      "documents_added": 0
+    }
+  ]
+}

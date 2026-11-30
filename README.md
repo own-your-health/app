@@ -114,7 +114,9 @@ nothing of the Mac: it has no Refresh and no Mark paid, and Settings says why.
 
 Home, Calendar, Money, Health and Papers are tabs: at the bottom of a
 phone's screen, and a row above the page from 640px wide. The bar's menu
-holds Sources and Settings. A sign-in that needs a person is a line of Home's
+holds Sources, What's new and Settings. Its button carries a dot while a
+source needs attention, or else while What's new has something not yet seen.
+A sign-in that needs a person is a line of Home's
 Do now ("Example Pediatrics needs a sign-in", "On the Mac"), which opens the
 source; Home closes with when the records last loaded, which opens Sources,
 and **Refresh**, which asks for everything. **Sources** (`#/sources`, in the bar's menu, which
@@ -538,12 +540,16 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   sign out a medrec that signs in to Drive through the household's project.
   Removing the app's access in the Google Account does the same, and the
   privacy policy says so.
-- **Local storage holds five settings, nothing else:** your client id
+- **Local storage holds seven settings, nothing else:** your client id
   (`own-your-health-app.client_id`), the chosen folder's id and name
   (`own-your-health-app.folder`), the email of the Google account that last
   signed in (`own-your-health-app.account`), the theme, when you choose
   one (`own-your-health-app.theme`), and the month your plan year starts,
-  when you set it (`own-your-health-app.plan_year_start`). None is a secret. The client
+  when you set it (`own-your-health-app.plan_year_start`), and the day of the
+  newest What's new entry this browser has shown
+  (`own-your-health-app.news_seen`) and the time of the newest update Updates
+  showed it (`own-your-health-app.updates_seen`), so each can mark what came
+  since. None is a secret. The client
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.
@@ -646,7 +652,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.18 (`follows` in
+- The app follows medrec's contract up to 0.9.19 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -673,7 +679,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.18"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.19"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -728,7 +734,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all eleven scripts.
+  part of a case is named for a person to remove. CI runs all twelve scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -740,7 +746,12 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `test/fixtures/medicines-0918/` is what medrec 0.9.18 writes of invented
   prescriptions, fills and pharmacy claims, one fill and one medicine marked
   private, by `node scripts/medicine-fixtures.mjs` with `MEDREC` set to that
-  release.
+  release, and `test/fixtures/medicines-0919/` what 0.9.19 writes of the same
+  with the plan's claims naming the drug as a plan prints it, by
+  `node scripts/medicine-fixtures.mjs 0.9.19`.
+  `test/fixtures/changes-0919/` is what medrec 0.9.19 writes of two people's
+  imports, a paper filed and a mark, with the history of what each changed, by
+  `node scripts/change-fixtures.mjs` with `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -878,11 +889,41 @@ dropped from the address.
   year's money and how fresh the records are. A person's own Health (vaccines
   and refills) and Money (bills) list the same needs, private ones marked.
 
+  Below the cards, **Updates** says how many lines are newer than the newest
+  one Updates last showed.
+
   **Ahead** (`#/calendar?view=ahead`) lists every line of Do now and Coming up
   by month, for everyone or one person, with how the schedule and the refills
   are judged. The schedule is CDC's of July 2, 2025, which CDC restored after
   a court stayed its January 2026 changes on March 16, 2026; Ahead and the
   person's page name that version and date.
+- **Updates** (`#/updates`, from Home) says what changed in the records,
+  from medrec 0.9.19 and later's history of each data update
+  (`views/<person id>/changes.json` and one `changes-YYYY-MM.json` a month;
+  `src/model/changes.ts`, `src/next/updates.ts`). One line for each day,
+  person and source, newest first: a portal's import names the portal,
+  "Papers filed on the Mac" a paper filed, "Changed on the Mac" an edit (a
+  decision, another person's import), and "Several sources" one pass of
+  several imports; "Marked on the Mac" is a mark, "Records updated to medrec
+  <version>" an upgrade, and "medrec read the records again" a reindex. A
+  line counts what was new, changed or removed and what medrec worked out (now current, no longer current with its reason, a
+  result flagged high, low, critical or abnormal, a bill settled). It opens
+  the one record or visit it names, or a page listing each; that page's
+  link names its month. Lines newer than the newest one this browser last
+  showed come first, then up to eight earlier ones, then a link to each
+  month medrec lists. The newest two months are read with the folder, and
+  an older one when it is opened; one that can't be read says why, with
+  **Read again**. A person whose history is behind, still arriving or
+  unreadable is named under the lists with the reason. Updates is a screen
+  everyone sees: it counts and names only what medrec's `open` keeps, less
+  what `private.json` marks now (a visit, a paper, a portal's bill or
+  payment, a record), counted again from what is left. It leaves out a
+  person whose history the Mac cannot read (`unreadable` in
+  `changes.json`), and one whose items are all held back, saying so. Before
+  0.9.19 it says the records were written by an older medrec.
+- **What's new** (`#/new`, in the menu, marked New when there is something
+  since this browser last opened it) lists what changed in the app, a line
+  each, newest first (`src/whatsNew.ts`). medrec's changes are not in it.
 - **Money** (`#/money`, a tab, and Home's line for the year) opens on the year: the
   household's share of this plan year's care, with what the providers
   charged, what the network took off and what the plans paid, from the
