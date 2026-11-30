@@ -4,13 +4,14 @@ import { completeSignIn, SCOPE_READ, SCOPE_WRITE, signInErrorText, startSignIn, 
 import { startDemoMac } from '../data/demo-mac';
 import { Rereads } from '../data/rereads';
 import { Store } from '../data/store';
-import { Drive, DriveError } from '../drive';
-import { whyNotOpened } from '../find-folder';
+import { Drive, DriveError, type FolderAccess } from '../drive';
+import { noAccess, whyNotOpened } from '../find-folder';
 import { DemoFolder, DriveFolder } from '../folder';
 import { FolderError } from '../model/parse';
+import { called } from '../model/people';
 import { needsAttention } from '../model/sources';
 import type { RequestScope } from '../model/types';
-import { getAccount, getClientId, getFolder, setAccount, setClientId, setFolder } from '../settings';
+import { getAccount, getClientId, getFolder, setAccount, setClientId, setFolder, type FolderSetting } from '../settings';
 import { readSetupLink, setupLinkFor, withoutClient, type SetupLink } from '../setup-link';
 import { button, closeSheets, sheet, type Ctx, type Mark } from './components';
 import { clear, h, icon, s } from './dom';
@@ -24,6 +25,8 @@ import { updatesView } from '../next/updatesView';
 import { itemView } from './views/item';
 import { personView } from './views/person';
 import { folderView, messageView, signInView, welcomeView } from './views/setup';
+import { forgetInvite, inviteView, peopleView, removeView } from './views/access';
+import { joinedView, joinView, type Joined } from './views/join';
 import { settingsView } from './views/settings';
 import { sourceView } from './views/source';
 import { sourcesView } from './views/sources';
@@ -33,6 +36,7 @@ import { moneyView } from '../next/moneyView';
 import { healthView, leaveOutPrivate } from '../next/healthView';
 import { papersView } from '../next/papersView';
 import { eventView } from '../next/eventView';
+import { medicineView } from '../next/medicineView';
 import { providerView } from '../next/providerView';
 import { RECHECK } from '../paper/view';
 
@@ -45,6 +49,8 @@ const UNSENT_TEXT: Record<Unsent, string> = {
 };
 
 const KEPT_CLIENT = 'The link you opened has no valid Google client id, so the app kept its own.';
+const CUT_SHORT_TITLE = 'This invitation link is cut short';
+const CUT_SHORT_TEXT = 'Its end is missing, so it does not say which folder. Ask the person who sent it to send it again, and open the whole link.';
 
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 
@@ -54,6 +60,10 @@ type Phase =
   | { name: 'folder' }
   | { name: 'loading'; text?: string }
   | { name: 'ready' }
+  /** An invitation's link, before signing in. */
+  | { name: 'join' }
+  /** The folder an invitation named, open: whose records these are. */
+  | { name: 'joined'; joined: Joined }
   | { name: 'message'; title: string; text: string; actions?: HTMLElement[]; focus?: boolean };
 
 /** What the page says while medrec's views do not read, in words a family member knows; medrec's term is under Technical details. */
@@ -175,8 +185,11 @@ export class App {
       switch (link.kind) {
         case 'new':
           setClientId(link.clientId);
-          return this.signIn(false, true);
+          if (this.cutShort()) return this.showCutShort();
+          return this.joining() ? this.show({ name: 'join' }) : this.signIn(false, true);
         case 'same':
+          if (this.cutShort()) return this.showCutShort();
+          if (this.joining()) return this.show({ name: 'join' });
           return getFolder() ? this.signIn(true) : this.signIn(false, true);
         case 'different':
           return this.askClient(link, () => this.resume());
@@ -191,6 +204,8 @@ export class App {
     const clientId = getClientId();
     if (!clientId) return this.show({ name: 'welcome' });
     if (answer.kind === 'signed_in') return this.signedIn(answer.token, clientId, answer.unsent);
+    if (answer.kind === 'none' && this.joining()) return this.show({ name: 'join' });
+    if (answer.kind === 'none' && this.cutShort()) return this.showCutShort();
     if (answer.kind === 'failed') {
       // A silent attempt on opening that needs the person is not an error to
       // show; one renewing an ended sign-in says why the app stopped.
@@ -210,7 +225,11 @@ export class App {
       name: 'message',
       title: 'Use the client in this link?',
       text: `This browser signs in through the Google client ${link.current}. The link you opened names ${link.clientId}. Use the link’s client if this device belongs to that household.`,
-      actions: [button('Use the link’s client', () => (setClientId(link.clientId), this.signIn(false, true)), { primary: true }), button('Keep the current one', keep)],
+      // An invitation still explains itself before Google's sign-in.
+      actions: [
+        button('Use the link’s client', () => (setClientId(link.clientId), this.cutShort() ? this.showCutShort() : this.joining() ? this.show({ name: 'join' }) : this.signIn(false, true)), { primary: true }),
+        button('Keep the current one', keep),
+      ],
     });
   }
 
@@ -275,6 +294,8 @@ export class App {
     );
     this.user = await this.drive.about().catch(() => ({}));
     if (this.user.email) setAccount(this.user.email);
+    const join = this.joining();
+    if (join) return this.join(join);
     const folder = getFolder();
     if (!folder) return this.show({ name: 'folder' });
     await this.openFolder(folder);
@@ -315,22 +336,129 @@ export class App {
     this.signIn(true, false, true, this.writing ?? undefined);
   }
 
-  private async openFolder(f: { id: string; name: string }): Promise<void> {
+  /** The folder an invitation's link names, when the address is one. */
+  private joining(): string | undefined {
+    const r = parseRoute(location.hash);
+    return r.name === 'join' ? r.folder : undefined;
+  }
+
+  /** An invitation's address with its folder cut off, as a link copied short is. */
+  private cutShort(): boolean {
+    return /^#\/join(\/|$)/.test(location.hash) && !this.joining();
+  }
+
+  private showCutShort(): void {
+    this.show({
+      name: 'message',
+      title: CUT_SHORT_TITLE,
+      text: CUT_SHORT_TEXT,
+      actions: [button('Go on without it', () => void this.withoutInvitation())],
+    });
+  }
+
+  /** Leaves a cut-short invitation: signed in, for the folder this device has, or the chooser; else to sign in. */
+  private async withoutInvitation(): Promise<void> {
+    history.replaceState(null, '', `${location.pathname}${location.search}#/`);
+    if (!this.drive || !this.token) return this.resume();
+    if (this.store) return this.show({ name: 'ready' });
+    const saved = getFolder();
+    if (saved) return this.openFolder(saved);
+    this.show({ name: 'folder' });
+  }
+
+  /**
+   * Opens the folder an invitation names, as the account signed in, and says
+   * whose records these are; an account it is not shared with is told so.
+   */
+  private async join(id: string): Promise<void> {
+    if (!this.drive) return this.show({ name: 'join' });
+    this.show({ name: 'loading', text: 'Opening the folder shared with you…' });
+    let access: FolderAccess;
+    try {
+      access = await this.drive.access(id);
+    } catch (e) {
+      const again = button('Try again', () => void this.join(id));
+      const saved = getFolder();
+      const keep = saved ? button(`Open “${saved.name}”`, () => void this.keep(saved)) : null;
+      if (!noAccess(e)) return this.show({ name: 'message', title: 'The folder could not be opened', text: e instanceof Error ? e.message : 'Google Drive did not answer.', actions: [again, ...(keep ? [keep] : [])] });
+      return this.show({
+        name: 'message',
+        title: 'This account cannot open that folder',
+        text: `You signed in as ${this.user.email ?? 'an account'}. Either the folder was shared with another of your addresses, or it is not shared yet. Ask the person who sent you the link which address they used.`,
+        actions: [button('Use a different account', () => this.differentAccount(), { primary: true }), again, ...(keep ? [keep] : [])],
+      });
+    }
+    // A device that already has a folder keeps it unless the person says
+    // otherwise: whoever made the link chose the folder it names.
+    const saved = getFolder();
+    if (saved && saved.id !== access.id) {
+      const owner = access.owners[0];
+      const by = owner ? `, shared by ${[owner.name, owner.email && `(${owner.email})`].filter(Boolean).join(' ')}` : '';
+      return this.show({
+        name: 'message',
+        title: 'Open another records folder?',
+        text: `This app opens the folder “${saved.name}”. The link you opened is for “${access.name}”${by}. Open it only if you expected an invitation from them: it then takes the place of “${saved.name}” on this device.`,
+        actions: [button(`Open “${access.name}”`, () => void this.enter(access, saved), { primary: true }), button(`Keep “${saved.name}”`, () => void this.keep(saved))],
+        focus: true,
+      });
+    }
+    return this.enter(access, saved);
+  }
+
+  /** Opens the invited folder, then says whose records these are. */
+  private async enter(access: FolderAccess, previous: FolderSetting | null): Promise<void> {
+    await this.openFolder({ id: access.id, name: access.name }, { id: access.id, previous });
+    if (this.phase.name !== 'ready' || !this.store) return;
+    const joined: Joined = {
+      names: this.store.household.people.map(called),
+      folder: access.name,
+      ...(access.owners[0] ? { owner: access.owners[0] } : {}),
+      ...(this.user.email ? { account: this.user.email } : {}),
+      editor: access.canAdd,
+    };
+    this.show({ name: 'joined', joined });
+  }
+
+  /** Leaves an invitation's address for the folder this device already had. */
+  private async keep(saved: FolderSetting): Promise<void> {
+    history.replaceState(null, '', href({ name: 'home' }));
+    if (this.store) return this.show({ name: 'ready' });
+    await this.openFolder(saved);
+  }
+
+  /**
+   * Opens a folder and keeps it for next time. An invitation's folder is
+   * kept only once it has opened: until then the address still names it, so
+   * Try again and a reload follow the invitation, and the folder this device
+   * had stays.
+   */
+  private async openFolder(f: { id: string; name: string }, invited?: { id: string; previous: FolderSetting | null }): Promise<void> {
     if (!this.drive) return;
+    forgetInvite();
     this.show({ name: 'loading' });
     const store = new Store(new DriveFolder(this.drive, f.id, f.name));
     try {
       await store.load();
     } catch (e) {
       if (e instanceof FolderError && (e.kind === 'newer_format' || e.kind === 'newer_reader')) {
-        // Kept, so the updated app opens it.
-        setFolder(f);
-        return this.outOfDate(e.message);
+        // Kept, so the updated app opens it; an invitation's folder is not,
+        // as its address still names it and the device keeps the one it had.
+        if (!invited) setFolder(f);
+        return this.outOfDate(e.message, false, invited);
+      }
+      const text = await whyNotOpened(this.drive, f.id, e, this.user.email);
+      if (invited) {
+        const previous = invited.previous;
+        const other = previous
+          ? button(`Open “${previous.name}”`, () => void this.keep(previous))
+          : button('Choose a folder', () => (history.replaceState(null, '', href({ name: 'home' })), this.show({ name: 'folder' })));
+        return this.show({ name: 'message', title: 'That folder could not be opened', text, actions: [button('Try again', () => void this.join(invited.id), { primary: true }), other] });
       }
       setFolder(null);
-      const text = await whyNotOpened(this.drive, f.id, e, this.user.email);
       return this.show({ name: 'message', title: 'That folder could not be opened', text, actions: [button('Choose a folder', () => this.show({ name: 'folder' }), { primary: true })] });
     }
+    // The invitation is taken: the folder opens on Home, and the link is not followed again.
+    if (invited) history.replaceState(null, '', href({ name: 'home' }));
     setFolder(f);
     this.opened(store);
     this.show({ name: 'ready' });
@@ -372,7 +500,7 @@ export class App {
    * Else the page says to update, with nothing of the folder on any screen,
    * open sheets and toasts included.
    */
-  private async outOfDate(text: string, looked = false): Promise<void> {
+  private async outOfDate(text: string, looked = false, invited?: { id: string; previous: FolderSetting | null }): Promise<void> {
     this.store = null;
     this.rereads = null;
     this.demoMac = null;
@@ -389,8 +517,14 @@ export class App {
     }
     const more =
       site.kind === 'failed' ? ' The app’s site could not be reached to look for a newer app. Check the connection and look again.' : looked && site.kind === 'same' ? ' There is no newer app yet. Look again later.' : '';
-    const choose = this.drive && !this.demo ? [button('Choose a folder', () => (setFolder(null), this.show({ name: 'folder' })))] : [];
-    this.show({ name: 'message', title: 'Update the app', text: text + more, focus: true, actions: [button('Look for an update', () => void this.outOfDate(text, true), { primary: true }), ...choose] });
+    // An invitation's folder was never saved: the device's own stays on offer.
+    const previous = invited?.previous;
+    const choose = !this.drive || this.demo
+      ? []
+      : previous
+        ? [button(`Open “${previous.name}”`, () => void this.keep(previous))]
+        : [button('Choose a folder', () => (invited ? history.replaceState(null, '', href({ name: 'home' })) : setFolder(null), this.show({ name: 'folder' })))];
+    this.show({ name: 'message', title: 'Update the app', text: text + more, focus: true, actions: [button('Look for an update', () => void this.outOfDate(text, true, invited), { primary: true }), ...choose] });
   }
 
   private startPolling(): void {
@@ -572,7 +706,14 @@ export class App {
     if (this.phase.name === 'ready') {
       this.render();
       window.scrollTo(0, 0);
+      return;
     }
+    // Signed in, on the folder chooser or a message: an invitation opened in
+    // this tab is followed from there too.
+    if (this.demo || !this.drive || !this.token || this.phase.name === 'loading') return;
+    const join = this.joining();
+    if (join) return void this.join(join);
+    if (this.cutShort()) this.showCutShort();
   }
 
   private renderKeepingScroll(): void {
@@ -719,11 +860,20 @@ export class App {
         return;
       case 'welcome':
         this.main.append(
-          welcomeView((id) => {
+          welcomeView((id, route) => {
             setClientId(id);
-            this.show({ name: 'signin' });
+            if (route) history.replaceState(null, '', `${location.pathname}${location.search}${route}`);
+            if (this.cutShort()) return this.showCutShort();
+            this.show({ name: this.joining() ? 'join' : 'signin' });
           }, p.error),
         );
+        return;
+      case 'join':
+        this.main.append(joinView(() => this.signIn(false, true)));
+        return;
+      case 'joined':
+        this.main.append(joinedView(p.joined, () => this.show({ name: 'ready' })));
+        this.main.querySelector<HTMLElement>('h1')?.focus();
         return;
       case 'signin':
         this.main.append(
@@ -785,6 +935,8 @@ export class App {
         return itemView(ctx, r.person, r.id);
       case 'event':
         return eventView(ctx, r.person, r.id);
+      case 'medicine':
+        return medicineView(ctx, r);
       case 'provider':
         return providerView(ctx, r);
       case 'health':
@@ -809,7 +961,21 @@ export class App {
         }
         return messageView('Not linked yet', 'No one in this records folder is linked to that Huishouden Health person. Link them on the Mac with medrec.');
       }
+      case 'access':
+      case 'invite':
+      case 'remove': {
+        const folder = getFolder();
+        const drive = this.drive;
+        if (this.demo || !drive || !folder) return messageView('People with access', 'The sample records are in no one’s Google Drive, so no one has access to them. With your own records folder, this page lists who Drive says can open it.');
+        const opts = { folder, clientId: getClientId(), base: this.redirectUri(), read: () => drive.access(folder.id) };
+        return r.name === 'access' ? peopleView(ctx, opts) : r.name === 'invite' ? inviteView(ctx, opts, r) : removeView(ctx, opts, r.id);
+      }
+      case 'join':
+        // An invitation opened while signed in: open the folder it names.
+        queueMicrotask(() => void this.join(r.folder));
+        return h('div', { class: 'loading', role: 'status' }, h('div', { class: 'spinner', 'aria-hidden': 'true' }));
       case 'not_found':
+        if (this.cutShort()) return messageView(CUT_SHORT_TITLE, CUT_SHORT_TEXT, [h('a', { class: 'button button-primary', href: '#/' }, 'Home')]);
         return messageView('Page not found', 'That link does not match anything in the app.', [h('a', { class: 'button button-primary', href: '#/' }, 'Home')]);
     }
   }

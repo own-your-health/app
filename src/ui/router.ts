@@ -3,6 +3,7 @@
 // server. Ids are medrec's (`p_…`, `r_…`, `d_…`, `m_…`, `s_…`), which name
 // nothing about the person or the record.
 
+import type { InviteRole } from '../model/access';
 import { PROVIDER_FIELDS, type ProviderField } from '../model/providers';
 
 export const SECTIONS = [
@@ -64,6 +65,8 @@ export type Route =
   | { name: 'item'; person: string; id: string }
   // An event: a visit, stay, test or fill, with its claims and papers.
   | { name: 'event'; person: string; id: string }
+  // A medicine, by any record of it: its prescriptions and fills.
+  | { name: 'medicine'; person: string; id: string }
   // The provider an item names in a field, so its name is in no address: one person's items, or (`all`) everyone's.
   | { name: 'provider'; person: string; id: string; field: ProviderField; all?: true }
   // The calendar: a month (YYYY-MM) and a chosen day, the list (from the newest month, or before one), or what is ahead, for everyone or one person.
@@ -76,10 +79,19 @@ export type Route =
   | { name: 'papers'; who?: string }
   | { name: 'news' }
   | { name: 'updates'; month?: string; person?: string; entry?: string }
+  | { name: 'access' }
+  | { name: 'invite'; step: InviteStep; role?: InviteRole }
+  | { name: 'remove'; id: string }
+  | { name: 'join'; folder: string }
   | { name: 'huishouden'; hh: string }
   | { name: 'not_found' };
 
 const ID = /^[a-z]_[a-z2-7]{20}$|^[A-Za-z0-9_.-]{1,80}$/;
+/** A Drive folder's id. */
+const FOLDER_ID = /^[A-Za-z0-9_-]{10,100}$/;
+/** The invitation's steps: before, the role, Google's page, and what Drive says after. */
+export type InviteStep = 'before' | 'role' | 'drive' | 'done';
+const INVITE_STEPS: readonly string[] = ['before', 'role', 'drive', 'done'];
 
 /** Money's pages under its landing, the year: `#/money/<view>`. */
 export const MONEY_VIEWS = ['bills', 'calls', 'events'] as const;
@@ -106,6 +118,14 @@ export function parseRoute(hash: string): Route {
     return { name: 'updates', ...(/^\d{4}-\d{2}$/.test(month) ? { month } : {}) };
   }
   if (head === 'updates' && a && ID.test(a) && b && ID.test(b) && parts.length === 3) return { name: 'updates', person: a, entry: b };
+  if (head === 'access' && parts.length === 1) return { name: 'access' };
+  if (head === 'access' && a === 'invite' && parts.length <= 3) {
+    const step = (b ?? 'before') as InviteStep;
+    const role = query.get('role');
+    if (INVITE_STEPS.includes(step)) return { name: 'invite', step, ...(role === 'viewer' || role === 'editor' ? { role } : {}) };
+  }
+  if (head === 'access' && a === 'remove' && b && ID.test(b) && parts.length === 3) return { name: 'remove', id: b };
+  if (head === 'join' && a && FOLDER_ID.test(a) && parts.length === 2) return { name: 'join', folder: a };
   if (head === 'costs' && parts.length === 1) return costsRoute(query);
   if (head === 'calendar' && parts.length === 1) return calendarRoute(query);
   if (head === 'health' && (parts.length === 1 || (parts.length === 2 && a === 'doctor'))) {
@@ -142,6 +162,7 @@ export function parseRoute(hash: string): Route {
     if (!b) return { name: 'person', person: a, section: 'overview' };
     if (b === 'r' && c && ID.test(c) && parts.length === 4) return { name: 'item', person: a, id: c };
     if (b === 'e' && c && ID.test(c) && parts.length === 4) return { name: 'event', person: a, id: c };
+    if (b === 'm' && c && ID.test(c) && parts.length === 4) return { name: 'medicine', person: a, id: c };
     const field = PROVIDER_FIELDS.find((f) => f === parts[4]);
     // `all=1` is everyone's, and any other value the person's: the item in the path is theirs either way.
     if (b === 'provider' && c && ID.test(c) && field && parts.length === 5) return { name: 'provider', person: a, id: c, field, ...(query.get('all') === '1' ? { all: true as const } : {}) };
@@ -276,6 +297,14 @@ export function href(route: Route): string {
       return '#/new';
     case 'updates':
       return route.person && route.entry ? `#/updates/${encodeURIComponent(route.person)}/${encodeURIComponent(route.entry)}` : `#/updates${route.month ? `?${new URLSearchParams({ month: route.month })}` : ''}`;
+    case 'access':
+      return '#/access';
+    case 'invite':
+      return `#/access/invite${route.step === 'before' ? '' : `/${route.step}`}${route.role ? `?${new URLSearchParams({ role: route.role })}` : ''}`;
+    case 'remove':
+      return `#/access/remove/${encodeURIComponent(route.id)}`;
+    case 'join':
+      return `#/join/${encodeURIComponent(route.folder)}`;
     case 'papers':
       return `#/papers${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
     case 'search':
@@ -288,6 +317,8 @@ export function href(route: Route): string {
       return `#/p/${encodeURIComponent(route.person)}/r/${encodeURIComponent(route.id)}`;
     case 'event':
       return `#/p/${encodeURIComponent(route.person)}/e/${encodeURIComponent(route.id)}`;
+    case 'medicine':
+      return `#/p/${encodeURIComponent(route.person)}/m/${encodeURIComponent(route.id)}`;
     case 'provider':
       return `#/p/${encodeURIComponent(route.person)}/provider/${encodeURIComponent(route.id)}/${route.field}${route.all ? '?all=1' : ''}`;
     case 'person': {

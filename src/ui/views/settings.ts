@@ -9,6 +9,7 @@ import { PRIVACY_URL, REGISTRATION_URL, REPO_URL } from './setup';
 import { getPlanStart, getTheme, setPlanStart, setTheme, type Theme } from '../../settings';
 import { applyTheme } from '../../theme';
 import { heldPeople } from '../../next/shared';
+import { accessCard } from './access';
 
 /** Who grouped the records into visits: medrec's events (0.9.0 and later), else the app. */
 function visitsText(ctx: Ctx): string {
@@ -78,6 +79,7 @@ export function settingsView(
           h('div', { class: 'actions' }, button('Sign out', () => ctx.signOut()), button('Use another Google client', opts.onChangeClient, { ghost: true })),
           h('p', { class: 'small muted' }, 'Signing out forgets this browser’s sign-in. medrec on the Mac stays signed in.'),
         ),
+    ctx.demo ? null : accessCard(),
     ctx.demo || !opts.setupLink ? null : setupLinkCard(ctx, opts.setupLink),
     themeCard(),
     planYearCard(ctx),

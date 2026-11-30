@@ -290,7 +290,7 @@ function medicinesSection(ctx: Ctx, person: Person, idx: PersonIndex): HTMLEleme
   const render = (m: MedicineItem, isPast: boolean, under = false, is: HTMLElement | null = null) => {
     const dosage = str(m.latest.fields.dosage);
     return row({
-      route: itemRoute(person.id, m.latest.id),
+      route: { name: 'medicine', person: person.id, id: m.latest.id },
       title: under ? (dosage ?? prescriptionOf(m)) : m.name,
       ...saying(
         ctx,

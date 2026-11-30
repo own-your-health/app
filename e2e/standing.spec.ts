@@ -226,13 +226,12 @@ test('a private record is left out before the rest is worked out, on every share
   await lay(page, standingCase(ALEX, { change: tablet }));
   await go(page, '#/health');
   await expect(card(page, /^Alex$/)).toContainText('Sample tablet refill');
-  const others = Number(/(\d+) private items? (?:is|are) kept off/.exec(await page.locator('main').innerText())?.[1] ?? 0);
   await lay(page, standingCase(ALEX, { hidden: [id('tworecordsot'), id('onhold'), id('nutaaaa'), id('fillsoon')], change: tablet }));
   await page.reload();
   const alex = card(page, /^Alex$/);
   await expect(alex).toContainText('11 conditions, 8 medicines, 6 allergies');
   await expect(alex).not.toContainText('refill');
-  await expect(page.locator('main')).toContainText(`${others + 4} private items are kept off this shared view`);
+  await expect(page.locator('main')).toContainText('Private items show only on their person’s own Health.');
   // Their own page has it all, marked.
   await go(page, `#/health?who=${ALEX}`);
   const current = card(page, /^Current$/);
@@ -282,4 +281,20 @@ test('a record’s page fits 320 px with a long name and a source not heard', as
   await expect(chips(head)).toContainText(['Not every source heard']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await head.evaluate((el) => [...el.querySelectorAll('h1, .chip, p, dd')].every((x) => x.getBoundingClientRect().right <= el.getBoundingClientRect().right))).toBe(true);
+});
+
+test('a medicine’s page has the status of the prescription it was opened by, and lists every prescription of it, a private one marked', async ({ page }) => {
+  // The capsule's prescription ended by its date, and a current one renewed under its name and marked private.
+  await lay(page, standingCase(ALEX, { hidden: [id('noendtwice')], line: (x, line) => (x === id('endsaaaa') || x === id('noendtwice') ? 'sample' : line) }));
+  await go(page, `#/p/${ALEX}/m/${id('endsaaaa')}`);
+  const head = page.locator('section.card').first();
+  await expect(head.locator('.card-head .chip').first()).toContainText('Ended by its date');
+  const prescriptions = card(page, /^Prescriptions$/).locator('.row');
+  await expect(prescriptions).toHaveCount(2);
+  await expect(prescriptions.filter({ hasText: 'Shown above' })).toHaveCount(1);
+  await expect(prescriptions.filter({ hasNotText: 'Shown above' })).toContainText('Private');
+  await expect(prescriptions.filter({ hasText: 'Shown above' })).not.toContainText('Private');
+  await page.goto('about:blank');
+  await go(page, `#/p/${ALEX}/m/${id('noendtwice')}`);
+  await expect(page.locator('section.card').first().locator('.card-head .chip').first()).toHaveText('Current');
 });

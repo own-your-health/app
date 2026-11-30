@@ -82,6 +82,33 @@ the app and Refresh.
    with it last; you can also paste a folder link. Where the account cannot
    open the folder, the app names the account its owner has to share it with.
 
+**Inviting someone.** Settings, **People with access** (`#/access`) lists who
+Google Drive says can open the records folder: each person or group with their
+role (Owner, Editor, Commenter, Viewer), and a warning when anyone with the
+link, or anyone at a domain, can open it. Drive shows that only to an account
+that may share the folder; any other is told whose folder it is and what it may
+do. **Invite someone** goes in three steps: what they will have (everything in
+the folder, private items too, and copies they keep), with a box to tick once
+every adult whose records are there was asked; Viewer or Editor, which the one
+sharing chooses ("Continue as Viewer"); and the steps on Google's own sharing
+page, naming that role (and, for a Viewer, leaving downloading on). The app
+shares with no one and removes no one: Google's page does. After, it reads back
+everyone Drive lists, marking New those it did not list when the invitation
+began, with a warning first if anyone with the link, or anyone at a domain, can
+open the folder. When that start is gone, as after a reload partway through,
+it says it cannot tell who is new. Then it gives the link to send them:
+the setup link with the folder after it,
+`#/setup/<client id>/join/<folder id>`, all after the `#`, so no server gets
+it. **How to remove** gives the steps on Google's page and reads back whether
+Drive still lists them. The read is one Drive call for the folder's owners,
+capabilities and permissions; nothing about access is written.
+
+Opening the link shows what it is before anything goes to Google, then signs
+in, opens that folder and says whose records these are, who shared them and
+whether the account is a Viewer or an Editor. An account the folder is not
+shared with is told so, and can sign in with another. Pasted into the app on an
+iPhone's Home Screen, the link does the same.
+
 An account the folder is shared with as a Viewer reads all of it and asks
 nothing of the Mac: it has no Refresh and no Mark paid, and Settings says why.
 
@@ -362,8 +389,35 @@ Every record's page leads with the plain answer. A result shows:
 - the other tests from the same draw, and the visit and lab report it came
   with.
 
-A status badge shows only when the result is not final. A medicine leads
-with how to take it and its last fill. A condition, an allergy, a vaccine, a
+A status badge shows only when the result is not final. A medicine's own
+page (`#/p/<person id>/m/<record id>`, by any record of it) leads with how to
+take it and who prescribed it, then whether it is taken (where medrec says
+what each source says, in the lists' words: current, on hold, ended by its
+date, with each source's word and Sources differ; else Taking, or Not taking
+with the day it was last recorded), its refills left,
+the day its prescription is good until (or ended), about when the next refill
+and the last fill's supply run out (ran out, once past, and no next refill
+then), what this year's fills cost, and the pharmacy. Where medrec puts
+several prescriptions under one medicine, the status is that of the one the
+page was opened by, and a Prescriptions card lists each with its status,
+opening its record. Health's rows, the Medicines list, Refill and
+a prescriber's or pharmacy's page open it. Below are its fills, newest first, each opening its record, with
+what was handed over where it is not the medicine's name and a fill whose
+amount is its claim's member share marked so, then each change of strength,
+product or brand between two fills. The dates and the year's sum are what
+medrec 0.9.18 and later work out in `views/<person id>/medicines.json`
+(`src/model/medicines.ts`, `src/next/medicine.ts`), and the page says so,
+never that anything is due. Before 0.9.18, or where the file cannot be read,
+the page lists what the records say of its fills and says why the rest is
+missing. A private fill is marked on its person's page; a fill is private
+through its record, its claim or a second claim of its day. Health's medicine
+rows take their numbers from medrec's `derived.open`, worked out without the
+private fills (Refill and Coming up still reckon the run-out day from the last
+fill's days' supply); show a prescription's refills only from its open counts, and
+say nothing of a
+medicine that is private whole, nor anything of a medicine with a fill
+marked after the view was written, since medrec worked out its numbers
+without that mark. A condition, an allergy, a vaccine, a
 visit and a claim each lead with what a person would ask first. Codes, every
 field, where a record came from, the import that brought it in, its
 identifiers and its raw FHIR stay whole under one folded Technical details.
@@ -595,7 +649,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.17 (`follows` in
+- The app follows medrec's contract up to 0.9.18 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -614,12 +668,15 @@ tested.
   newer medrec. Update the app to see them.", with that button, and **Choose
   a folder** when signed in to Drive. It adds that there is no newer app yet,
   or that the site could not be reached. Focus moves to its heading, which
-  reads with the text.
+  reads with the text. A folder opened from an invitation link is not saved
+  until it opens: the address still names the invitation, so the updated app
+  follows it, and the device keeps the folder it had. The page then offers to
+  open that folder in place of **Choose a folder**.
 - The site says which contract it follows at
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.17"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.18"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -674,7 +731,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all ten scripts.
+  part of a case is named for a person to remove. CI runs all eleven scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -683,6 +740,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `node scripts/source-bill-fixtures.mjs` with `MEDREC` set to that release,
   and `test/fixtures/source-bills-0917/` what 0.9.17 writes of the same, by
   `node scripts/source-bill-fixtures.mjs 0.9.17` with `MEDREC` set to it.
+  `test/fixtures/medicines-0918/` is what medrec 0.9.18 writes of invented
+  prescriptions, fills and pharmacy claims, one fill and one medicine marked
+  private, by `node scripts/medicine-fixtures.mjs` with `MEDREC` set to that
+  release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -931,11 +992,14 @@ dropped from the address.
   payments medrec's list does not give now.
 - **Health** (`#/health`, from Where everyone stands on Home) gives each
   person a card: what the records can know about them (doctors' records and
-  claims, doctors' records only, claims and papers only, or no records
+  claims, doctors' records only, claims and papers only, medicines only, or no records
   yet), what is due, what is current and which results are worth a look. A person's page
   (`#/health?who=`) runs in a fixed order: Due, then Current (conditions,
   medicines and allergies, each with when it was last recorded and where
-  from), then Worth noticing (each test whose newest result is out of range
+  from; a medicine opens its own page, and where medrec says when it runs
+  out (or ran out), its row says that, with any refills left it may show, in
+  place of the prescriber and the last fill; several prescriptions of one
+  medicine say it once, on their heading), then Worth noticing (each test whose newest result is out of range
   and from the last two years, with its trend), then Recently. Quiet comes
   last, folded: the past conditions, medicines and allergies, the tests in
   range, older results out of range and the vaccines given, counted, each
@@ -944,7 +1008,7 @@ dropped from the address.
   ICD-10 codes, vaccines, two years of labs and vital signs as tables, and
   the care team (who was seen in two years, and who prescribes the current
   medicines). It prints on its own. Private items stay off everyone's view,
-  counted. The sheet leaves them off, and any doctor known only from them,
+  which says so in one line, the same whether or not anything is private. The sheet leaves them off, and any doctor known only from them,
   until Include brings them back; leaving the sheet leaves them off again.
 - **Names for codes.** medrec 0.9.4 and later give each person's conditions
   and claim diagnoses the published ICD-10-CM title of their code, in
@@ -974,7 +1038,9 @@ dropped from the address.
   and is marked Sources differ where they do and Not every source heard where
   one's word is not known. A condition's or an allergy's records of one code
   are one line, named by the newest. Each prescription is its own row, and
-  those of one medicine are a group under its name, with its last fill.
+  those of one medicine are a group under its name, with its last fill (on
+  Health, where medrec says when it runs out, that and any refills left
+  instead).
   Medicines on hold, and those ended by their date, have groups of their own:
   the date ended a prescription no source says is stopped, and a fill after it
   is shown and does not make it current. A fill only a payer's claim tells of
@@ -1218,7 +1284,7 @@ page count. Papers took the place of each person's list of documents. A
 
   A private item shows on its person's own pages, marked Private, and is
   kept off every shared screen: Home, the Everyone calendar, Money, Papers,
-  Health, Costs and everyone's search. Home, Money, Papers and Costs say so in
+  Health, Costs and everyone's search. Home, the calendar, Money, Papers, Health and Costs say so in
   a line that is the same whether or not anything is private, and so is every
   other word there about an item that is private whole: a list reads as it would
   without those items in the folder, and an empty one always says that nothing
@@ -1236,11 +1302,11 @@ page count. Papers took the place of each person's list of documents. A
   screen with the same folder's, its private items renamed and on other days
   of the month, or gone. Search never looks at private items and always says
   so, with how many imaging studies it leaves off because no report judges
-  them. The calendar and Health say how many they left off, without naming
-  them; the calendar gives the areas, and Show them brings the events back
-  there until the calendar is left or the page reloaded. Nothing about it is
-  stored. While anything is left off, an empty list on either says that nothing
-  is listed there, not that there is nothing. The doctor's sheet
+  them. The Everyone calendar and Health each say so in one fixed line, the
+  same whether or not anything is private, and the calendar always has Show
+  private events, which brings them back there until the calendar is left or
+  the page reloaded. Nothing about it is stored. An empty list on either says that nothing
+  is listed there, whether or not anything is left off. The doctor's sheet
   leaves private items off until they are included. A section it left
   something out of says "None listed here", never that nothing is known.
 

@@ -17,7 +17,7 @@ import { placeName } from '../model/words';
 /** How long an out-of-range result stays worth noticing, and a result belongs on a doctor's sheet. */
 export const NOTICE_DAYS = 730;
 
-export type CoverageKind = 'records_and_claims' | 'records_only' | 'claims_only' | 'none';
+export type CoverageKind = 'records_and_claims' | 'records_only' | 'claims_only' | 'medicines_only' | 'none';
 
 /** What the records can know about a person: their doctors' records, their plan's claims, their papers. */
 export interface Coverage {
@@ -38,6 +38,8 @@ export function coverageOf(index: PersonIndex): Coverage {
   if (clinical && claims) return { kind: 'records_and_claims', words: 'Doctors’ records and claims', detail: `Doctors’ records, the plan’s claims${papers ? ' and papers' : ''}.` };
   if (clinical) return { kind: 'records_only', words: 'Doctors’ records only', detail: 'No claims are connected, so what care cost, and fills the doctors don’t list, are missing.' };
   if (claims || papers) return { kind: 'claims_only', words: 'Claims and papers only', detail: 'No doctor’s records are connected: no results, problems or allergies, only what claims and papers say.' };
+  // A chart or a pharmacy that has sent only prescriptions and fills.
+  if (index.records.length) return { kind: 'medicines_only', words: 'Medicines only', detail: 'Only prescriptions and fills are loaded: no results, problems, allergies or claims.' };
   return { kind: 'none', words: 'No records yet', detail: 'Nothing has been loaded for this person yet.' };
 }
 

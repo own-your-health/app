@@ -156,6 +156,12 @@ For the household's other phones and computers, use **Settings**, then
 types it. Send it only to your household: see
 [registration.md](registration.md#6-set-up-your-other-devices-with-a-link).
 
+To bring in someone who does not have the folder yet, open **Settings**,
+**People with access**, **Invite someone**. The app shares nothing itself: it
+gives the steps on Google's sharing page, then a link to send them, which
+explains the invitation before Google's sign-in and then opens the folder.
+While the client is in Testing, add their account under **Test users** too.
+
 ## 7. Keep the records current
 
 On the Mac, set each source up for refresh, then install the schedule:

@@ -394,13 +394,13 @@ test('a setup link leaves private items off again, whichever client and page it 
   const link = (client: string, to: string) => open(`#/setup/${client}${to}`);
   for (const [client, to] of [[OTHER_CLIENT, ''], [OTHER_CLIENT, '/calendar'], [CLIENT, '/calendar'], ['not-a-client-id', '/calendar']] as const) {
     await open(PRIVATE);
-    await notice.getByRole('button', { name: 'Show them' }).click();
-    await expect(page.locator('.calendar').getByRole('status')).toHaveText('2 private events now shown.');
+    await notice.getByRole('button', { name: 'Show private events' }).click();
+    await expect(page.locator('.calendar').getByRole('status')).toHaveText('Private events shown.');
     await link(client, to);
     if (client === OTHER_CLIENT) await page.getByRole('button', { name: 'Keep the current one' }).click();
     await expect(page).not.toHaveURL(/setup/);
     await open(PRIVATE);
-    await expect(notice).toContainText('2 private events (sexual health) are kept off this shared view.');
+    await expect(notice).toContainText('Private events show only on their person’s own calendar.');
   }
   // The same for private items on a doctor's sheet.
   const SHEET = `#/health/doctor?who=${SAM}`;

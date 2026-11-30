@@ -21,6 +21,30 @@ export interface DriveFile {
   owners?: { displayName?: string }[];
 }
 
+/** One of Drive's permissions on a file: a person, a group, a domain, or anyone with the link. */
+export interface Permission {
+  id: string;
+  type: string;
+  role: string;
+  email?: string;
+  name?: string;
+  domain?: string;
+  /** The account behind it was deleted. */
+  deleted?: boolean;
+}
+
+export interface FolderAccess {
+  id: string;
+  name: string;
+  owners: { name?: string; email?: string }[];
+  /** This account may share the folder: Drive lists its permissions to it. */
+  canShare: boolean;
+  /** This account may add files to it: an Editor. */
+  canAdd: boolean;
+  /** Absent where Drive does not show them to this account. */
+  permissions?: Permission[];
+}
+
 export class DriveError extends Error {
   constructor(
     readonly status: number,
@@ -163,6 +187,37 @@ export class Drive {
   /** A folder to choose, or a file where a link is one: with whose it is. */
   folder(fileId: string): Promise<DriveFile> {
     return this.get(fileId, FOLDER_FIELDS);
+  }
+
+  /**
+   * Who Drive says may open a folder, as this account may see it: its owners,
+   * what the account may do, and the folder's permissions, which Drive gives
+   * only to an account that may share it. Read only: the app changes none.
+   */
+  async access(fileId: string): Promise<FolderAccess> {
+    const fields = 'id,name,owners(displayName,emailAddress),capabilities(canShare,canAddChildren),permissions(id,type,role,emailAddress,displayName,domain,deleted)';
+    const res = await this.call(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=${encodeURIComponent(fields)}&supportsAllDrives=true`);
+    const body = (await res.json()) as {
+      id: string;
+      name: string;
+      owners?: { displayName?: string; emailAddress?: string }[];
+      capabilities?: { canShare?: boolean; canAddChildren?: boolean };
+      permissions?: { id?: string; type?: string; role?: string; emailAddress?: string; displayName?: string; domain?: string; deleted?: boolean }[];
+    };
+    return {
+      id: body.id,
+      name: body.name,
+      owners: (body.owners ?? []).map((o) => ({ ...(o.displayName ? { name: o.displayName } : {}), ...(o.emailAddress ? { email: o.emailAddress } : {}) })),
+      canShare: body.capabilities?.canShare === true,
+      canAdd: body.capabilities?.canAddChildren === true,
+      ...(body.permissions
+        ? {
+            permissions: body.permissions.flatMap((x) =>
+              x.id && x.type && x.role ? [{ id: x.id, type: x.type, role: x.role, ...(x.emailAddress ? { email: x.emailAddress } : {}), ...(x.displayName ? { name: x.displayName } : {}), ...(x.domain ? { domain: x.domain } : {}), ...(x.deleted ? { deleted: true } : {}) }] : [],
+            ),
+          }
+        : {}),
+    };
   }
 
   async text(fileId: string): Promise<string> {

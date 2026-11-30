@@ -1,0 +1,15 @@
+{
+  "id": "1AbCdEfGhIjKlMnOp",
+  "name": "Medical Records",
+  "owners": [{ "displayName": "Robin Example", "emailAddress": "robin@example.com" }],
+  "capabilities": { "canShare": true, "canAddChildren": true },
+  "permissions": [
+    { "id": "01234567890123456789", "type": "user", "role": "owner", "emailAddress": "robin@example.com", "displayName": "Robin Example" },
+    { "id": "11234567890123456789", "type": "user", "role": "reader", "emailAddress": "sam@example.com", "displayName": "Sam Example" },
+    { "id": "21234567890123456789", "type": "user", "role": "writer", "emailAddress": "jamie@example.com", "displayName": "Jamie Sample" },
+    { "id": "31234567890123456789", "type": "group", "role": "commenter", "emailAddress": "family@example.com", "displayName": "Example Family" },
+    { "id": "41234567890123456789", "type": "user", "role": "reader", "emailAddress": "gone@example.com", "deleted": true },
+    { "id": "anyoneWithLink", "type": "anyone", "role": "reader" },
+    { "id": "51234567890123456789", "type": "domain", "role": "reader", "domain": "example.com" }
+  ]
+}

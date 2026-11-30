@@ -21,6 +21,7 @@ import { disputed, mayBePaid, paidText, partText, unreadText } from './money';
 import { conflictText, otherVisit } from './conflict';
 import { INFERRED } from '../model/billing';
 import { money, privateChip } from './moneyParts';
+import { medicineList, recordsOf } from '../model/lists';
 import { providerPage, type Alike, type Mine, type ProviderPage, type Seen, type Visit } from './provider';
 import { noteOf } from './labelView';
 import { namedOn, placeNamed, type Named } from './providerNames';
@@ -80,18 +81,25 @@ const ITEM: Record<string, [string, string]> = {
   document: ['paper', 'papers'],
 };
 
-/** Medicines by name, each person's apart: the newest record of each, and how many there are. */
-function medicinesOf(all: Mine<MedRecord>[]): (Mine<MedRecord> & { n: number })[] {
-  const by = new Map<string, Mine<MedRecord> & { n: number }>();
+/**
+ * Medicines, each person's apart: one row each, by the medicine a record is
+ * one of (a brand and its generic are one), else by name, with the first
+ * record of it listed here and how many there are.
+ */
+function medicinesOf(all: Mine<MedRecord>[], headingOf: (person: string, id: string) => string | undefined): (Mine<MedRecord> & { n: number; name: string; page: boolean })[] {
+  const by = new Map<string, Mine<MedRecord> & { n: number; name: string; page: boolean }>();
   for (const x of all) {
-    const key = `${x.person}|${recordTitle(x.item).toLowerCase()}`;
+    const heading = headingOf(x.person, x.item.id);
+    const key = `${x.person}|${heading ?? recordTitle(x.item).toLowerCase()}`;
     const held = by.get(key);
     if (held) {
       held.n += 1;
       // One row of several records is marked when any is private.
       if (!held.private && x.private) held.private = x.private;
     }
-    else by.set(key, { ...x, n: 1 });
+    // Named by a record listed here, never by the medicine's newest, which may be private.
+    // A record of no listed medicine (a fill not given, with no prescription) has no medicine page: its row opens the record.
+    else by.set(key, { ...x, n: 1, name: recordTitle(x.item), page: heading !== undefined });
   }
   return [...by.values()];
 }
@@ -139,6 +147,22 @@ export function providerView(ctx: Ctx, route: ProviderRoute): HTMLElement {
   if (!page) return h('div', { class: 'stack' }, back, card({}, wait ?? empty('No provider to show here is named by this item.')), notes);
 
   const name = (id: string) => (store.person(id) ? called(store.person(id)!) : 'Someone');
+  const today = localDay(ctx.now());
+  // Each person's medicines, listed once: the heading each record is under.
+  const headings = new Map<string, Map<string, string>>();
+  const headingOf = (person: string, id: string) => {
+    let of = headings.get(person);
+    if (!of) {
+      of = new Map();
+      const idx = store.index(person);
+      if (idx) {
+        const lists = medicineList(idx, today);
+        for (const m of [...lists.active, ...lists.onHold, ...lists.endedByDate, ...lists.past]) for (const r of recordsOf(idx, m)) if (!of.has(r.id)) of.set(r.id, m.heading);
+      }
+      headings.set(person, of);
+    }
+    return of.get(id);
+  };
   const whose = (id: string) => (everyone ? name(id) : null);
   const meta = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
   const item = (id: string, of: string): Route => ({ name: 'item', person: id, id: of });
@@ -206,7 +230,7 @@ export function providerView(ctx: Ctx, route: ProviderRoute): HTMLElement {
     section('Claims others billed for care there', 'claims', page.placeOf, claimRow, 'In none of the amounts above.'),
     section('Tests', 'tests', page.tests, testRow, 'From these claims, and from visits with no other provider.'),
     section('Imaging', 'studies', page.studies, studyRow),
-    section('Medicines', 'medicines', medicinesOf(page.medicines), (x) => row({ route: item(x.person, x.item.id), title: recordTitle(x.item), meta: meta(x.n > 1 ? `${count(x.n, 'record')}, the last ${dateText(x.item.date)}` : dateText(x.item.date), whose(x.person)), aside: priv(x) })),
+    section('Medicines', 'medicines', medicinesOf(page.medicines, headingOf), (x) => row({ route: x.page ? { name: 'medicine', person: x.person, id: x.item.id } : item(x.person, x.item.id), title: x.name, meta: meta(x.n > 1 ? `${count(x.n, 'record')}, the last ${dateText(x.item.date)}` : dateText(x.item.date), whose(x.person)), aside: priv(x) })),
     section('Vaccines', 'vaccines', page.vaccines, recordRow),
     section('Procedures', 'procedures', page.procedures, recordRow),
     section('Papers', 'papers', page.papers, paperRow),
