@@ -36,6 +36,7 @@ const NOUNS: Record<string, [string, string]> = {
   coverage: ['plan', 'plans'],
   payment: ['payment', 'payments'],
   invoice: ['bill', 'bills'],
+  bill: ['bill', 'bills'],
   message: ['message', 'messages'],
   document: ['paper', 'papers'],
   event: ['visit', 'visits'],
@@ -47,7 +48,8 @@ export const noun = (kind: string, n: number): string => {
 };
 
 const DERIVED: Record<DerivedWhat, (n: string, many: boolean) => string> = {
-  bill_settled: (n, many) => (many ? `${n} settled` : 'a bill settled'),
+  // A settled bill is a statement (a `document`) or a source's own bill (a `bill` record): either way a bill.
+  bill_settled: (n, many) => (many ? `${n.replace(/ \w+$/, ' bills')} settled` : 'a bill settled'),
   no_longer_current: (n) => `${n} no longer listed as current`,
   now_current: (n) => `${n} now listed as current`,
   result_flagged: (n, many) => (many ? `${n} flagged out of range` : 'a result flagged out of range'),

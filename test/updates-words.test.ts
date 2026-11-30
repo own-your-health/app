@@ -1,6 +1,7 @@
 // What Updates says of medrec's words for why something is no longer current
 // (medrec 0.9.19's `no_longer_current.why`), and of a changed field's name.
 import { describe, expect, it } from 'vitest';
+import { countsText } from '../src/next/updates';
 import { fieldWord, whyWord } from '../src/next/updatesView';
 
 describe('why something is no longer current', () => {
@@ -24,5 +25,12 @@ describe('why something is no longer current', () => {
 describe('a changed field', () => {
   it('is named without medrec’s prefix for a record’s own fields', () => {
     expect(['fields.interpretation', 'status', 'fields.days_supply'].map(fieldWord)).toEqual(['interpretation', 'status', 'days supply']);
+  });
+});
+
+describe('a settled bill', () => {
+  it('is a bill whether medrec counts a statement (document) or a source’s own bill (bill)', () => {
+    const settled = (by: Record<string, number>) => countsText({ added: {}, changed: {}, removed: {}, derived: { bill_settled: by } }, 'Ash');
+    expect([settled({ document: 2 }), settled({ bill: 1, document: 1 }), settled({ bill: 1 })]).toEqual(['2 bills settled for Ash', '2 bills settled for Ash', 'a bill settled for Ash']);
   });
 });
