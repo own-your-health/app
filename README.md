@@ -545,10 +545,11 @@ The privacy policy is at https://own-your-health.github.io/app/privacy.html
   (`own-your-health-app.folder`), the email of the Google account that last
   signed in (`own-your-health-app.account`), the theme, when you choose
   one (`own-your-health-app.theme`), and the month your plan year starts,
-  when you set it (`own-your-health-app.plan_year_start`), and when this
-  browser last opened What's new (`own-your-health-app.news_seen`, a day) and
-  Updates (`own-your-health-app.updates_seen`, the time of the newest update
-  it showed), so each can mark what came since. None is a secret. The client
+  when you set it (`own-your-health-app.plan_year_start`), and the day of the
+  newest What's new entry this browser has shown
+  (`own-your-health-app.news_seen`) and the time of the newest update Updates
+  showed it (`own-your-health-app.updates_seen`), so each can mark what came
+  since. None is a secret. The client
   id and the email go to Google as the sign-in's `client_id` and `login_hint`,
   and the folder id goes to Drive when the app reads the folder. During a
   sign-in, a random nonce sits in session storage until Google answers.
@@ -888,8 +889,8 @@ dropped from the address.
   year's money and how fresh the records are. A person's own Health (vaccines
   and refills) and Money (bills) list the same needs, private ones marked.
 
-  Below the cards, **Updates** says how many lines came since this browser
-  last opened Updates.
+  Below the cards, **Updates** says how many lines are newer than the newest
+  one Updates last showed.
 
   **Ahead** (`#/calendar?view=ahead`) lists every line of Do now and Coming up
   by month, for everyone or one person, with how the schedule and the refills

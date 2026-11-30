@@ -628,7 +628,7 @@ export class Store {
           index.changes = [];
           index.changesRead = new Set();
           index.changeMonthsUnread = new Map();
-          for (const m of index.changeMonths.slice(0, 2)) await this.readChangeMonth(p, index, m.month, views, household);
+          for (const m of index.changeMonths.slice(0, 2)) await this.readChangeMonth(p, index, m.month, views, household, true);
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} changes`);
           index.changesUnread = `medrec’s history couldn’t be read: ${e instanceof Error ? e.message : 'unknown error'}`;
@@ -651,22 +651,22 @@ export class Store {
   }
 
   /** Reads one month's entries, or notes why it could not be. */
-  private async readChangeMonth(p: Person, index: PersonIndex, month: string, views: Record<string, unknown>, household: Promise<string | null | undefined>): Promise<void> {
+  private async readChangeMonth(p: Person, index: PersonIndex, month: string, views: Record<string, unknown>, household: Promise<string | null | undefined>, atLoad = false): Promise<void> {
     try {
       const got = await this.readChange(p, views, household, `changes-${month}.json`);
       if (got.kind === 'read') {
         index.changes = [...(index.changes ?? []), ...parseChanges(got.raw, p.id)].sort((a, b) => b.at.localeCompare(a.at));
         index.changesRead?.add(month);
         index.changeMonthsUnread?.delete(month);
-      } else index.changeMonthsUnread?.set(month, got.kind === 'late' ? got.why : 'medrec’s history does not list this month’s file');
+      } else {
+        // One read with the folder that is late makes the app read again by itself, as other late views do.
+        if (atLoad && got.kind === 'late') this.late.add(`${p.id} changes-${month}`);
+        index.changeMonthsUnread?.set(month, got.kind === 'late' ? got.why : 'medrec’s history does not list this month’s file');
+      }
     } catch (e) {
+      if (atLoad && !(e instanceof FolderError)) this.late.add(`${p.id} changes-${month}`);
       index.changeMonthsUnread?.set(month, `medrec’s history couldn’t be read: ${e instanceof Error ? e.message : 'unknown error'}`);
     }
-  }
-
-  /** Forgets why a month could not be read, so opening it reads it again. */
-  forgetMonth(month: string): void {
-    for (const index of this.indexes.values()) index.changeMonthsUnread?.delete(month);
   }
 
   /** Months being read, so one opened twice is read once. */

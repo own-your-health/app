@@ -115,7 +115,7 @@ export function setNewsSeen(day: string | null, kv: KV | null = store()): void {
   else kv?.removeItem(NEWS_SEEN);
 }
 
-/** When this browser last opened Updates (an ISO time in UTC); null before the first time. */
+/** The time of the newest update Updates showed this browser (an ISO time in UTC); null before the first time. */
 export function getUpdatesSeen(kv: KV | null = store()): string | null {
   const v = kv?.getItem(UPDATES_SEEN);
   return v && AT.test(v) ? v : null;

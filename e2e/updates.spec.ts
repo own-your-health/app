@@ -96,13 +96,18 @@ test('every month medrec lists is a link, and a line’s page names its month', 
   await expect(page).toHaveURL(/#\/updates\/p_\w+\/g_\w+\?month=2026-11$/);
 });
 
-test('a month whose file has not arrived says so, with Read again', async ({ page }) => {
+test('a month whose file has not arrived says whose, shows the rest, and Updates names it', async ({ page }) => {
   const files = changeFiles();
   const month = Object.keys(files).find((f) => f.startsWith(`views/${ASH}/changes-2026-11.`))!;
   await lay(page, Object.fromEntries(Object.entries(files).filter(([f]) => f !== month)));
   await open(page, '#/updates?month=2026-11');
   const main = page.locator('main');
-  await expect(main.getByRole('status')).toHaveText('November 2026’s changes couldn’t be read: medrec’s history has not arrived yet.');
+  const said = 'November 2026: Ash’s changes couldn’t be read (medrec’s history has not arrived yet).';
+  await expect(main.getByRole('status').filter({ hasText: 'couldn’t' })).toHaveText(said);
+  // Bea's lines of the month were read.
+  await expect(main.locator('.row')).toHaveCount(2);
   await main.getByRole('button', { name: 'Read again' }).click();
-  await expect(main.getByRole('status')).toHaveText('November 2026’s changes couldn’t be read: medrec’s history has not arrived yet.');
+  await expect(main.getByRole('status').filter({ hasText: 'couldn’t' })).toHaveText(said);
+  await open(page, '#/updates');
+  await expect(main).toContainText('Some updates aren’t listed yet. Ash’s for November 2026: medrec’s history has not arrived yet.');
 });

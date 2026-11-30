@@ -32,6 +32,11 @@ describe('a derived count of several kinds', () => {
   it('names records, not the kind medrec counts most often', () => {
     expect(countsText({ added: {}, changed: {}, removed: {}, derived: { no_longer_current: { condition: 1, medication: 2 } } }, 'Ash')).toBe('3 records no longer listed as current for Ash');
   });
+
+  it('names records where the kind is not known, but for what can be of one kind only', () => {
+    const of = (derived: Parameters<typeof countsText>[0]['derived']) => countsText({ added: {}, changed: {}, removed: {}, derived });
+    expect([of({ no_longer_current: { record: 2 } }), of({ result_flagged: { record: 2 } })]).toEqual(['2 records no longer listed as current', '2 results flagged out of range']);
+  });
 });
 
 describe('a settled bill', () => {

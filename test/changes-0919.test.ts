@@ -4,9 +4,11 @@
 // everyone sees.
 import { describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
-import { lineOf, openEntry, updateLines } from '../src/next/updates';
+import { lineOf, linesInMonth, openEntry, updateLines } from '../src/next/updates';
 import type { PersonIndex } from '../src/model/types';
-import { changeFiles, folderOf } from './helpers';
+import { eventPrivate } from '../src/next/event';
+import { personEvents } from '../src/next/load';
+import { changeFiles, folderOf, medicineFiles } from './helpers';
 
 const store = new Store(folderOf(changeFiles()));
 await store.load();
@@ -77,16 +79,15 @@ describe('what Updates leaves out, judged again by the private list read now', (
     expect(line.entries.flatMap((e) => e.added)).not.toContain(glucose);
   });
 
-  it('leaves out a private visit a derived line names, and the line with it when nothing is left', () => {
-    const e = { ...nov10, id: 'c_visitonly', added: [], changed: [], removed: [], derived: [], openDerived: [{ what: 'new_share_owed' as const, id: 'e_privatevisit000000000' }], open: { added: {}, changed: {}, removed: {}, derived: { new_share_owed: { event: 1 } } } };
-    expect(openEntry(ash, e)?.derived.map((d) => d.id)).toEqual(['e_privatevisit000000000']);
-    expect(openEntry(marking({ events: [['e_privatevisit000000000', 'household']] }), e)).toBeUndefined();
+  it('never counts again more than medrec’s open did: a removal open left out stays out', () => {
+    const e = { ...nov10, added: [...nov10.added], removed: [{ id: 'r_removedwhileprivate0' }], open: { ...nov10.open, removed: {} } };
+    const out = openEntry(marking({ records: [[glucose, 'household']] }), e)!;
+    expect([out.counts.removed, out.counts.added]).toEqual([{}, { condition: 1, result: 1 }]);
   });
 
-  it('opens a visit a line names alone on the visit’s page', () => {
-    const e = { ...nov10, id: 'c_visitonly', added: [], changed: [], removed: [], derived: [], openDerived: [{ what: 'new_share_owed' as const, id: 'e_somevisit00000000000' }], open: { added: {}, changed: {}, removed: {}, derived: { new_share_owed: { event: 1 } } } };
-    const line = withAsh({ ...ash, changes: [e] }).find((l) => l.person.name === 'Ash')!;
-    expect(line.route).toEqual({ name: 'event', person: ash.person, id: 'e_somevisit00000000000' });
+  it('leaves out a claim of a private visit', () => {
+    const claimed = { ...nov10, added: [glucose], open: { ...nov10.open, added: { result: 1 } }, openDerived: [] };
+    expect(openEntry(ash, claimed, (id) => id === glucose)).toBeUndefined();
   });
 
   it('gives a line’s own page its month', () => {
@@ -95,16 +96,51 @@ describe('what Updates leaves out, judged again by the private list read now', (
 });
 
 describe('a month that can’t be read', () => {
-  it('says why, and is read again when asked after that is forgotten', async () => {
+  it('says why, and makes the app read the folder again by itself', async () => {
     const files = changeFiles();
     const month = Object.keys(files).find((f) => f.startsWith(`views/${ash.person}/changes-2026-11.`))!;
     const other = new Store(folderOf(Object.fromEntries(Object.entries(files).filter(([f]) => f !== month))));
     await other.load();
     const idx = other.index(ash.person)!;
-    expect([idx.changesUnread, idx.changesRead?.has('2026-11'), idx.changeMonthsUnread?.get('2026-11')]).toEqual([undefined, false, 'medrec’s history has not arrived yet']);
-    other.forgetMonth('2026-11');
-    expect(idx.changeMonthsUnread?.has('2026-11')).toBe(false);
-    await other.changeMonth('2026-11');
-    expect(idx.changeMonthsUnread?.get('2026-11')).toBe('medrec’s history has not arrived yet');
+    expect([idx.changesRead?.has('2026-11'), idx.changeMonthsUnread?.get('2026-11'), other.mayBring()]).toEqual([false, 'medrec’s history has not arrived yet', true]);
+  });
+});
+
+describe('a month’s lines', () => {
+  it('go by the month of medrec’s file, though a line’s local day is in the month before', () => {
+    const e = { ...ash.changes![0]!, id: 'g_boundary00000000000', at: '2026-12-01T02:00:00Z' };
+    const line = updateLines(store.household, (id) => (id === ash.person ? { ...ash, changes: [e] } : undefined), store.household.sources, 'America/New_York')[0]!;
+    expect(line.day).toBe('2026-11-30');
+    expect([linesInMonth([line], '2026-12').length, linesInMonth([line], '2026-11').length]).toEqual([1, 0]);
+  });
+});
+
+describe('a visit an update names', async () => {
+  // The fill events of scripts/medicine-fixtures.mjs: a fill is an event, private with its records.
+  const meds = new Store(folderOf(medicineFiles()));
+  await meds.load();
+  const idx = meds.index(meds.household.people.find((p) => p.name === 'Ash Example')!.id)!;
+  const fills = personEvents(idx, meds.household, '2026-11-29').filter((e) => e.kind === 'fill' && !eventPrivate(e, idx));
+  const fill = fills[0]!;
+  const events = (i: PersonIndex) => (id: string) => personEvents(i, meds.household, '2026-11-29').find((e) => e.id === id);
+  const owed = { ...ash.changes![0]!, id: 'g_visitonly000000000', added: [], changed: [], removed: [], derived: [], openDerived: [{ what: 'new_share_owed' as const, id: fill.id }], open: { added: {}, changed: {}, removed: {}, derived: { new_share_owed: { event: 1 } } } };
+  const privacy = idx.privacy as Extract<NonNullable<PersonIndex['privacy']>, { kind: 'known' }>;
+
+  it('is named while it is not private', () => {
+    expect(openEntry(idx, owed, undefined, events(idx))?.derived.map((d) => d.id)).toEqual([fill.id]);
+  });
+
+  it('is left out, and the line with it, when a record of the fill is marked private since', () => {
+    const marked: PersonIndex = { ...idx, privacy: { ...privacy, records: new Map([...privacy.records, [fill.recorded[0]!.id, 'household']]) } };
+    expect(openEntry(marked, owed, undefined, events(marked))).toBeUndefined();
+  });
+
+  it('is taken for private when it cannot be found', () => {
+    expect(openEntry(idx, { ...owed, openDerived: [{ what: 'new_share_owed', id: 'e_notinthesefolders000' }] }, undefined, events(idx))).toBeUndefined();
+  });
+
+  it('opens on the visit’s page when a line names it alone', () => {
+    const line = updateLines(meds.household, (id) => (id === idx.person ? { ...idx, changes: [owed] } : undefined), meds.household.sources)[0]!;
+    expect(line.route).toEqual({ name: 'event', person: idx.person, id: fill.id });
   });
 });
