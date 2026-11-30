@@ -34,8 +34,25 @@ export function linesOf(ctx: Ctx): UpdateLine[] {
 export const fieldWord = (f: string): string => f.replace(/^fields\./, '').replaceAll('_', ' ');
 const CHANGE_WHY: Record<string, string> = { new_version: 'its source sent it otherwise', reread: 'read again', rule: 'read by a new rule', edit: 'edited' };
 const REMOVE_WHY: Record<string, string> = { in_error: 'its source says it was entered in error', not_served: 'its source no longer sends it', gone: 'medrec no longer has it' };
-/** medrec's dry-run words for why something is no longer current, in words: `status_resolved` is "resolved". */
-export const whyWord = (w: string): string => (w === 'ended_by_date' ? 'ended by its date' : w.replace(/^status_/, '').replaceAll('_', ' '));
+/** Why something is no longer current, by medrec's word for it (its `left_current`). */
+const LEFT: Record<string, string> = {
+  abatement: 'ended, as its source says',
+  ended_by_date: 'ended by its date',
+  ended: 'ended',
+  on_hold: 'on hold',
+  draft: 'a draft',
+  visit_diagnosis: 'a diagnosis from a visit, not on the problem list',
+  in_error: 'entered in error',
+  verification_refuted: 'ruled out',
+  status_refuted: 'ruled out',
+  'status_entered-in-error': 'entered in error',
+  status_other: 'its source gave another status',
+  current_not_listed: 'no longer among the current, though its source still says current',
+  gone: 'no longer in medrec’s list of what is current',
+  no_standing: 'medrec made no list of what is current',
+};
+/** medrec's word for why something is no longer current, in words: `status_<word>` is the source's own status word, "<word> by its source". */
+export const whyWord = (w: string): string => LEFT[w] ?? (w.startsWith('status_') ? `${w.slice(7).replaceAll('-', ' ')} by its source` : w.replaceAll('_', ' '));
 const FLAG: Record<string, string> = { high: 'high', low: 'low', critical: 'critical', abnormal: 'abnormal' };
 
 const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
