@@ -122,7 +122,12 @@ function monthRead(ctx: Ctx, month: string): { kind: 'reading' } | { kind: 'read
   return { kind: 'reading' };
 }
 
-/** Whose month could not be read, and why, with Read again: the app's own, which reads the folder afresh and says what came of it. */
+/**
+ * Whose month could not be read, and why, with Read again: the app's own,
+ * which reads the folder afresh and says what came of it. It draws the page
+ * only where the folder changed, and a month read when opened is not part of
+ * that, so the page is drawn again here if it still shows the month.
+ */
 function monthFailed(ctx: Ctx, month: string, failed: { who: string; why: string }[]): HTMLElement {
   const again = button('Read again', () => {
     again.disabled = true;
@@ -130,6 +135,8 @@ function monthFailed(ctx: Ctx, month: string, failed: { who: string; why: string
     void ctx.readAgain().finally(() => {
       again.disabled = false;
       again.textContent = 'Read again';
+      const r = parseRoute(location.hash);
+      if (r.name === 'updates' && r.month === month) ctx.render();
     });
   });
   return card({}, h('p', { role: 'status' }, `${monthName(month)}: ${failed.map((f) => `${f.who}’s changes couldn’t be read (${f.why})`).join('; ')}.`), again);

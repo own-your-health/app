@@ -89,6 +89,7 @@ describe('what Updates leaves out, judged again by the private list read now', (
     const e = { ...nov10, added: [...nov10.added, 'r_notintheindexnow00'] };
     const out = openEntry(marking({ records: [[glucose, 'household']] }), e)!;
     expect(out.counts.added).toEqual({ condition: 1, result: 1 });
+    expect(out.added).not.toContain('r_notintheindexnow00');
   });
 
   it('lists no more removals on a line’s page than open counts', () => {

@@ -179,8 +179,10 @@ export function openEntry(idx: PersonIndex, e: ChangeEntry, quiet: (id: string) 
     counts = { added: capped(by(added), e.open.added, e.added.length - added.length), changed: capped(by(changed.map((c) => c.id)), e.open.changed, e.changed.length - changed.length), removed: gone, derived: worked };
   }
   if (!any(counts)) return undefined;
+  // A line's page lists only what is here to open; an id no longer here counts at most within open's count, never as a row.
+  const here = (id: string) => isEvent(idx, id) || isPaper(idx, id) || idx.records.some((r) => r.id === id);
   // A removed record can't be matched to open's counts, so its page lists no more removals than they say.
-  return { ...e, added, changed, removed: removed.slice(0, total(counts.removed)), derived, counts, open: counts, openDerived: derived };
+  return { ...e, added: added.filter(here), changed: changed.filter((c) => here(c.id)), removed: removed.slice(0, total(counts.removed)), derived: derived.filter((d) => here(d.id)), counts, open: counts, openDerived: derived };
 }
 
 function sourceOf(e: ChangeEntry, person: string, sources: readonly Source[]): string {
