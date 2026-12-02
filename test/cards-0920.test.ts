@@ -37,6 +37,18 @@ describe('card charges, as medrec 0.9.20 keeps them', () => {
     expect(cardPrivate(bea, bea.bills!.cards[0]!.card)).toBe(HELD);
   });
 
+  it('are all held back where the private list is older than 0.9.20, which judges none', async () => {
+    const files = cardFiles();
+    const views = JSON.parse(files['views/views.json']!);
+    views.medrec = '0.9.19';
+    views.reader = '0.9.19';
+    const older = new Store(folderOf({ ...files, 'views/views.json': JSON.stringify(views) }));
+    await older.load();
+    const idx = older.index(ASH)!;
+    expect(idx.privacy?.kind).toBe('known');
+    expect(idx.bills!.cards.map((c) => cardPrivate(idx, c.card))).toEqual([HELD, HELD, HELD, HELD]);
+  });
+
   it('pay their visit on its own page, and count toward its claims', () => {
     const checkup = visitOn(ASH, '2026-09-03');
     expect(visitPayments(ash, checkup.event).map((p) => [p.cents, p.card])).toEqual([[3000, { last4: '4321' }]]);
