@@ -13,7 +13,7 @@ import { billErrorsText } from '../ui/inError';
 import { href, type Route } from '../ui/router';
 import { householdEvents, sharedEvents, type PersonEvent } from './calendar';
 import { eventWhen } from './eventView';
-import { anyBill, byDue, deskPayments, explainedLines, forShared, openBills, paidBills, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, type DeskPayment, type SubscriptionShare, type Explained, type OpenBill, type PaidBill, type Unbilled } from './money';
+import { anyBill, byDue, cardConflicts, deskPayments, explainedLines, forShared, openBills, paidBills, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, type CardConflict, type DeskPayment, type SubscriptionShare, type Explained, type OpenBill, type PaidBill, type Unbilled } from './money';
 import { called } from '../model/people';
 import { andList, privateLine } from './shared';
 
@@ -40,6 +40,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
   const doubt: Mine<PaidBill>[] = [];
   const desk: Mine<DeskPayment>[] = [];
   const subscriptions: Mine<SubscriptionShare>[] = [];
+  const cards: Mine<CardConflict>[] = [];
   const explained: Mine<Explained>[] = [];
   let loading = 0;
   for (const p of store.household.people) {
@@ -58,6 +59,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
     doubt.push(...keep(paidBills(idx, mine, true), (xs) => forShared(idx, xs)));
     desk.push(...keep(deskPayments(idx, mine), sharedDesk));
     subscriptions.push(...keep(subscriptionShares(idx, mine), sharedDesk));
+    cards.push(...keep(cardConflicts(idx, mine), cleared));
     explained.push(...keep(explainedLines(idx, mine, today), cleared));
   }
   open.sort((a, b) => byDue(a.item, b.item));
@@ -67,7 +69,8 @@ export function gather(ctx: Ctx, who: string | undefined) {
   desk.sort((a, b) => (b.item.on ?? '').localeCompare(a.item.on ?? ''));
   subscriptions.sort((a, b) => (b.item.event?.event.start ?? '').localeCompare(a.item.event?.event.start ?? ''));
   explained.sort((a, b) => b.item.event.event.start.localeCompare(a.item.event.event.start));
-  return { today, open, unbilled, paid, doubt, desk, subscriptions, explained, loading };
+  cards.sort((a, b) => (b.item.on ?? '').localeCompare(a.item.on ?? ''));
+  return { today, open, unbilled, paid, doubt, desk, subscriptions, cards, explained, loading };
 }
 
 /** What everyone's lists say of private items, whether or not there are any; one person's lists hold theirs. */

@@ -9,11 +9,10 @@ import { h } from '../ui/dom';
 import { dateText, localDay, monthDayText } from '../ui/format';
 import { parseRoute, type Route } from '../ui/router';
 import { getUpdatesSeen, setUpdatesSeen } from '../settings';
-import { countsAny } from '../model/changes';
 import { known } from '../model/private';
 import type { PersonIndex } from '../model/types';
 import { privateLine, quietClaims } from './shared';
-import { lineOf, linesInMonth, noun, updateLines, type UpdateLine } from './updates';
+import { lineOf, linesInMonth, noun, openMonths, updateLines, type UpdateLine } from './updates';
 
 type UpdatesRoute = Extract<Route, { name: 'updates' }>;
 
@@ -167,7 +166,7 @@ export function updatesView(ctx: Ctx, route: UpdatesRoute): HTMLElement {
   const since = sinceAtOpen;
   // A month is linked where medrec counts something open in it, for someone whose lines can be shown: a month of private changes alone,
   // or of someone held back, would say that something private changed then.
-  const months = [...new Set(people.flatMap(({ idx }) => (idx && !idx.changesUnreadable && known(idx) ? (idx.changeMonths ?? []) : []).filter((m) => countsAny(m.open)).map((m) => m.month)))].sort().reverse();
+  const months = [...new Set(people.flatMap(({ idx }) => openMonths(idx)))].sort().reverse();
   const head = h('h1', null, 'Updates');
   const notes = [unreadNote(ctx), unreadableNote(ctx), heldNote(ctx)];
   if (!people.some(({ idx }) => idx?.changeMonths || idx?.changesUnread))

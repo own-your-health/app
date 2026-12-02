@@ -21,7 +21,7 @@ import { eventsPage, overviewPage } from './moneyYear';
 import { labelPhone } from './labelView';
 import { sharedPaper } from './papers';
 import { providerLink } from './providerView';
-import { heldNotes } from './shared';
+import { andList, heldNotes } from './shared';
 import { called } from '../model/people';
 import { conflictNote, conflictText, otherVisit } from './conflict';
 
@@ -334,6 +334,22 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
       )
     : null;
 
+  // A card charge medrec could not put to one visit: which it paid is for the person to say. Shared screens list none of another person's.
+  const cards = g.cards.length
+    ? card(
+        { title: 'Card charges that paid no visit' },
+        h('p', { class: 'small muted' }, 'More than one visit or claim fits each of these, so it counts toward none of them. Check the receipt, or ask the provider which visit it paid.'),
+        g.cards.map(({ person, item: c }) =>
+          row({
+            route: c.events.length === 1 ? eventRoute(person.id, c.events[0]!.event.id) : undefined,
+            title: c.provider,
+            meta: [named ? called(person) : null, `charged ${money(c.cents)}${c.on ? ` ${dateText(c.on)}` : ''}`, !named && c.last4 ? `card ending ${c.last4}` : null, c.otherPerson ? 'another person’s visits there fit it too' : c.events.length ? `fits ${andList(c.events.map(visitText))}` : null].filter(Boolean).join(' · '),
+            aside: [privateChip(c.private), num(c.cents)],
+          }),
+        ),
+      )
+    : null;
+
   const explained = g.explained.length
     ? card(
         { title: 'Explained, nothing to do' },
@@ -359,6 +375,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     look,
     desk,
     subscriptions,
+    cards,
     explained,
     ...billNotes(ctx, who),
     listLine(who, 'Worth a call'),

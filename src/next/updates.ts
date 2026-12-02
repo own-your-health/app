@@ -7,7 +7,7 @@
 // and is left out when nothing of it is left; a person whose items are all
 // held back is left out whole. The person's own pages say the rest.
 import { called } from '../model/people';
-import type { ChangeCounts, ChangeEntry, DerivedWhat, KindCounts } from '../model/changes';
+import { countsAny, type ChangeCounts, type ChangeEntry, type DerivedWhat, type KindCounts } from '../model/changes';
 import { known, paperPrivate, recordPrivate, sourcePrivate } from '../model/private';
 import { eventPrivate, type CareEvent } from './event';
 import { personEvents } from './load';
@@ -80,6 +80,17 @@ function merged(cs: ChangeCounts[]): ChangeCounts {
 
 const total = (k: KindCounts) => Object.values(k).reduce((a, b) => a + b, 0);
 const byCount = (k: KindCounts) => Object.entries(k).sort((a, b) => b[1] - a[1]);
+
+/**
+ * Whether Updates shows anything of a person's history. Not of one the Mac
+ * can't read: medrec lists none of it, and Updates leaves the person out and
+ * says why. Nor of one whose items are all held back: without a current
+ * private list, nothing of theirs is shown.
+ */
+export const historyShown = (idx: PersonIndex | undefined): idx is PersonIndex => !!idx && !idx.changesUnreadable && !!known(idx);
+
+/** The months a person's history lists something in that is not private, by medrec's `open`: none of one Updates does not show. */
+export const openMonths = (idx: PersonIndex | undefined): string[] => (historyShown(idx) ? (idx.changeMonths ?? []).filter((m) => countsAny(m.open)).map((m) => m.month) : []);
 
 /** "3 new results for Robin, 1 visit changed; a bill settled". */
 export function countsText(c: ChangeCounts, name?: string): string {
@@ -220,9 +231,7 @@ export function updateLines(household: Household, index: (id: string) => PersonI
   const groups = new Map<string, UpdateLine>();
   for (const p of household.people) {
     const idx = index(p.id);
-    // A history the Mac can't read: medrec lists none of it, and a shared screen leaves the person out and says why.
-    // So is a person whose items are all held back: without a current private list, nothing of theirs is shown.
-    if (!idx || idx.changesUnreadable || !known(idx)) continue;
+    if (!historyShown(idx)) continue;
     // The person's events as their pages make them, read once and only where a line names one.
     let events: Map<string, CareEvent> | undefined;
     const event = (id: string) => (events ??= new Map(personEvents(idx, household, today ?? dayOf(new Date().toISOString(), zone)).map((x) => [x.id, x]))).get(id);

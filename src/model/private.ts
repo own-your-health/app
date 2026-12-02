@@ -36,6 +36,10 @@ export type Privacy =
       text?: string;
       /** The events another person's place may be shown from (0.9.9 and later): open, and with no private member; undefined in an earlier list. */
       clear?: Set<string>;
+      /** Card charges that are private (0.9.20 and later), by their `c_` id. */
+      cards?: Map<string, string>;
+      /** Card charges no visit's privacy reaches, or another person's visits fit too (0.9.20 and later): held back as unreported studies are. */
+      unjudgedCards?: Set<string>;
     }
   | { kind: 'held'; why: HeldWhy; text: string };
 
@@ -80,9 +84,11 @@ export function parsePrivate(raw: unknown, person: string, medrec?: string): Pri
   if (raw.marks_unreadable !== undefined && raw.marks_unreadable !== false) return held('marks', 'The household’s own private marks could not be read.');
   const unreported = raw.unreported_studies ?? [];
   if (!Array.isArray(unreported) || !unreported.every((x) => typeof x === 'string')) throw new FolderError('malformed', 'its list of imaging studies with no report does not read.');
+  const unjudged = raw.unjudged_cards ?? [];
+  if (!Array.isArray(unjudged) || !unjudged.every((x) => typeof x === 'string')) throw new FolderError('malformed', 'its list of card charges no visit judges does not read.');
   const parts = parseParts(raw.parts);
   const clear = atLeast(medrec, [0, 9, 9]) ? { clear: new Set(Array.isArray(raw.clear_events) ? raw.clear_events.filter((x): x is string => typeof x === 'string') : []) } : {};
-  return { kind: 'known', records: areas(raw.records), documents: areas(raw.documents), events: areas(raw.events), studies: raw.studies === undefined ? null : areas(raw.studies), unreported: new Set(unreported), ties: atLeast(medrec, [0, 9, 6]), ...(parts ? { parts } : {}), ...clear };
+  return { kind: 'known', records: areas(raw.records), documents: areas(raw.documents), events: areas(raw.events), studies: raw.studies === undefined ? null : areas(raw.studies), unreported: new Set(unreported), ties: atLeast(medrec, [0, 9, 6]), ...(parts ? { parts } : {}), ...clear, cards: raw.cards === undefined ? new Map() : areas(raw.cards), unjudgedCards: new Set(unjudged) };
 }
 
 /** Whether a medrec version ("0.9.6") is this one or later; one that does not read is not. */
@@ -91,6 +97,17 @@ export function atLeast(version: string | undefined, than: [number, number, numb
   if (!v) return false;
   const i = v.findIndex((n, j) => n !== than[j]);
   return i < 0 || v[i]! > than[i]!;
+}
+
+/**
+ * Why a card charge (medrec 0.9.20 and later) stays off shared screens: its
+ * area, or HELD for one no visit judges (`unjudged_cards`) or while no list
+ * is current. Undefined for one that is not private.
+ */
+export function cardPrivate(index: PersonIndex, card: string): string | undefined {
+  const p = known(index);
+  if (!p) return HELD;
+  return p.cards?.get(card) ?? (p.unjudgedCards?.has(card) ? HELD : undefined);
 }
 
 /** The person's private list, when it is current; undefined while their items are held back. */

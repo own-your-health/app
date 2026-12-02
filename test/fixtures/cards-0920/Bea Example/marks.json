@@ -1,0 +1,23 @@
+{
+  "schema": "medrec-marks/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "payments": [],
+  "cards": [
+    {
+      "transaction": "t_both",
+      "merchant": "Example Health",
+      "date": "2026-09-12",
+      "amount": {
+        "amount": "45.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321",
+      "other_person": true
+    }
+  ],
+  "cards_read": {
+    "at": "2026-11-15T20:00:00Z",
+    "from": "2026-09-01",
+    "to": "2026-11-15"
+  }
+}

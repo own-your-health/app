@@ -1,0 +1,61 @@
+{
+  "schema": "medrec-marks/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "payments": [],
+  "private": [
+    {
+      "id": "o_3pyguv74zfvzko3o5xq2",
+      "item": "r_2uxm6e7dcq7if4gin4xa",
+      "private": true,
+      "at": "2026-11-16T20:00:00Z"
+    }
+  ],
+  "cards": [
+    {
+      "transaction": "t_checkup",
+      "merchant": "Example Health",
+      "date": "2026-09-05",
+      "amount": {
+        "amount": "30.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    },
+    {
+      "transaction": "t_both",
+      "merchant": "Example Health",
+      "date": "2026-09-12",
+      "amount": {
+        "amount": "45.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321",
+      "other_person": true
+    },
+    {
+      "transaction": "t_cast",
+      "merchant": "Example Health",
+      "date": "2026-10-22",
+      "amount": {
+        "amount": "50.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    },
+    {
+      "transaction": "t_cough",
+      "merchant": "Example Health",
+      "date": "2026-11-14",
+      "amount": {
+        "amount": "10.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    }
+  ],
+  "cards_read": {
+    "at": "2026-11-15T20:00:00Z",
+    "from": "2026-09-01",
+    "to": "2026-11-15"
+  }
+}

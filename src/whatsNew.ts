@@ -10,6 +10,7 @@ export interface NewsEntry {
 }
 
 export const NEWS: readonly NewsEntry[] = [
+  { day: '2026-12-02', text: 'A visit paid by card shows the charge, with medrec 0.9.20 and later. A charge that fits more than one visit is worth a call.' },
   { day: '2026-11-30', text: 'Everyone’s Costs and Money count private care in their totals, and list visits and claims one person at a time.' },
   { day: '2026-11-29', text: 'Updates says what changed in the records, day by day, with medrec 0.9.19 and later.' },
   { day: '2026-11-29', text: 'Each medicine has a page: its prescriptions, fills, refills and when it runs out.' },

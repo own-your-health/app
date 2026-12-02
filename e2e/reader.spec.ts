@@ -51,7 +51,7 @@ async function refused(page: Page, text = NOTE): Promise<void> {
 }
 
 test.describe('a folder whose views do not name their reader', () => {
-  for (const medrec of ['0.9.5', '0.9.11', '0.9.19']) {
+  for (const medrec of ['0.9.5', '0.9.11', '0.9.20']) {
     test(`opens, written by medrec ${medrec}`, async ({ page }) => {
       await openSample(page, withViews({ medrec }));
       await expect(main(page)).toContainText('Where everyone stands');
@@ -60,14 +60,14 @@ test.describe('a folder whose views do not name their reader', () => {
 });
 
 test('a folder whose reader is the contract the app follows opens', async ({ page }) => {
-  await openSample(page, withViews({ reader: '0.9.19', medrec: '0.9.20' }));
+  await openSample(page, withViews({ reader: '0.9.20', medrec: '0.9.21' }));
   await expect(main(page)).toContainText('Where everyone stands');
 });
 
 test('a folder whose reader is newer, with no newer app on the site, shows nothing of itself on any screen, and says to update', async ({ page, baseURL }) => {
   const asked: string[] = [];
   page.on('request', (r) => void (r.resourceType() === 'fetch' && r.url() === baseURL && asked.push(r.url())));
-  const { loads } = await openSample(page, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+  const { loads } = await openSample(page, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
   await refused(page);
   expect([asked.length, loads()]).toEqual([1, 1]);
   for (const to of ['#/', `#/p/${ROBIN}`, `#/p/${ROBIN}/results`, '#/search?q=a', '#/calendar']) {
@@ -83,7 +83,7 @@ test('a folder whose reader is newer, with no newer app on the site, shows nothi
 test('a folder whose reader is newer, where the site cannot be reached, says the look failed', async ({ page, baseURL }) => {
   let site = false;
   await page.route(`${baseURL}`, (route) => (route.request().resourceType() === 'fetch' && !site ? route.abort('internetdisconnected') : route.continue()));
-  await openSample(page, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+  await openSample(page, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
   await refused(page, FAILED);
   site = true;
   await main(page).getByRole('button', { name: 'Look for an update' }).click();
@@ -91,7 +91,7 @@ test('a folder whose reader is newer, where the site cannot be reached, says the
 });
 
 test('a folder whose reader is newer loads the newer app on the site, which opens it', async ({ page, baseURL }) => {
-  // The site after a deploy: its page names another build, whose script follows medrec 0.9.20's contract.
+  // The site after a deploy: its page names another build, whose script follows medrec 0.9.21's contract.
   let deployed = false;
   let raised = 0;
   await page.route(`${baseURL}`, async (route) => {
@@ -104,10 +104,10 @@ test('a folder whose reader is newer loads the newer app on the site, which open
     const res = await route.fetch();
     const script = await res.text();
     if (!deployed) return route.fulfill({ response: res, body: script });
-    raised = script.split('`0.9.19`').length - 1;
-    await route.fulfill({ response: res, body: script.replace('`0.9.19`', '`0.9.20`') });
+    raised = script.split('`0.9.20`').length - 1;
+    await route.fulfill({ response: res, body: script.replace('`0.9.20`', '`0.9.21`') });
   });
-  const { loads } = await openSample(page, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+  const { loads } = await openSample(page, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
   await expect(main(page)).toContainText('Where everyone stands');
   expect([loads(), raised]).toEqual([2, 1]);
   expect(new URL(page.url()).search).toBe('?demo');
@@ -119,7 +119,7 @@ test('a page that still loads the old app after reloading for a newer one says t
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()).replace(/assets\/index-[\w-]+\.js/, 'assets/index-NEWBUILD.js') });
   });
-  const { loads } = await openSample(page, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+  const { loads } = await openSample(page, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
   await refused(page);
   expect(loads()).toBe(2);
   await main(page).getByRole('button', { name: 'Look for an update' }).click();
@@ -133,7 +133,7 @@ test('the sample, read again after medrec writes views with a newer reader, leav
   await openSample(page, overlay);
   await expect(main(page)).toContainText('Where everyone stands');
   await expect(page.locator('.banner-sample')).toBeVisible();
-  Object.assign(overlay, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+  Object.assign(overlay, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
   await main(page).getByRole('button', { name: 'Refresh' }).click();
   // The sample's Mac picks the request up and loads in about 6 seconds.
   await expect(main(page).getByRole('heading', { name: 'Update the app' })).toBeVisible({ timeout: 20_000 });
@@ -144,7 +144,7 @@ test('the site says which medrec contract it follows, to anyone, as JSON', async
   const res = await request.get('medrec-contract.json');
   expect([res.status(), res.headers()['content-type']]).toEqual([200, 'application/json']);
   expect(await res.text()).toBe(readFileSync('src/medrec-contract.json', 'utf8'));
-  expect(await res.json()).toEqual({ schema: 'own-your-health-app/medrec-contract/v1', follows: '0.9.19' });
+  expect(await res.json()).toEqual({ schema: 'own-your-health-app/medrec-contract/v1', follows: '0.9.20' });
 });
 
 /** What Read again says when the views still do not read. */
@@ -290,7 +290,7 @@ test.describe('signed in to Drive', () => {
   }
 
   test('a folder whose reader is newer is not opened: nothing but views.json, household.json and the answered requests is read, and it stays chosen', async ({ page, context }) => {
-    const google = await signIn(page, context, withViews({ reader: '0.9.20', medrec: '0.9.20' }));
+    const google = await signIn(page, context, withViews({ reader: '0.9.21', medrec: '0.9.21' }));
     await refused(page);
     await page.waitForTimeout(300);
     expect([...new Set(google.reads)].filter((r) => ![VIEWS, 'household.json'].includes(r) && !r.startsWith('_requests/done'))).toEqual([]);
@@ -317,7 +317,7 @@ test.describe('signed in to Drive', () => {
     await page.evaluate(() => (location.hash = '#/money/bills'));
     await main(page).getByRole('button', { name: /^Mark paid:/ }).first().click();
     await expect(page.getByRole('dialog', { name: 'Mark paid' })).toBeVisible();
-    await macWrites(page, google, withViews({ reader: '0.9.20', medrec: '0.9.20' }), 2);
+    await macWrites(page, google, withViews({ reader: '0.9.21', medrec: '0.9.21' }), 2);
     await refused(page);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
@@ -327,7 +327,7 @@ test.describe('signed in to Drive', () => {
     await expect(main(page)).toContainText('Where everyone stands');
     await page.evaluate((hash) => (location.hash = hash), `#/p/${ROBIN}/results`);
     await expect(main(page).locator('.row').first()).toBeVisible();
-    await macWrites(page, google, withViews({ reader: '0.9.20', medrec: '0.9.20' }), 0);
+    await macWrites(page, google, withViews({ reader: '0.9.21', medrec: '0.9.21' }), 0);
     await refused(page);
   });
 });
