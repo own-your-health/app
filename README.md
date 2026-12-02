@@ -911,7 +911,8 @@ dropped from the address.
   the one record or visit it names, or a page listing each; that page's
   link names its month. Lines newer than the newest one this browser last
   showed come first, then up to eight earlier ones, then a link to each
-  month medrec lists. The newest two months are read with the folder, and
+  month medrec lists with something in `open`, for someone whose lines can
+  show: a month of private changes alone gets no link. The newest two months are read with the folder, and
   an older one when it is opened; one that can't be read says why, with
   **Read again**. A person whose history is behind, still arriving or
   unreadable is named under the lists with the reason. Updates is a screen

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { lay } from './lay';
 import { changeFiles, fixture } from '../test/helpers';
@@ -94,6 +95,28 @@ test('every month medrec lists is a link, and a line’s page names its month', 
   await expect(page.locator('main .row')).toHaveCount(5);
   await page.locator('main .row', { hasText: '1 diagnosis no longer listed as current' }).click();
   await expect(page).toHaveURL(/#\/updates\/p_\w+\/g_\w+\?month=2026-11$/);
+});
+
+test('a month is a link only where something in it is not private', async ({ page }) => {
+  // Ash's history as medrec would list two older months: one whose changes were all private, one with an open change.
+  const files = changeFiles();
+  const was = Object.keys(files).find((f) => new RegExp(`^views/${ASH}/changes\\.[0-9a-f]{12}\\.json$`).test(f))!;
+  const index = JSON.parse(files[was]!) as { months: unknown[] };
+  const none = { added: {}, changed: {}, derived: {} };
+  index.months.push({ month: '2026-10', at: '2026-10-20T20:00:00Z', counts: { added: { result: 1 }, changed: {}, derived: {} }, open: none });
+  index.months.push({ month: '2026-09', at: '2026-09-20T20:00:00Z', counts: { added: { result: 1 }, changed: {}, derived: {} }, open: { added: { result: 1 }, changed: {}, derived: {} } });
+  const text = JSON.stringify(index);
+  const md5 = createHash('md5').update(text).digest('hex');
+  const views = JSON.parse(files['views/views.json']!) as { people: Record<string, { files: Record<string, string> }> };
+  views.people[ASH]!.files['changes.json'] = md5;
+  const rest = Object.fromEntries(Object.entries(files).filter(([f]) => f !== was));
+  await lay(page, { ...rest, [`views/${ASH}/changes.${md5.slice(0, 12)}.json`]: text, 'views/views.json': JSON.stringify(views) });
+  await open(page, '#/updates');
+  const months = page.locator('main .card-all').getByRole('link');
+  await expect(months).toHaveText(['November 2026', 'September 2026']);
+  // Its address still opens, and says only that nothing is listed.
+  await open(page, '#/updates?month=2026-10');
+  await expect(page.locator('main')).not.toContainText('private');
 });
 
 test('a month whose file has not arrived says whose, shows the rest, and Updates names it', async ({ page }) => {
