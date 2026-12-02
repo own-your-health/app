@@ -79,6 +79,15 @@ test('the watch’s data stays off everything but Trends', async ({ page }) => {
   await expect(main(page)).not.toContainText(/Heart rate --resting|Sleep duration|Body weight/);
 });
 
+test('when a person’s watch data is behind their records, Trends is still linked and says why', async ({ page }) => {
+  const index = `Ash Example/index.json`;
+  google.writeAsMac(index, wearableFiles()[index]!.replace('"rev":', '"rev": 0, "was":'));
+  await open(page);
+  await go(page, `#/health?who=${ASH}`);
+  await main(page).getByRole('link', { name: 'Trends' }).click();
+  await expect(main(page)).toContainText('medrec’s file of watch data is behind their records, so it is not shown.');
+});
+
 test('someone without a watch has no Trends link, and their trends say so', async ({ page }) => {
   await open(page);
   await go(page, `#/health?who=${BEA}`);
