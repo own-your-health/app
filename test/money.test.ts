@@ -10,7 +10,7 @@ import { readyText } from '../src/next/moneyView';
 import { demo, personNamed } from './demo-data';
 
 /** A bills.json with nothing of a source's own bills (0.9.15). */
-const NO_SOURCE = { payments: [], selfPaid: [], notBilled: [], markedOnSource: [] };
+const NO_SOURCE = { payments: [], selfPaid: [], notBilled: [], markedOnSource: [], cards: [], cardCalls: [] };
 
 const TODAY = '2026-11-22';
 const { household, indexes } = demo();

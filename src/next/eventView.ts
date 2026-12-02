@@ -384,12 +384,18 @@ function billsCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTM
   // What a source's payments paid toward a charge's claims, as Money counts it, which meets the share once it is all of it.
   const toward = (c: (typeof owed)[number]) => paidToward(idx, c.claims.map((r) => r.id)).cents;
   const unbilled = billerOf(m, billed.filter((d) => d.doc_type === 'bill'), (d) => d.organization) ? [] : owed.filter((c) => !billed.some((d) => sameProvider(c.provider, d.organization)) && toward(c) < c.share!);
+  // A card charge has no page of its own: the household's card read is its only record.
   const paymentRow = (p: VisitPayment) =>
-    row({
-      route: itemRoute(idx.person, p.id),
-      title: `Payment to ${p.provider ?? 'a provider'}`,
-      meta: [`${money(p.cents)} paid${p.on ? ` ${dateText(p.on)}` : ''}`, `as ${p.provider ?? 'the provider'}’s records say`].join(' · '),
-    });
+    p.card
+      ? row({
+          title: `Card charge at ${p.provider ?? 'a provider'}`,
+          meta: [`${money(p.cents)} ${p.card.pending ? 'pending' : 'paid'}${p.on ? ` ${dateText(p.on)}` : ''}`, p.card.last4 ? `card ending ${p.card.last4}` : null, 'from the household’s card'].filter(Boolean).join(' · '),
+        })
+      : row({
+          route: itemRoute(idx.person, p.id),
+          title: `Payment to ${p.provider ?? 'a provider'}`,
+          meta: [`${money(p.cents)} paid${p.on ? ` ${dateText(p.on)}` : ''}`, `as ${p.provider ?? 'the provider'}’s records say`].join(' · '),
+        });
   return card(
     { title: 'Bills and payments' },
     bills.map(billRow),

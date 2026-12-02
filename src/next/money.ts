@@ -12,7 +12,7 @@ import { billList, openList, receiptDay, type Bill, type BillPayment } from '../
 import type { BillCall, BillState } from '../model/bills';
 import { sameProvider } from '../model/providers';
 import { claimLines, type ClaimLine } from '../model/claims';
-import { inVisit, paperPrivate, recordPrivate, recordsPrivate, sourcePrivate, takenOut } from '../model/private';
+import { cardPrivate, inVisit, paperPrivate, recordPrivate, recordsPrivate, sourcePrivate, takenOut } from '../model/private';
 import { leftOff } from '../model/parts';
 import { formatMoney, fromCents, str, toCents } from '../model/records';
 import { marksOn, marksTotal } from '../model/requests';
@@ -150,17 +150,53 @@ export interface VisitPayment {
   cents: number;
   /** The claims it paid toward. */
   claims: string[];
+  /** A card charge (medrec 0.9.20 and later): the card's last four digits, and whether it is known only from a card alert. */
+  card?: { last4?: string; pending?: true };
 }
 
 /** The payments a source gives toward a visit: those applied to its claims or to it, not to a bill (a bill's are on the bill). */
 export function visitPayments(idx: PersonIndex, e: Pick<CareEvent, 'id' | 'claims'>): VisitPayment[] {
   const claims = new Set(e.claims.map((c) => c.record.id));
-  return (idx.bills?.payments ?? []).flatMap((p): VisitPayment[] => {
+  const sources = (idx.bills?.payments ?? []).flatMap((p): VisitPayment[] => {
     if (p.refunded || p.refund) return [];
     const here = p.applied.filter((a) => !a.bill && (a.event === e.id || a.claims.some((c) => claims.has(c))));
     if (!here.length) return [];
     const record = idx.records.find((r) => r.id === p.record);
     return [{ id: p.record, ...(record ? { record } : {}), ...(p.provider ? { provider: p.provider } : {}), ...(p.on ? { on: p.on } : {}), cents: here.reduce((t, a) => t + (toCents(a.amount) ?? 0), 0), claims: [...new Set(here.flatMap((a) => a.claims))] }];
+  });
+  // A card charge that paid this visit (0.9.20 and later). One that is a source's payment pays nothing more, and one in conflict pays none.
+  const cards = (idx.bills?.cards ?? []).flatMap((c): VisitPayment[] => {
+    const here = c.applied.filter((a) => a.event === e.id || a.claims.some((x) => claims.has(x)));
+    if (!here.length || c.sameAs || c.conflict) return [];
+    const pending = c.pending || here.some((a) => a.pending);
+    return [{ id: c.card, ...(c.provider ? { provider: c.provider } : {}), ...(c.on ? { on: c.on } : {}), cents: here.reduce((t, a) => t + (toCents(a.amount) ?? 0), 0), claims: [...new Set(here.flatMap((a) => a.claims))], card: { ...(c.last4 ? { last4: c.last4 } : {}), ...(pending ? { pending: true as const } : {}) } }];
+  });
+  return [...sources, ...cards];
+}
+
+/** A card charge that paid no visit, since more than one visit or claim fits it, or another person's visits do too (medrec 0.9.20 and later). */
+export interface CardConflict {
+  id: string;
+  provider: string;
+  on?: string;
+  cents: number;
+  /** The visits it fits; none when another person's fit too, whose visits are not named. */
+  events: PersonEvent[];
+  otherPerson?: true;
+  last4?: string;
+  private?: string;
+}
+
+/** The card charges worth a call: each fits more than one visit or claim, so medrec counts it toward none. */
+export function cardConflicts(idx: PersonIndex, events: PersonEvent[]): CardConflict[] {
+  return (idx.bills?.cardCalls ?? []).flatMap((c): CardConflict[] => {
+    const charge = idx.bills?.cards.find((x) => x.card === c.card);
+    const cents = toCents(c.asked ?? charge?.amount);
+    if (cents === undefined) return [];
+    const fits = c.events.flatMap((id) => events.filter((x) => x.event.id === id));
+    // Private with its charge, or with any visit it fits.
+    const area = cardPrivate(idx, c.card) ?? fits.map((x) => x.private).find(Boolean);
+    return [{ id: c.card, provider: charge?.provider ?? 'A shop', ...(charge?.on ? { on: charge.on } : {}), cents, events: fits, ...(c.otherPerson ? { otherPerson: true as const } : {}), ...(charge?.last4 ? { last4: charge.last4 } : {}), ...(area ? { private: area } : {}) }];
   });
 }
 
@@ -389,13 +425,17 @@ export function paidToward(idx: PersonIndex, claims: string[]): { cents: number;
   const ids = new Set(claims);
   // A refund, and a payment with its refund, pay nothing.
   const paying = (idx.bills?.payments ?? []).filter((p) => !p.refunded && !p.refund && p.applied.some((a) => a.claims.some((c) => ids.has(c))));
-  const area = paying.map((p) => sourcePrivate(idx, p.record) ?? recordPrivate(idx, p.record)).find(Boolean);
+  // A card charge toward them (0.9.20 and later) is private with its visit, or held back when no visit judges it.
+  const cards = (idx.bills?.cards ?? []).filter((c) => !c.sameAs && !c.conflict && c.applied.some((a) => a.claims.some((x) => ids.has(x))));
+  const area = paying.map((p) => sourcePrivate(idx, p.record) ?? recordPrivate(idx, p.record)).find(Boolean) ?? cards.map((c) => cardPrivate(idx, c.card)).find(Boolean);
   // What bills.json's not_billed says was paid toward these claims comes first, every row of them (one per visit and provider name);
   // the app sums the payments only toward claims no row covers.
   const rows = idx.bills?.notBilled.filter((n) => n.claims.some((c) => ids.has(c))) ?? [];
   const covered = new Set(rows.flatMap((n) => n.claims));
   const said = rows.reduce((t, n) => t + (toCents(n.paidToward) ?? 0), 0);
-  const rest = paying.flatMap((p) => p.applied).filter((a) => a.claims.some((c) => ids.has(c)) && !a.claims.some((c) => covered.has(c))).reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
+  // A pending card charge meets no claim until a settled one replaces it.
+  const applied = [...paying.flatMap((p) => p.applied), ...cards.flatMap((c) => (c.pending ? [] : c.applied.filter((a) => !a.pending)))];
+  const rest = applied.filter((a) => a.claims.some((c) => ids.has(c)) && !a.claims.some((c) => covered.has(c))).reduce((t, a) => t + (toCents(a.amount) ?? 0), 0);
   const cents = said + rest;
   return { cents, ...(area ? { private: area } : {}) };
 }

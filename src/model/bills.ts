@@ -113,8 +113,43 @@ export interface Applied {
   claims: string[];
   event?: string;
   amount?: Money;
-  /** How medrec matched it (0.9.17 and later): the payment's own detail names it, it equals what was owed or paid, or it is the only visit of its provider that day. */
-  by?: 'detail' | 'equal' | 'day';
+  /** How medrec matched it (0.9.17 and later): the payment's own detail names it, it equals what was owed or paid, or it is the only visit of its provider that day; a card charge (0.9.20 and later) by `card`. */
+  by?: 'detail' | 'equal' | 'day' | 'card';
+  /** A card charge's (0.9.20 and later): it equals the visit's share, or one claim's. */
+  equals?: 'share' | 'claim';
+  /** A card charge known only from a card alert: it meets no claim yet. */
+  pending?: true;
+}
+
+/** A card charge medrec keeps as evidence of what was paid at a visit (`cards`, 0.9.20 and later). */
+export interface CardCharge {
+  /** Its id, `c_…`: what private.json names it by. */
+  card: string;
+  /** The shop. */
+  provider?: string;
+  on?: string;
+  amount?: Money;
+  /** The visits of its shop whose window holds its day: those its privacy follows. */
+  events: string[];
+  /** What it paid: at most one visit, or one claim of it. */
+  applied: Applied[];
+  /** The source's own payment it is: it pays nothing more. */
+  sameAs?: string;
+  /** It fits more than one visit or claim, or another person's visits too, so it pays none. */
+  conflict?: true;
+  otherPerson?: true;
+  pending?: true;
+  /** The card's last four digits, for its person's own pages only. */
+  last4?: string;
+}
+
+/** A card charge that fits more than one visit or claim, or another person's visits too, and so paid none (`card_conflict`). */
+export interface CardCall {
+  card: string;
+  /** The visits it fits; none when another person's fit too. */
+  events: string[];
+  otherPerson?: true;
+  asked?: Money;
 }
 
 /** A payment a source gives (0.9.15 and later). */
@@ -149,8 +184,8 @@ export interface NotBilled {
   owed?: Money;
   /** What was paid toward them, less than their share (0.9.15 and later). */
   paidToward?: Money;
-  /** Where that came from: a receipt or a source's payment. */
-  paidFrom: { from: 'receipt' | 'payment'; id: string }[];
+  /** Where that came from: a receipt, a source's payment, or (0.9.20 and later) a card charge. */
+  paidFrom: { from: 'receipt' | 'payment' | 'card'; id: string }[];
   fill?: true;
 }
 
@@ -174,6 +209,10 @@ export interface MedrecBills {
   payments: SourcePayment[];
   /** Subscriptions a source's payments paid for (0.9.15 and later). */
   selfPaid: SelfPaid[];
+  /** Card charges kept as evidence of what was paid (0.9.20 and later); none before. */
+  cards: CardCharge[];
+  /** Card charges that paid none, being fit by more than one visit or claim (0.9.20 and later). */
+  cardCalls: CardCall[];
   /** Shares no bill or desk payment has met, by visit and provider. */
   notBilled: NotBilled[];
   /** Payments marked on a paper a source's bill now lists, not applied (0.9.15 and later). */
@@ -240,11 +279,23 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
     const applied = list(v.applied).flatMap((a): Applied[] => {
       if (!isObject(a)) return [];
       const [bill, visit, event, paid] = [text(a.bill), text(a.visit), text(a.event), moneyOf(a.amount, v.currency)];
-      // A way of matching this app does not know is left unsaid, so the payment's record is read instead.
-      const by = a.by === 'detail' || a.by === 'equal' || a.by === 'day' ? a.by : undefined;
-      return [{ ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}), ...(by ? { by } : {}) }];
+      return [appliedOf(a, bill, visit, event, paid)];
     });
     return [{ record, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), applied, ...(v.refunded === true ? { refunded: true as const } : {}), ...(v.refund === true ? { refund: true as const } : {}), ...(v.self_paid === true ? { selfPaid: true as const } : {}) }];
+  });
+  const cards = list(raw.cards).flatMap((v): CardCharge[] => {
+    const card = isObject(v) ? text(v.card) : undefined;
+    if (!isObject(v) || !card) return [];
+    const [provider, on, amount, sameAs] = [text(v.provider), text(v.on), moneyOf(v.amount, v.currency), text(v.same_as)];
+    const last4 = isObject(v.evidence) && typeof v.evidence.card_last4 === 'string' && /^\d{4}$/.test(v.evidence.card_last4) ? v.evidence.card_last4 : undefined;
+    const paid = list(v.applied).flatMap((a): Applied[] => (isObject(a) ? [appliedOf(a, undefined, undefined, text(a.event), moneyOf(a.amount, v.currency))] : []));
+    return [{ card, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), events: texts(v.events), applied: paid, ...(sameAs ? { sameAs } : {}), ...(v.conflict === true ? { conflict: true as const } : {}), ...(v.other_person === true ? { otherPerson: true as const } : {}), ...(v.pending === true ? { pending: true as const } : {}), ...(last4 ? { last4 } : {}) }];
+  });
+  const cardCalls = raw.worth_a_call.flatMap((v): CardCall[] => {
+    const card = isObject(v) && v.reason === 'card_conflict' ? text(v.card) : undefined;
+    if (!isObject(v) || !card) return [];
+    const asked = moneyOf(v.asked, v.currency);
+    return [{ card, events: texts(v.events), ...(v.other_person === true ? { otherPerson: true as const } : {}), ...(asked ? { asked } : {}) }];
   });
   const selfPaid = list(raw.self_paid).flatMap((v): SelfPaid[] => {
     const paid = isObject(v) ? text(v.payment) : undefined;
@@ -258,8 +309,8 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
     const [provider, owed, paidToward] = [text(v.provider), moneyOf(v.you_owe, v.currency), moneyOf(v.paid_total, v.currency)];
     const paidFrom = list(v.paid_from).flatMap((x): NotBilled['paidFrom'] => {
       if (!isObject(x)) return [];
-      const id = x.from === 'receipt' ? text(x.document) : x.from === 'payment' ? text(x.record) : undefined;
-      return id ? [{ from: x.from as 'receipt' | 'payment', id }] : [];
+      const id = x.from === 'receipt' ? text(x.document) : x.from === 'payment' ? text(x.record) : x.from === 'card' ? text(x.card) : undefined;
+      return id ? [{ from: x.from as 'receipt' | 'payment' | 'card', id }] : [];
     });
     return [{ event, ...(provider ? { provider } : {}), claims: texts(v.claims), ...(owed ? { owed } : {}), ...(paidToward ? { paidToward } : {}), paidFrom, ...(v.fill === true ? { fill: true as const } : {}) }];
   });
@@ -275,5 +326,13 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
   const errors = Object.entries(isObject(raw.in_error) ? raw.in_error : {}).flatMap(([document, v]): BillInError[] =>
     isObject(v) && v.as === 'bill' ? [{ document, marked: (Array.isArray(v.not_applied) ? v.not_applied : []).filter((x) => isObject(x) && x.from === 'household').length }] : [],
   );
-  return { states, calls, errors, marksUnreadable: raw.marks_unreadable !== undefined && raw.marks_unreadable !== false, payments, selfPaid, notBilled, markedOnSource };
+  return { states, calls, errors, marksUnreadable: raw.marks_unreadable !== undefined && raw.marks_unreadable !== false, payments, selfPaid, cards, cardCalls, notBilled, markedOnSource };
+}
+
+/** What one payment or card charge paid, as bills.json gives it. */
+function appliedOf(a: Record<string, unknown>, bill: string | undefined, visit: string | undefined, event: string | undefined, paid: Money | undefined): Applied {
+  // A way of matching this app does not know is left unsaid, so the payment's record is read instead.
+  const by = a.by === 'detail' || a.by === 'equal' || a.by === 'day' || a.by === 'card' ? a.by : undefined;
+  const equals = a.equals === 'share' || a.equals === 'claim' ? a.equals : undefined;
+  return { ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}), ...(by ? { by } : {}), ...(equals ? { equals } : {}), ...(a.pending === true ? { pending: true as const } : {}) };
 }

@@ -660,7 +660,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.19 (`follows` in
+- The app follows medrec's contract up to 0.9.20 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -687,7 +687,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.19"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.20"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -742,7 +742,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all twelve scripts.
+  part of a case is named for a person to remove. CI runs all thirteen scripts.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -760,6 +760,11 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   `test/fixtures/changes-0919/` is what medrec 0.9.19 writes of two people's
   imports, a paper filed and a mark, with the history of what each changed, by
   `node scripts/change-fixtures.mjs` with `MEDREC` set to that release.
+  `test/fixtures/cards-0920/` is what medrec 0.9.20 writes of two people's
+  visits and claims and a read of the household's card: a charge that pays a
+  visit's share, one that pays a visit marked private, and one both people's
+  visits fit, by `node scripts/card-fixtures.mjs` with `MEDREC` set to that
+  release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -970,6 +975,23 @@ dropped from the address.
   for no share of its visit's, whoever sent it. Everyone's view leaves private bills off, and a share whose
   only bill is private is listed there as any with no bill listed. One
   person's view lists them, marked.
+
+  Card charges (`cards` in `bills.json`, medrec 0.9.20 and later, from a read
+  of the household's card) are evidence of what was paid. One that paid a
+  visit shows on that visit's page under **Bills and payments**, as "Card
+  charge at Example Health · $30.00 paid Sep 5, 2026 · card ending 4321 · from
+  the household’s card" ("pending" for one known only from a card alert), and
+  counts toward its claims as a payment does, but a pending one does not. It
+  has no page of its own. One that is the provider's own payment, or that is
+  in conflict, pays nothing more. One that more than one visit or claim fits,
+  or another person's visits too (`card_conflict` in `worth_a_call`), paid
+  none: **Card charges that paid no visit** on Worth a call lists it on its
+  person's own view, with the visits it fits. A charge follows its visits'
+  privacy (`cards` in `private.json`); one no visit judges (`unjudged_cards`,
+  every charge another person's visits fit) is held back. So everyone's view
+  lists none of these, and no search, shared screen or total names a charge or
+  the card's digits; what a charge paid still counts toward its claims, privately
+  where it is private.
 
   What is paid, what is left, which later statement stands for a bill and
   what is worth a call come from `views/<person id>/bills.json` (medrec 0.9.1
@@ -1453,6 +1475,15 @@ Centers for Disease Control and Prevention's table of CVX vaccine codes,
 unchanged, from its
 [IIS code sets](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx),
 a work of the United States government.
+
+The LOINC codes in `src/model/labtests.ts` and `src/model/panels.ts`, by
+which the app names a test and groups results into panels, are not covered by
+that license either. This material contains content from LOINC
+(https://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the
+Logical Observation Identifiers Names and Codes (LOINC) Committee and is
+available at no cost under the license at https://loinc.org/kb/license/.
+LOINC® is a registered United States trademark of Regenstrief Institute, Inc.
+The app's names and words for each test are its own, not LOINC's.
 
 The Sign in with Google button images in `public/google-sign-in/` are not
 covered by that license.

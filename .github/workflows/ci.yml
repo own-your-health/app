@@ -117,8 +117,18 @@ jobs:
           echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.19.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/medrec-0.9.19"
           tar xzf "$RUNNER_TEMP/medrec-0.9.19.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.19"
+      # And medrec 0.9.20, which keeps card charges as evidence of what was paid.
+      - name: Install medrec 0.9.20
+        env:
+          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.20/medrec-x86_64-unknown-linux-gnu.tar.gz
+          MEDREC_SHA256: 5d7e2f965203dbc0a142403c2d915b2b7d6f6b1dd905dc192c2bc387832a14da
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/medrec-0.9.20.tar.gz" "$MEDREC_URL"
+          echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.20.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/medrec-0.9.20"
+          tar xzf "$RUNNER_TEMP/medrec-0.9.20.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.20"
       # So are the cases the tests read: medrec writes each, never a hand.
-      - name: Private-items, bill, label, vaccine, rule, entered-in-error, result, message, source-bill, medicine and change cases match their generators
+      - name: Private-items, bill, label, vaccine, rule, entered-in-error, result, message, source-bill, medicine, change and card cases match their generators
         env:
           MEDREC: ${{ runner.temp }}/medrec/medrec
           MEDREC_099: ${{ runner.temp }}/medrec-0.9.9/medrec
@@ -127,6 +137,7 @@ jobs:
           MEDREC_0917: ${{ runner.temp }}/medrec-0.9.17/medrec
           MEDREC_0918: ${{ runner.temp }}/medrec-0.9.18/medrec
           MEDREC_0919: ${{ runner.temp }}/medrec-0.9.19/medrec
+          MEDREC_0920: ${{ runner.temp }}/medrec-0.9.20/medrec
         run: |
           node scripts/private-fixtures.mjs
           node scripts/bill-fixtures.mjs
@@ -141,6 +152,7 @@ jobs:
           MEDREC="$MEDREC_0918" node scripts/medicine-fixtures.mjs
           MEDREC="$MEDREC_0919" node scripts/medicine-fixtures.mjs 0.9.19
           MEDREC="$MEDREC_0919" node scripts/change-fixtures.mjs
+          MEDREC="$MEDREC_0920" node scripts/card-fixtures.mjs
           git diff --exit-code -- test/fixtures
           test -z "$(git status --porcelain -- test/fixtures)"
 
