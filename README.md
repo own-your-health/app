@@ -660,7 +660,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.20 (`follows` in
+- The app follows medrec's contract up to 0.9.21 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -687,7 +687,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.20"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.21"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -742,7 +742,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all thirteen scripts.
+  part of a case is named for a person to remove. CI runs every one of these scripts, for each release named.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -764,6 +764,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   visits and claims and a read of the household's card: a charge that pays a
   visit's share, one that pays a visit marked private, and one both people's
   visits fit, by `node scripts/card-fixtures.mjs` with `MEDREC` set to that
+  release. `test/fixtures/viewers-0921/` is what medrec 0.9.21 writes of the
+  same people's visits and claims, one visit marked private, with Ash seeing
+  everything and Bea by the private rules, each with an invented Google
+  account, by `node scripts/viewer-fixtures.mjs` with `MEDREC` set to that
   release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
@@ -957,7 +961,9 @@ dropped from the address.
   that only private claims name. Everyone's Money lists no visits, and Where
   the money went asks for a person: a list without the private visits, under
   totals with them, would show what they cost. Costs (`#/costs`) counts the
-  same way, and lists only one person's.
+  same way, and lists only one person's. All of this is for whoever sees by
+  the private rules; someone who sees everything (under Private items) has
+  everyone's visits and claims listed, private ones marked.
 - **Bills** (`#/money/bills`, from Home, Money and each visit's bills): the
   open bills that ask what their claims say you owe, due date first; those
   to check before paying; the shares the claims say you owe with no bill or
@@ -988,10 +994,13 @@ dropped from the address.
   none: **Card charges that paid no visit** on Worth a call lists it on its
   person's own view, with the visits it fits. A charge follows its visits'
   privacy (`cards` in `private.json`); one no visit judges (`unjudged_cards`,
-  every charge another person's visits fit) is held back. So everyone's view
-  lists none of these, and no search, shared screen or total names a charge or
-  the card's digits; what a charge paid still counts toward its claims, privately
-  where it is private.
+  every charge another person's visits fit) is held back, and so is every
+  charge where `private.json` is from before medrec 0.9.20, which judges none,
+  until medrec writes it again. So everyone's view lists none of these, and no
+  search, shared screen or total names a charge or the card's digits; what a
+  charge paid still counts toward its claims, privately where it is private.
+  Someone who sees everything (below) has them all, each private one marked,
+  the card's digits too.
 
   What is paid, what is left, which later statement stands for a bill and
   what is worth a call come from `views/<person id>/bills.json` (medrec 0.9.1
@@ -1262,8 +1271,10 @@ dropped from the address.
   too), immunizations, Papers, a person's claims under Costs, the calendar's
   list, a visit and search say how many they leave out ("1 entered in error,
   not shown"), on everyone's view of those that are not private (medrec's
-  private list names those too). Everyone's Costs lists no claims, so it
-  counts none; the calendar counts only visits that are not private. Bills says so of bills,
+  private list names those too). Everyone's Costs lists no claims for whoever
+  sees by the private rules, so it counts none; the calendar counts only
+  visits that are not private. For someone who sees everything, both count
+  every one. Bills says so of bills,
   with how many have a payment the household marked, and which, since money may
   be owed back. One opened by its id says that it is entered in error, what
   each source says and when that was read, and what the household decided of
@@ -1428,6 +1439,25 @@ page count. Papers took the place of each person's list of documents. A
   is shared with can still read the files. The totals of Money and Costs
   count private care without naming it, and the Sources screen names every sign-in, a private
   one's practice included.
+
+  All of this is for whoever sees by the private rules. medrec 0.9.21 and
+  later say who sees what (`viewers` in `views/views.json`: by person id,
+  `sees`, `everything` or `private-rules`, and `accounts`, each
+  `{"provider": "google", "email": ...}`; `src/model/viewer.ts`). A signed-in
+  Google account whose email (compared without regard to case) is the account
+  of a person who sees `everything` is shown every item on every screen, each
+  private one marked **Private** as on its person's own pages: nothing is
+  left off, cut to its open parts, held back or counted apart, and no line
+  says that anything is. Everyone's Costs then breaks down by person, provider
+  and kind of care, lists the claims and has its CSV; everyone's Money lists
+  Biggest costs and Where the money went; everyone's search finds private
+  items, marked; Updates counts each entry whole and links every month; and
+  Settings says "Shown to you on every screen, each marked Private." An
+  account that is nobody's, an account two people list unless both see
+  everything, a person who sees `private-rules`, views without `viewers`, and
+  the sample all see by the private rules. An item's own page then says that
+  anyone else invited sees it only on its person's own pages. A doctor's sheet
+  is unchanged: it leaves private items off until they are included.
 - **When `views.json` can't be used.** A `views.json` that does not read, or
   one in a layout newer than the app knows whose `reader` is one the app
   follows, holds back everyone's items from every shared screen, and the app

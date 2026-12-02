@@ -8,6 +8,7 @@
 // from, the only ones the store reads it with.
 
 import { placeFrom, type PlaceFrom } from './events';
+import { seesEverything } from './viewer';
 import { FolderError, isObject } from './parse';
 import type { Json, MedRecord, PersonIndex, PersonText } from './types';
 
@@ -134,6 +135,7 @@ const twins = new WeakMap<PersonIndex, PersonIndex>();
 
 /** An index as a shared screen goes by it: each record without its private part. What is private whole is still here, to be left out by what judges it. */
 export function sharedIndex(index: PersonIndex): PersonIndex {
+  if (seesEverything()) return index;
   if (index.privacy?.kind !== 'known' || !index.privacy.parts?.size) return index;
   let twin = twins.get(index);
   const cut = (rs: MedRecord[]) => rs.map((r) => sharedRecord(index, r));

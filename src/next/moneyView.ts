@@ -6,6 +6,7 @@
 // not there are any, and they show on their person's own view.
 
 import { INFERRED, type Bill } from '../model/billing';
+import { seesEverything } from '../model/viewer';
 import { formatMoney } from '../model/records';
 import { card, chip, driveLink, kv, link, phoneLink, row, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
@@ -334,7 +335,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
       )
     : null;
 
-  // A card charge medrec could not put to one visit: which it paid is for the person to say. Shared screens list none of another person's.
+  // A card charge medrec could not put to one visit: which it paid is for the person to say. Shared screens list none, but to someone who sees everything.
   const cards = g.cards.length
     ? card(
         { title: 'Card charges that paid no visit' },
@@ -343,7 +344,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
           row({
             route: c.events.length === 1 ? eventRoute(person.id, c.events[0]!.event.id) : undefined,
             title: c.provider,
-            meta: [named ? called(person) : null, `charged ${money(c.cents)}${c.on ? ` ${dateText(c.on)}` : ''}`, !named && c.last4 ? `card ending ${c.last4}` : null, c.otherPerson ? 'another person’s visits there fit it too' : c.events.length ? `fits ${andList(c.events.map(visitText))}` : null].filter(Boolean).join(' · '),
+            meta: [named ? called(person) : null, `charged ${money(c.cents)}${c.on ? ` ${dateText(c.on)}` : ''}`, (!named || seesEverything()) && c.last4 ? `card ending ${c.last4}` : null, c.otherPerson ? 'another person’s visits there fit it too' : c.events.length ? `fits ${andList(c.events.map(visitText))}` : null].filter(Boolean).join(' · '),
             aside: [privateChip(c.private), num(c.cents)],
           }),
         ),

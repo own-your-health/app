@@ -5,6 +5,7 @@
 // claims' totals. Who makes the events is load.ts's choice.
 
 import { CATEGORY_LABELS, claimAmounts, claimCategory, claimCents, claimTitle, countedLines, type Category } from '../model/claims';
+import { seesEverything } from '../model/viewer';
 import { sameProvider } from '../model/providers';
 import { practiceName } from '../model/practices';
 import { str } from '../model/records';
@@ -71,7 +72,7 @@ export interface CareEvent {
 }
 
 /** An event as a screen the household shares shows it: without what in it is private. */
-export const sharedForm = (e: CareEvent): CareEvent => e.shared ?? e;
+export const sharedForm = (e: CareEvent): CareEvent => (seesEverything() ? e : (e.shared ?? e));
 
 /** The rules, in words a person can follow. */
 export const RULES = {

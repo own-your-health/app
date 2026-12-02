@@ -5,6 +5,7 @@
 // bills and payments, papers, how the event was put together, and details.
 
 import { billList, INFERRED, inferredDue, standsFor, type Bill } from '../model/billing';
+import { seesEverything } from '../model/viewer';
 import { claimDiagnoses, claimLines } from '../model/claims';
 import { conditionName, diagnosisNames, inDetails, nameList, nameSep } from '../model/codeNames';
 import { leftOff, offInEach } from '../model/parts';
@@ -102,13 +103,14 @@ function headCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTML
 const NOT_SHARED = 'Not on shared screens';
 
 /** Beside each part of an open item that shared screens leave out, on its person's own pages: the words partNote begins with. */
-export const notShared = (): HTMLElement => chip(NOT_SHARED, 'muted');
+// Someone who sees everything has it on every screen: to them it is private, as a whole item is.
+export const notShared = (): HTMLElement => chip(seesEverything() ? 'Private' : NOT_SHARED, 'muted');
 
 /** An open item with a private part says on its own page what shared screens leave out of it, by medrec's count ("1 service not shown"). */
 export function partNote(says: string | undefined): HTMLElement | null {
   if (!says) return null;
   const what = says.endsWith(' not shown') ? says.slice(0, -' not shown'.length) : says;
-  return h('p', { class: 'small muted part-note' }, notShared(), ` ${what}. Shared screens are Home and everyone’s Calendar, Money, Papers and search results.`);
+  return h('p', { class: 'small muted part-note' }, notShared(), seesEverything() ? ` ${what}. You see it on every screen; anyone else invited does not see it on shared screens.` : ` ${what}. Shared screens are Home and everyone’s Calendar, Money, Papers and search results.`);
 }
 
 /** Names in one sentence, each that shared screens leave out marked so. */
@@ -122,6 +124,7 @@ export function markedList(items: { text: string; off: boolean }[], sep = nameSe
 function privateNote(e: CareEvent, idx: PersonIndex, off = 'Kept off Home and everyone’s Calendar, Money, Papers and search results.'): HTMLElement | null {
   const area = knownArea(eventPrivate(e, idx));
   if (!area) return null;
+  if (seesEverything()) off = 'You see it on every screen. Anyone else invited sees it only on this page and its person’s own.';
   return h(
     'p',
     { class: 'event-private small' },

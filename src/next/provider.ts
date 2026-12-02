@@ -4,6 +4,7 @@
 // shared screens show and of nothing else.
 
 import { claimCents, claimLines } from '../model/claims';
+import { seesEverything } from '../model/viewer';
 import { billList, type Bill } from '../model/billing';
 import { isHeld, itemPrivate, knownArea, recordPrivate, recordsPrivate } from '../model/private';
 import { saidOn, sharedLabel, type LabelSaid, type ProviderLabel } from '../model/providerLabels';
@@ -105,8 +106,9 @@ interface Scope {
 function scopeOf(of: Records, quiet: Quiet, who: string | undefined): Scope {
   const people = of.household.people.map((p) => p.id).filter((id) => of.indexes.has(id) && (!who || id === who));
   const named = people.flatMap((id) => providersNamed(of.indexes.get(id)!, of.household));
-  if (who) {
-    const events = quiet.events.filter((x) => x.person.id === who);
+  // Someone who sees everything has everyone's page as whole as one person's.
+  if (who || seesEverything()) {
+    const events = who ? quiet.events.filter((x) => x.person.id === who) : quiet.events;
     return { people, shared: false, named, events, all: events, may: () => true };
   }
   const may = quiet.shared.bind(quiet);

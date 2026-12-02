@@ -2,6 +2,7 @@
 // not name, and the line that says whose items are held back, and why.
 
 import { HELD, isHeld, leavesOff, recordPrivate, whyHeld } from '../model/private';
+import { seesEverything } from '../model/viewer';
 import { called } from '../model/people';
 import type { Household, Person, PersonIndex } from '../model/types';
 import type { Store } from '../data/store';
@@ -22,8 +23,11 @@ function visitPrivate(idx: PersonIndex, household: Household, events: PersonEven
   return wrong ? eventPrivate(wrong, idx) : HELD;
 }
 
-/** Claims a shared screen neither names, dates nor counts: private ones, and those of a private visit, each with its area. */
-export function quietClaims(store: Store, today: string): Map<string, string> {
+/** Claims a shared screen neither names, dates nor counts: private ones, and those of a private visit, each with its area. None for someone who sees everything. */
+export const quietClaims = (store: Store, today: string): Map<string, string> => (seesEverything() ? new Map() : claimAreas(store, today));
+
+/** Every private claim, and those of a private visit, with its area: what a private tag says of each. */
+export function claimAreas(store: Store, today: string): Map<string, string> {
   const quiet = new Map<string, string>();
   const put = (id: string, area: string | undefined) => void (area && !quiet.has(id) && quiet.set(id, area));
   const events = householdEvents(store.household, (id) => store.index(id), today);
@@ -41,10 +45,11 @@ export function quietClaims(store: Store, today: string): Map<string, string> {
  * or not anything is private, as everything else there does: a count, or
  * words that change when something is left off, would say that there is.
  */
-export const privateLine = (text: string): HTMLElement => h('p', { class: 'small muted private-line' }, text);
+export const privateLine = (text: string): HTMLElement | null => (seesEverything() ? null : h('p', { class: 'small muted private-line' }, text));
 
 /** Everyone whose items are all held back from shared screens, with why. */
 export function heldPeople(store: Store): { person: Person; why: string }[] {
+  if (seesEverything()) return [];
   return store.household.people.flatMap((person) => {
     const idx = store.index(person.id);
     return idx && isHeld(idx) ? [{ person, why: whyHeld(idx)! }] : [];
@@ -53,6 +58,7 @@ export function heldPeople(store: Store): { person: Person; why: string }[] {
 
 /** Whether shared screens leave anything off: an empty list on one can't say that there is nothing. It asks of the whole household, so no screen says whose. */
 export const anyLeftOff = (store: Store): boolean =>
+  !seesEverything() &&
   store.household.people.some((p) => {
     const idx = store.index(p.id);
     return !!idx && leavesOff(idx);

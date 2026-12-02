@@ -7,6 +7,7 @@
 // and is left out when nothing of it is left; a person whose items are all
 // held back is left out whole. The person's own pages say the rest.
 import { called } from '../model/people';
+import { seesEverything } from '../model/viewer';
 import { countsAny, type ChangeCounts, type ChangeEntry, type DerivedWhat, type KindCounts } from '../model/changes';
 import { known, paperPrivate, recordPrivate, sourcePrivate } from '../model/private';
 import { eventPrivate, type CareEvent } from './event';
@@ -87,10 +88,10 @@ const byCount = (k: KindCounts) => Object.entries(k).sort((a, b) => b[1] - a[1])
  * says why. Nor of one whose items are all held back: without a current
  * private list, nothing of theirs is shown.
  */
-export const historyShown = (idx: PersonIndex | undefined): idx is PersonIndex => !!idx && !idx.changesUnreadable && !!known(idx);
+export const historyShown = (idx: PersonIndex | undefined): idx is PersonIndex => !!idx && !idx.changesUnreadable && (seesEverything() || !!known(idx));
 
 /** The months a person's history lists something in that is not private, by medrec's `open`: none of one Updates does not show. */
-export const openMonths = (idx: PersonIndex | undefined): string[] => (historyShown(idx) ? (idx.changeMonths ?? []).filter((m) => countsAny(m.open)).map((m) => m.month) : []);
+export const openMonths = (idx: PersonIndex | undefined): string[] => (historyShown(idx) ? (idx.changeMonths ?? []).filter((m) => seesEverything() || countsAny(m.open)).map((m) => m.month) : []);
 
 /** "3 new results for Robin, 1 visit changed; a bill settled". */
 export function countsText(c: ChangeCounts, name?: string): string {
@@ -153,6 +154,9 @@ function capped(k: KindCounts, open: KindCounts, dropped: number): KindCounts {
 const kindOf = (idx: PersonIndex, id: string): string => (isEvent(idx, id) ? 'event' : isPaper(idx, id) ? 'document' : (idx.records.find((r) => r.id === id)?.kind ?? 'record'));
 
 const any = (c: ChangeCounts) => total(c.added) + total(c.changed) + total(c.removed) + Object.values(c.derived).reduce((a, k) => a + total(k), 0);
+
+/** An entry whole, for someone who sees everything: every line, counted by medrec's `counts`, private ones too. Undefined when it counts nothing. */
+export const wholeEntry = (e: ChangeEntry): ChangeEntry | undefined => (any(e.counts) ? { ...e, open: e.counts, openDerived: e.derived } : undefined);
 
 /**
  * An entry as a shared screen shows it: medrec's open lines and counts, less
@@ -236,7 +240,7 @@ export function updateLines(household: Household, index: (id: string) => PersonI
     let events: Map<string, CareEvent> | undefined;
     const event = (id: string) => (events ??= new Map(personEvents(idx, household, today ?? dayOf(new Date().toISOString(), zone)).map((x) => [x.id, x]))).get(id);
     for (const raw of idx?.changes ?? []) {
-      const e = openEntry(idx, raw, quiet, event);
+      const e = seesEverything() ? wholeEntry(raw) : openEntry(idx, raw, quiet, event);
       if (!e) continue;
       const day = dayOf(e.at, zone);
       const source = sourceOf(e, p.id, sources);

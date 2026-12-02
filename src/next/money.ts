@@ -9,6 +9,7 @@
 // for the visit.
 
 import { billList, openList, receiptDay, type Bill, type BillPayment } from '../model/billing';
+import { seesEverything } from '../model/viewer';
 import type { BillCall, BillState } from '../model/bills';
 import { sameProvider } from '../model/providers';
 import { claimLines, type ClaimLine } from '../model/claims';
@@ -92,6 +93,7 @@ function notPrivate<T extends { private?: string; event?: PersonEvent }>(all: T[
 
 /** What a shared screen shows of some bills: those not private, without the visit of one whose visit is, or a receipt that is. Open ones by sharedOpen. */
 export function forShared<T extends { private?: string; event?: PersonEvent; bill: Bill }>(idx: PersonIndex, bills: T[]): T[] {
+  if (seesEverything()) return bills;
   const isPrivate = (receipt: MedDocument) => !!paperPrivate(idx, receipt.id);
   return notPrivate(bills).map((b) => ({
     ...b,
@@ -109,6 +111,7 @@ const holdsPrivateClaim = (event: PersonEvent | undefined): boolean => !!event &
  * screens go by them (sharedEvents).
  */
 export function sharedOpen(idx: PersonIndex, bills: OpenBill[]): OpenBill[] {
+  if (seesEverything()) return bills;
   const said = bills.map((b): OpenBill => {
     if (b.claimSays === undefined && b.verdict !== 'no_claim') return b;
     if (b.saidBy ? !recordPrivate(idx, b.saidBy) : !holdsPrivateClaim(b.event)) return b;
@@ -121,7 +124,7 @@ export function sharedOpen(idx: PersonIndex, bills: OpenBill[]): OpenBill[] {
 }
 
 /** The same of payments at a visit: each is listed for what the claims say of it alone, so not where a private one says it. */
-export const sharedDesk = <T extends { event?: PersonEvent; private?: string }>(paid: T[]): T[] => notPrivate(paid.filter((d) => !holdsPrivateClaim(d.event)));
+export const sharedDesk = <T extends { event?: PersonEvent; private?: string }>(paid: T[]): T[] => (seesEverything() ? paid : notPrivate(paid.filter((d) => !holdsPrivateClaim(d.event))));
 
 /** Whether a page may speak of a person's bills: a shared one only of those that are not private. */
 export function anyBill(idx: PersonIndex, events: PersonEvent[], shared: boolean): boolean {

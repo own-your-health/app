@@ -4,6 +4,7 @@
 // words are the same whether or not there are any.
 
 import { claimCents } from '../model/claims';
+import { seesEverything } from '../model/viewer';
 import { isOutOfRange, resultFlag } from '../model/flags';
 import { sharedIndex } from '../model/parts';
 import { called } from '../model/people';
@@ -212,7 +213,7 @@ export function providerView(ctx: Ctx, route: ProviderRoute): HTMLElement {
       period ? h('p', { class: 'muted' }, period) : null,
       h('p', { class: 'small muted' }, `${page.from.length === 1 ? 'Source' : 'Sources'}: ${page.from.join(', ')}.${page.also.length ? ` Also printed as ${page.also.join(', ')}.` : ''}`),
       labelNotes(ctx, page),
-      page.private ? h('p', { class: 'event-private small' }, chip('Private', 'muted'), ' Private items are marked. Everyone’s page leaves them off.') : null,
+      page.private ? h('p', { class: 'event-private small' }, chip('Private', 'muted'), seesEverything() ? ' Private items are marked.' : ' Private items are marked. Everyone’s page leaves them off.') : null,
       h(
         'div',
         { class: 'chips', role: 'group', 'aria-label': 'Whose records' },
