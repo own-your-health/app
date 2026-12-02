@@ -48,6 +48,8 @@ export interface WearableSession {
 export interface Wearables {
   series: WearableSeries[];
   sessions: WearableSession[];
+  /** How many entries were left out for lacking what the page relies on: a newer shape, which the page says. */
+  dropped?: number;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -94,7 +96,12 @@ function session(s: Record<string, unknown>): WearableSession[] {
 export function parseWearables(raw: unknown, person: string): Wearables {
   if (!isObject(raw) || raw.schema !== WEARABLES_SCHEMA) throw new FolderError('malformed', 'it is not medrec’s file of watch data.');
   if (raw.person !== person) throw new FolderError('malformed', 'it is for someone else.');
-  return { series: list(raw.series).flatMap(series), sessions: list(raw.sessions).flatMap(session) };
+  const rawSeries = list(raw.series);
+  const read = rawSeries.flatMap(series);
+  const sessions = list(raw.sessions).flatMap(session);
+  const given = rawSeries.length + rawSeries.reduce((n, s) => n + list(s.points).length, 0) + list(raw.sessions).length;
+  const kept = read.length + read.reduce((n, s) => n + s.points.length, 0) + sessions.length;
+  return { series: read, sessions, ...(given > kept ? { dropped: given - kept } : {}) };
 }
 
 export const hasWearables = (w: Wearables | undefined): w is Wearables => !!w && (w.series.some((s) => s.points.length > 0) || w.sessions.length > 0);

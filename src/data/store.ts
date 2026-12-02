@@ -632,7 +632,9 @@ export class Store {
             index.wearablesUnread = `medrec’s file of watch data ${state?.kind === 'behind' ? `is behind ${state.than}` : state?.kind === 'unchecked' ? 'could not be checked against the folder' : 'has not arrived yet'}, so it is not shown.`;
           } else {
             index.wearables = parseWearables(raw, p.id);
-            delete index.wearablesUnread;
+            const n = index.wearables.dropped;
+            if (n) index.wearablesUnread = `${n === 1 ? '1 entry' : `${n} entries`} of medrec’s watch data could not be read, so ${n === 1 ? 'it is' : 'they are'} not shown. Update the app.`;
+            else delete index.wearablesUnread;
           }
         } catch (e) {
           if (!(e instanceof FolderError)) this.late.add(`${p.id} wearables`);

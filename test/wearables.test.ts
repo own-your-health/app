@@ -1,6 +1,7 @@
 // A watch's data, as medrec 0.9.23 writes it (test/fixtures/wearables-0923,
 // scripts/wearable-fixtures.mjs): read into its own view, and left out of
 // every other list.
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
 import { parseIndex } from '../src/model/parse';
@@ -11,6 +12,7 @@ const files = wearableFiles();
 const household = JSON.parse(files['household.json']!) as { people: { id: string; name: string; folder: string }[] };
 const ash = household.people.find((p) => p.name === 'Ash Example')!;
 const bea = household.people.find((p) => p.name === 'Bea Example')!;
+const md5Hex = (text: string) => createHash('md5').update(text).digest('hex');
 const fileOf = (pid: string) => Object.entries(files).find(([path]) => path.startsWith(`views/${pid}/wearables.`))![1];
 
 describe('wearables.json', () => {
@@ -41,7 +43,8 @@ describe('wearables.json', () => {
       },
       ash.id,
     );
-    expect([w.series.length, w.series[0]!.points.map((p) => p.id), w.sessions.map((s) => s.id)]).toEqual([1, ['r_1'], ['s_1']]);
+    expect([w.series.length, w.series[0]!.points.map((p) => p.id), w.sessions.map((s) => s.id), w.dropped]).toEqual([1, ['r_1'], ['s_1'], 4]);
+    expect(parseWearables(JSON.parse(fileOf(ash.id)), ash.id).dropped).toBeUndefined();
   });
 });
 
@@ -97,6 +100,22 @@ describe('a folder with a watch’s data', () => {
     expect(store.index(ash.id)!.records).toHaveLength(1);
     expect(store.index(bea.id)!.wearables).toEqual({ series: [], sessions: [] });
     expect([store.index(ash.id)!.wearablesUnread, store.index(bea.id)!.wearablesUnread]).toEqual([undefined, undefined]);
+  });
+
+  it('says when entries of the watch’s data are in a shape the app cannot read', async () => {
+    const [path, body] = Object.entries(files).find(([f]) => f.startsWith(`views/${ash.id}/wearables.`))!;
+    const w = JSON.parse(body);
+    w.sessions[0].date = 'yesterday';
+    const changed = JSON.stringify(w);
+    const views = JSON.parse(files['views/views.json']!);
+    views.people[ash.id].files['wearables.json'] = md5Hex(changed);
+    const name = `views/${ash.id}/wearables.${md5Hex(changed).slice(0, 12)}.json`;
+    const moved: Record<string, string> = { ...files, 'views/views.json': JSON.stringify(views), [name]: changed };
+    delete moved[path];
+    const store = new Store(folderOf(moved));
+    await store.load();
+    expect(store.index(ash.id)!.wearables!.sessions).toHaveLength(39);
+    expect(store.index(ash.id)!.wearablesUnread).toBe('1 entry of medrec’s watch data could not be read, so it is not shown. Update the app.');
   });
 
   it('says why the watch’s data is not shown when its file is behind the records', async () => {

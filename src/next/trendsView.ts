@@ -24,6 +24,8 @@ const DAYS_WORDS: Record<TrendDays, string> = { 7: '7 days', 30: '30 days', 90: 
 
 interface Kind {
   title: string;
+  /** The unit medrec gives it in, which the words below assume. */
+  unit?: string;
   /** What the average is of: "a night", "a day". */
   per: string;
   /** The value in words. */
@@ -40,11 +42,11 @@ const minutes = (v: number) => {
 
 const KINDS: Record<string, Kind> = {
   sleep: { title: 'Sleep', per: 'a day', text: minutes, chart: { value: (v) => Math.round((v / 60) * 100) / 100, unit: 'hours' } },
-  'daily-resting-heart-rate': { title: 'Resting heart rate', per: 'a day', text: (v) => `${round(v, 0)} beats a minute` },
-  'daily-heart-rate-variability': { title: 'Heart rate variability', per: 'a day', text: (v) => `${round(v, 1)} ms` },
-  'daily-oxygen-saturation': { title: 'Blood oxygen', per: 'a day', text: (v) => `${round(v, 1)}%` },
-  weight: { title: 'Weight', per: 'a reading', text: (v) => `${round(v, 1)} kg` },
-  steps: { title: 'Steps', per: 'a day', text: (v) => `${round(v, 0)} steps` },
+  'daily-resting-heart-rate': { title: 'Resting heart rate', unit: '/min', per: 'a day', text: (v) => `${round(v, 0)} beats a minute` },
+  'daily-heart-rate-variability': { title: 'Heart rate variability', unit: 'ms', per: 'a day', text: (v) => `${round(v, 1)} ms` },
+  'daily-oxygen-saturation': { title: 'Blood oxygen', unit: '%', per: 'a day', text: (v) => `${round(v, 1)}%` },
+  weight: { title: 'Weight', unit: 'kg', per: 'a reading', text: (v) => `${round(v, 1)} kg` },
+  steps: { title: 'Steps', unit: 'steps', per: 'a day', text: (v) => `${round(v, 0)} steps` },
 };
 
 /** A value of a kind the app has no words for: the number and medrec's unit. */
@@ -53,7 +55,12 @@ const plain = (unit: string | undefined) => (v: number) => {
   return u ? `${round(v, 2)} ${u}` : round(v, 2);
 };
 
-const kindOf = (t: Trend): Kind => KINDS[t.type] ?? { title: t.name, per: 'a day', text: plain(t.unit) };
+/** The app's words for a kind, in the unit they assume; in another unit, its number in that unit. */
+const kindOf = (t: Trend): Kind => {
+  const k = KINDS[t.type];
+  if (!k) return { title: t.name, per: 'a day', text: plain(t.unit) };
+  return k.unit && t.unit && t.unit !== k.unit ? { ...k, text: plain(t.unit) } : k;
+};
 
 /** A time of day as the watch wrote it, in its own zone: "11:10 PM". */
 function clock(iso: string | undefined): string | null {
