@@ -4,6 +4,7 @@
 // them off unless the household turns that on for this visit to the page.
 
 import type { Person } from '../model/types';
+import { seesEverything } from '../model/viewer';
 import { button, card, chip, empty, link, rowAside, type Ctx } from '../ui/components';
 import { h, icon } from '../ui/dom';
 import { formatMoney, fromCents } from '../model/records';
@@ -248,7 +249,8 @@ export function calendarView(ctx: Ctx, route: CalendarRoute): HTMLElement {
       },
       { small: true },
     );
-    const privacy = who
+    // Someone who sees everything has nothing to show or hide.
+    const privacy = who || seesEverything()
       ? null
       : h(
           'div',

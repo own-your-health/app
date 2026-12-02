@@ -20,10 +20,11 @@
 import { KIND_LABELS } from '../model/records';
 import { errorsIndex } from '../model/inError';
 import { partSays, sharedIndex, sharedTexts } from '../model/parts';
-import { itemPrivate } from '../model/private';
+import { itemPrivate, knownArea } from '../model/private';
+import { seesEverything } from '../model/viewer';
 import { conceptOf, find, matchRanges, terms, type Found, type Hit, type Searchable } from '../model/search';
 import type { Person, PersonText } from '../model/types';
-import { button, card, empty, filterChips, row, type Ctx } from './components';
+import { button, card, chip, empty, filterChips, row, type Ctx } from './components';
 import { h, type Child } from './dom';
 import { count, dateText } from './format';
 import { inErrorText } from './standing';
@@ -193,7 +194,7 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
   /** Whose papers' text changed since medrec said what in it is private. */
   let unsaid: string[] = [];
   const leftNotes = () =>
-    many && who === 'all'
+    many && who === 'all' && !seesEverything()
       ? [
           h('p', { class: 'small muted' }, // The same words whatever is left off: a count of imaging no report judges would say there is some.
           `Private items, and imaging with no report in these records, are left off everyone’s results. Choose a person to search theirs.`),
@@ -201,6 +202,12 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
           ...(unsaid.length ? [h('p', { class: 'small muted' }, `The text of ${unsaid.join(' and ')}’s papers is not searched here: it changed since medrec said what in it is private. medrec says it again after its next import or refresh.`)] : []),
         ]
       : [];
+
+  /** A private item's tag, as its person's own pages show it. */
+  const privateTag = (hit: Hit) => {
+    const index = ctx.store.index(hit.person);
+    return index && knownArea(itemPrivate(index, hit.kind, hit.id)) ? chip('Private', 'muted') : null;
+  };
 
   /** What everyone's results leave out of an open item, for its row. */
   const says = (hit: Hit) => {
@@ -279,6 +286,7 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
           row({
             route,
             title: marked(hit.title, ts),
+            aside: privateTag(hit),
             meta: [metaOf(line.entry, many ? (names.get(hit.person) ?? null) : null), many && who === 'all' && line.entry.count === 1 ? says(hit) : null].filter(Boolean).join(' · '),
             extra: hit.line
               ? h('p', { class: 'snippet' }, h('span', { class: 'muted' }, 'Line: '), ...marked(hit.line, ts))
@@ -320,14 +328,16 @@ export function searchPanel(ctx: Ctx, opts: SearchOptions): HTMLElement {
     });
     const named = (xs: Searchable[]) => xs.map((x) => names.get(x.person) ?? x.person);
     const untexted = named(scope.filter((x) => !x.text));
-    unsaid = named(scope.filter((x) => x.text && !sharedTexts(x.index, x.text)));
+    // Someone who sees everything searches everyone's whole records, as one person's are searched.
+    const all = seesEverything();
+    unsaid = all ? [] : named(scope.filter((x) => x.text && !sharedTexts(x.index, x.text)));
     const own = find(scope, q, { words });
     const shared = (s: Searchable): Searchable => ({ ...s, index: sharedIndex(s.index), text: sharedTexts(s.index, s.text), leave: (kind: string, id: string) => !!itemPrivate(s.index, kind, id) });
-    const found = many ? find(scope.map(shared), q, { words }) : own;
+    const found = many && !all ? find(scope.map(shared), q, { words }) : own;
     // The same words over what is entered in error, for how many of it they would have found.
     const wrong = scope.flatMap((s) => (s.index.inError ? [{ ...s, index: errorsIndex(s.index) }] : []));
     const how = { words: words || own.how === 'fallback' };
-    errors = { own: wrong.length ? find(wrong, q, how).hits.map((x) => x.person) : [], shared: wrong.length ? find(wrong.map(shared), q, how).hits.length : 0 };
+    errors = { own: wrong.length ? find(wrong, q, how).hits.map((x) => x.person) : [], shared: wrong.length ? find(all ? wrong : wrong.map(shared), q, how).hits.length : 0 };
     draw(found, own, many ? untexted : untexted.length ? ['this person'] : []);
   };
 

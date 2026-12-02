@@ -3,6 +3,7 @@
 // back to Drive.
 
 import { readHashedJson, readJson, REQUESTS_DIR, Unanswered, type Entry, type RecordsFolder } from '../folder';
+import { parseViewers, seesOf, setSees, type Sees } from '../model/viewer';
 import { FolderError, isObject, parseAttempts, parseHousehold, parseIndex, parseMark, parseRefused, parseRequest, parseStatus, parseText } from '../model/parse';
 import { buildMark, buildRequest, markRecorded, requestFileName, sameScope } from '../model/requests';
 import { macState, sourceViews, type MacState, type SourceView } from '../model/sources';
@@ -155,6 +156,10 @@ export class Store {
   mayRequest = true;
   /** The medrec that wrote the views, when views.json reads. */
   medrec: string | undefined;
+  /** The signed-in Google account's email; none in the sample. */
+  account: string | undefined;
+  /** What that account sees, by views.json's `viewers` (medrec 0.9.21 and later): by today's private rules unless it is the account of a person who sees everything. */
+  sees: Sees = 'private-rules';
   /** The medrec that answers requests, when the status reads. */
   get refresher(): string | undefined {
     return this.status.kind === 'ok' ? this.status.status.refresher.medrec_version : undefined;
@@ -200,6 +205,7 @@ export class Store {
     // views.json first: a folder whose views need a newer app has nothing else of it read, the requests and their tidying included.
     const [, views] = await Promise.all([this.loadStart(), this.readViews()]);
     await Promise.all([this.loadRecords(views), this.loadRefreshState()]);
+    setSees(this.sees);
   }
 
   /** Reads the household, and lists the answers the records are read after: what those did, the records show. */
@@ -242,6 +248,7 @@ export class Store {
     const next = new Store(this.folder.fresh());
     next.named = this.named;
     next.vaccineNames = this.vaccineNames;
+    next.account = this.account;
     const [, views] = await Promise.all([next.loadStart(), next.readViews()]);
     await next.loadRecords(views);
     // Another read took over from this one, which had stalled.
@@ -268,6 +275,8 @@ export class Store {
     this.hasViews ||= next.hasViews;
     this.named = next.named;
     this.medrec = next.medrec;
+    this.sees = next.sees;
+    setSees(this.sees);
     this.viewsError = next.viewsError;
     this.eventsNotes = next.eventsNotes;
     this.changeViews = next.changeViews;
@@ -289,6 +298,7 @@ export class Store {
   private async loadRecords(views: Record<string, unknown> | null): Promise<void> {
     await this.loadIndexes();
     this.medrec = typeof views?.medrec === 'string' ? views.medrec : undefined;
+    this.sees = seesOf(parseViewers(views?.viewers), this.account);
     const household = this.folder.md5('household.json');
     // Whoever compares with it says why it could not be read; with no view to compare, nobody does.
     household.catch(() => undefined);

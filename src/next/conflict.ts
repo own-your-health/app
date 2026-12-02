@@ -8,6 +8,7 @@
 // its private parts are taken out, as every shared screen names a visit.
 
 import type { Bill } from '../model/billing';
+import { seesEverything } from '../model/viewer';
 import { recordPrivate } from '../model/private';
 import { formatMoney, fromCents, toCents } from '../model/records';
 import type { Household, PersonIndex } from '../model/types';
@@ -35,7 +36,7 @@ export function otherVisit(idx: PersonIndex, household: Household, today: string
   const c = bill.conflict;
   if (!c?.event) return undefined;
   const e = eventOf(personEvents(idx, household, today), c.event);
-  if (!e || (shared && (eventPrivate(e, idx) || (c.claim && recordPrivate(idx, c.claim))))) return undefined;
+  if (!e || (shared && !seesEverything() && (eventPrivate(e, idx) || (c.claim && recordPrivate(idx, c.claim))))) return undefined;
   return shared ? sharedForm(e) : e;
 }
 

@@ -988,10 +988,13 @@ dropped from the address.
   none: **Card charges that paid no visit** on Worth a call lists it on its
   person's own view, with the visits it fits. A charge follows its visits'
   privacy (`cards` in `private.json`); one no visit judges (`unjudged_cards`,
-  every charge another person's visits fit) is held back. So everyone's view
-  lists none of these, and no search, shared screen or total names a charge or
-  the card's digits; what a charge paid still counts toward its claims, privately
-  where it is private.
+  every charge another person's visits fit) is held back, and so is every
+  charge where `private.json` is from before medrec 0.9.20, which judges none,
+  until medrec writes it again. So everyone's view lists none of these, and no
+  search, shared screen or total names a charge or the card's digits; what a
+  charge paid still counts toward its claims, privately where it is private.
+  Someone who sees everything (below) has them all, each private one marked,
+  the card's digits too.
 
   What is paid, what is left, which later statement stands for a bill and
   what is worth a call come from `views/<person id>/bills.json` (medrec 0.9.1
@@ -1428,6 +1431,25 @@ page count. Papers took the place of each person's list of documents. A
   is shared with can still read the files. The totals of Money and Costs
   count private care without naming it, and the Sources screen names every sign-in, a private
   one's practice included.
+
+  All of this is for whoever sees by the private rules. medrec 0.9.21 and
+  later say who sees what (`viewers` in `views/views.json`: by person id,
+  `sees`, `everything` or `private-rules`, and `accounts`, each
+  `{"provider": "google", "email": ...}`; `src/model/viewer.ts`). A signed-in
+  Google account whose email (compared without regard to case) is the account
+  of a person who sees `everything` is shown every item on every screen, each
+  private one marked **Private** as on its person's own pages: nothing is
+  left off, cut to its open parts, held back or counted apart, and no line
+  says that anything is. Everyone's Costs then breaks down by person, provider
+  and kind of care, lists the claims and has its CSV; everyone's Money lists
+  Biggest costs and Where the money went; everyone's search finds private
+  items, marked; Updates counts each entry whole and links every month; and
+  Settings says "Shown to you on every screen, each marked Private." An
+  account that is nobody's, an account two people list unless both see
+  everything, a person who sees `private-rules`, views without `viewers`, and
+  the sample all see by the private rules. An item's own page then says that
+  anyone else invited sees it only on its person's own pages. A doctor's sheet
+  is unchanged: it leaves private items off until they are included.
 - **When `views.json` can't be used.** A `views.json` that does not read, or
   one in a layout newer than the app knows whose `reader` is one the app
   follows, holds back everyone's items from every shared screen, and the app

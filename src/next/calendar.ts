@@ -4,6 +4,7 @@
 // a bar across the days of an emergency room visit or a hospital stay.
 
 import { HELD } from '../model/private';
+import { seesEverything } from '../model/viewer';
 import type { Household, Person, PersonIndex } from '../model/types';
 import { eventMoney, eventPrivate, sharedForm, type CareEvent, type EventMoney } from './event';
 import { personEvents } from './load';
@@ -34,7 +35,7 @@ export function householdEvents(household: Household, index: (id: string) => Per
 }
 
 /** An event that is not private as a screen the household shares shows it: without what in it is private. */
-export const asShared = (x: PersonEvent): PersonEvent => (x.event.shared ? { ...x, event: sharedForm(x.event), money: eventMoney(sharedForm(x.event)) } : x);
+export const asShared = (x: PersonEvent): PersonEvent => (x.event.shared && !seesEverything() ? { ...x, event: sharedForm(x.event), money: eventMoney(sharedForm(x.event)) } : x);
 
 /** The same events as a screen the household shares goes by them. A private one is still here, marked, for what is judged by it; no such screen lists it. */
 export const sharedEvents = (...of: Parameters<typeof householdEvents>): PersonEvent[] => householdEvents(...of).map(asShared);
@@ -48,6 +49,7 @@ export const sharedEvents = (...of: Parameters<typeof householdEvents>): PersonE
  */
 export function shown(events: PersonEvent[], who: string | undefined, showPrivate: boolean): { events: PersonEvent[]; hidden: number } {
   if (who) return { events: events.filter((x) => x.person.id === who), hidden: 0 };
+  if (seesEverything()) return { events, hidden: 0 };
   const cleared = events.filter((x) => x.private !== HELD);
   if (showPrivate) return { events: cleared, hidden: 0 };
   const kept = cleared.filter((x) => !x.private);

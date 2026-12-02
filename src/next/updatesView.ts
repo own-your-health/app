@@ -9,10 +9,11 @@ import { h } from '../ui/dom';
 import { dateText, localDay, monthDayText } from '../ui/format';
 import { parseRoute, type Route } from '../ui/router';
 import { getUpdatesSeen, setUpdatesSeen } from '../settings';
-import { known } from '../model/private';
 import type { PersonIndex } from '../model/types';
 import { privateLine, quietClaims } from './shared';
-import { lineOf, linesInMonth, noun, openMonths, updateLines, type UpdateLine } from './updates';
+import { known } from '../model/private';
+import { seesEverything } from '../model/viewer';
+import { historyShown, lineOf, linesInMonth, noun, openMonths, updateLines, type UpdateLine } from './updates';
 
 type UpdatesRoute = Extract<Route, { name: 'updates' }>;
 
@@ -146,7 +147,7 @@ function monthFailed(ctx: Ctx, month: string, failed: { who: string; why: string
 function allShown(ctx: Ctx): boolean {
   return ctx.store.household.people.every((p) => {
     const idx = ctx.store.index(p.id);
-    return !idx?.changesUnread && !idx?.changesUnreadable && !(idx?.changeMonths && !known(idx)) && !idx?.changeMonthsUnread?.size;
+    return !idx?.changesUnread && !idx?.changesUnreadable && !(idx?.changeMonths && !historyShown(idx)) && !idx?.changeMonthsUnread?.size;
   });
 }
 
@@ -231,7 +232,7 @@ function unreadableNote(ctx: Ctx): HTMLElement | null {
 function heldNote(ctx: Ctx): HTMLElement | null {
   const who = ctx.store.household.people.filter((p) => {
     const idx = ctx.store.index(p.id);
-    return idx?.changeMonths && !known(idx);
+    return idx?.changeMonths && !seesEverything() && !known(idx);
   });
   return who.length ? h('p', { class: 'small muted' }, `${names(who.map((p) => called(p)))}’s updates are left off here while it isn’t known which of their items are private. Their own pages show their records.`) : null;
 }

@@ -5,6 +5,7 @@
 // person's own.
 
 import { errorsOf } from '../model/inError';
+import { leavesPrivate } from '../model/viewer';
 import { docTypeLabel, documentTitle } from '../model/records';
 import type { PersonIndex } from '../model/types';
 import { aboutNote, unsureNote } from '../ui/about';
@@ -118,7 +119,7 @@ export function papersView(ctx: Ctx, route: Extract<Route, { name: 'papers' }>):
   const notes = [
     loading ? h('p', { class: 'small muted' }, `Loading ${count(loading, 'person’s', 'people’s')} papers…`) : null,
     ...unreadable.map((p) => h('p', { class: 'small muted' }, `${called(p)}’s records could not be read.`)),
-    errorsNote(people.reduce((n, p) => n + errorsIn(store.index(p.id), !who), 0)),
+    errorsNote(people.reduce((n, p) => n + errorsIn(store.index(p.id), leavesPrivate(who)), 0)),
     ...(own ? [aboutNote(own), unsureNote(own)] : []),
     who ? null : privateLine('Private papers are never listed here. Each shows on its person’s own Papers. This is discretion, not security: everyone the Drive folder is shared with can read every file in it.'),
     ...(who ? [] : heldNotes(ctx, 'this shared view')),

@@ -4,6 +4,7 @@
 // share a line, and so do doses.
 
 import { called } from '../model/people';
+import { seesEverything } from '../model/viewer';
 import { whyHeld } from '../model/private';
 import type { Person, PersonIndex } from '../model/types';
 import { count, monthDayText } from '../ui/format';
@@ -125,6 +126,8 @@ function refillLines(person: Person, refills: Refill[]): AheadLine[] {
  * held back has none.
  */
 export function aheadOf(person: Person, idx: PersonIndex, today: string, own: boolean): AheadLine[] {
+  // Someone who sees everything has everyone's lines as each person's own page has them.
+  own ||= seesEverything();
   if (!own && whyHeld(idx)) return [];
   const v = vaccineNeeds(person.birth_date, idx, today);
   const refills = refillsDue(idx, today).filter((r) => own || !r.private);

@@ -3,6 +3,7 @@
 // the heading with its Whose choices, and the money formats.
 
 import { billsInError } from '../model/inError';
+import { leavesPrivate } from '../model/viewer';
 import { knownArea, paperPrivate } from '../model/private';
 import { documentTitle, formatMoney, fromCents } from '../model/records';
 import type { Person } from '../model/types';
@@ -51,10 +52,10 @@ export function gather(ctx: Ctx, who: string | undefined) {
       continue;
     }
     const mine = all.filter((x) => x.person.id === p.id);
-    const keep = <T extends { private?: string }>(xs: T[], share: (xs: T[]) => T[]): Mine<T>[] => (who ? xs : share(xs)).map((item) => ({ person: p, item }));
+    const keep = <T extends { private?: string }>(xs: T[], share: (xs: T[]) => T[]): Mine<T>[] => (leavesPrivate(who) ? share(xs) : xs).map((item) => ({ person: p, item }));
     const cleared = <T extends { private?: string }>(xs: T[]) => xs.filter((x) => !x.private);
     open.push(...keep(openBills(idx, mine, today, store.marks), (xs) => sharedOpen(idx, xs)));
-    unbilled.push(...keep(unbilledShares(idx, mine, !who), cleared));
+    unbilled.push(...keep(unbilledShares(idx, mine, leavesPrivate(who)), cleared));
     paid.push(...keep(paidBills(idx, mine), (xs) => forShared(idx, xs)));
     doubt.push(...keep(paidBills(idx, mine, true), (xs) => forShared(idx, xs)));
     desk.push(...keep(deskPayments(idx, mine), sharedDesk));
@@ -81,7 +82,7 @@ export function billNotes(ctx: Ctx, who: string | undefined): HTMLElement[] {
   const all = householdEvents(ctx.store.household, (id) => ctx.store.index(id), localDay(ctx.now()));
   const billed = ctx.store.household.people.filter((p) => {
     const idx = who && p.id !== who ? undefined : ctx.store.index(p.id);
-    return !!idx && anyBill(idx, all.filter((x) => x.person.id === p.id), !who);
+    return !!idx && anyBill(idx, all.filter((x) => x.person.id === p.id), leavesPrivate(who));
   });
   // The banner across the top says why the folder's summary can't be used; one line says what the bills go by.
   if (ctx.store.viewsError) {
@@ -101,7 +102,7 @@ export function billNotes(ctx: Ctx, who: string | undefined): HTMLElement[] {
 export function billErrors(ctx: Ctx, who: string | undefined): HTMLElement | null {
   const errors = ctx.store.household.people.flatMap((person) => {
     const idx = who && person.id !== who ? undefined : ctx.store.index(person.id);
-    return (idx ? billsInError(idx) : []).filter((b) => who || !paperPrivate(idx!, b.document)).map((b) => ({ ...b, person, doc: idx!.inError?.documents.find((d) => d.id === b.document) }));
+    return (idx ? billsInError(idx) : []).filter((b) => !leavesPrivate(who) || !paperPrivate(idx!, b.document)).map((b) => ({ ...b, person, doc: idx!.inError?.documents.find((d) => d.id === b.document) }));
   });
   if (!errors.length) return null;
   // Money may be owed back on one that a payment is marked on, so it is named.

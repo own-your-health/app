@@ -7,6 +7,7 @@
 // words are the same whether or not anything is private.
 
 import { householdLines, inPeriod, monthLabel, monthsSpanned, periods, planYearsIn, type CostLine, type Period, type PlanBasis, type PlanYear } from '../model/costs';
+import { seesEverything } from '../model/viewer';
 import type { MedRecord, Person } from '../model/types';
 import { getPlanStart } from '../settings';
 import { card, chip, link, row, type Ctx } from '../ui/components';
@@ -240,7 +241,7 @@ function monthsCard(d: YearData, who: string | undefined): HTMLElement | null {
 function costsOf(ctx: Ctx, d: YearData, who: string | undefined, order: CostOrder): EventCost[] {
   const store = ctx.store;
   const all = (who ? householdEvents : sharedEvents)(store.household, (id) => store.index(id), d.today);
-  const events = all.filter(who ? (x) => x.person.id === who : (x) => !x.private && !x.event.fewerClaims && !x.event.claims.some((c) => d.quiet.has(c.record.id)));
+  const events = all.filter(who ? (x) => x.person.id === who : seesEverything() ? () => true : (x) => !x.private && !x.event.fewerClaims && !x.event.claims.some((c) => d.quiet.has(c.record.id)));
   return d.chosen ? eventCosts(events, d.lines, d.chosen.id, order) : [];
 }
 
@@ -298,9 +299,11 @@ export function overviewPage(ctx: Ctx, route: MoneyRoute, who: string | undefine
   const bills = billsCard(ctx, who);
   const limits = planPeriod(d.chosen) ? planLimits(d.lines, d.records) : [];
   // Everyone's visits are one person's at a time: a list that leaves private visits out, under totals that count them, would show what is private.
-  const costs = who ? costsOf(ctx, d, who, 'price') : [];
+  // Someone who sees everything has them all.
+  const listed = !!who || seesEverything();
+  const costs = listed ? costsOf(ctx, d, who, 'price') : [];
   const top = costs.slice(0, BIGGEST);
-  const cuts = who ? discounted(costsOf(ctx, d, who, 'discount')).slice(0, NETWORK) : [];
+  const cuts = listed ? discounted(costsOf(ctx, d, who, 'discount')).slice(0, NETWORK) : [];
   const max = Math.max(0, ...top.map((c) => c.price));
   const eventsRoute: Route = { name: 'money', view: 'events', ...(who ? { who } : {}), ...(route.period ? { period: route.period } : {}) };
   const explorer: Route = { name: 'costs', ...(d.chosen && d.chosen.id !== 'plan' ? { period: d.chosen.id } : {}), ...(who ? { only: [{ by: 'person' as const, key: who }] } : {}) };
@@ -337,7 +340,7 @@ export function overviewPage(ctx: Ctx, route: MoneyRoute, who: string | undefine
     who ? null : privateLine(EVERYONE_LINE),
     ...(who ? [] : heldNotes(ctx, 'the lists on this shared view')),
     who ? coverageCard(ctx, who) : null,
-    h('p', { class: 'small' }, link(explorer, who ? 'Every claim, by provider, kind of care and month' : 'Costs by month and by person')),
+    h('p', { class: 'small' }, link(explorer, who ? 'Every claim, by provider, kind of care and month' : listed ? 'Every claim, by person, provider, kind of care and month' : 'Costs by month and by person')),
   );
 }
 
@@ -347,7 +350,7 @@ const EVERYONE_LINE = 'Totals, months and limits count everyone’s care, privat
 /** Where the money went: every visit of the period, by network price, by your share or by network discount; fills paid at the counter as one line. */
 export function eventsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLElement {
   const d = yearData(ctx, route, who);
-  if (!who)
+  if (!who && !seesEverything())
     return h(
       'div',
       { class: 'stack money' },

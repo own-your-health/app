@@ -7,6 +7,7 @@
 // shared screen: private claims are in none of it, and a line says so.
 
 import { CATEGORY_LABELS, claimAmounts, type Category, type Cents } from '../../model/claims';
+import { seesEverything } from '../../model/viewer';
 import {
   balances,
   breakdown,
@@ -41,7 +42,8 @@ import { monthChart, priceStrip, stackStrip } from '../costchart';
 import { button, card, empty, link, row, type Ctx } from '../components';
 import { h } from '../dom';
 import { count, dateText, localDay } from '../format';
-import { privateLine, quietClaims } from '../../next/shared';
+import { claimAreas, privateLine, quietClaims } from '../../next/shared';
+import { privateChip } from '../../next/moneyParts';
 import { notShared } from '../../next/eventView';
 import { errorsNote } from '../inError';
 import { href, type CostBy, type CostFilter, type CostFilterBy, type Route } from '../router';
@@ -151,7 +153,7 @@ function claimLine(l: CostLine): HTMLElement {
  * A claim: what it says you owe, then its lines. "You owe" is the payer's
  * own figure; without one, the parts it gives added up are "your share".
  */
-function claimRow(c: ClaimCost, record: MedRecord | undefined, who: string | null): HTMLElement {
+function claimRow(c: ClaimCost, record: MedRecord | undefined, who: string | null, area: string | undefined): HTMLElement {
   const said = record ? claimAmounts(record) : undefined;
   const owe = said?.yourShare && !said.shareAdded ? 'You owe' : 'Your share';
   // A claim of one line is that line: its code goes beside the claim, with nothing to list under it.
@@ -161,7 +163,7 @@ function claimRow(c: ClaimCost, record: MedRecord | undefined, who: string | nul
     route: itemRoute(c.person, c.claim),
     title: c.title,
     meta: meta(dateText(c.date), who, c.provider, only?.code ? `${systemName(only.system)} ${only.code}`.trim() : null, record?.without?.says),
-    aside: h('span', { class: 'num strong' }, money(c.cents.youOwe ?? 0)),
+    aside: [privateChip(area), h('span', { class: 'num strong' }, money(c.cents.youOwe ?? 0))],
     extra: h(
       'div',
       { class: 'claim-extra' },
@@ -181,11 +183,13 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
   // person chosen: its rows would leave private claims out, and the total less those rows would be what is private.
   const asked = route.only ?? [];
   const own = asked.some((f) => f.by === 'person');
-  const only = own ? asked : asked.filter((f) => f.by === 'month');
+  // Someone who sees everything (medrec 0.9.21 and later) has everyone's view as whole as one person's.
+  const full = own || seesEverything();
+  const only = full ? asked : asked.filter((f) => f.by === 'month');
   // Everyone's view counts each claim without its private part's names, as Money does: a private line's amounts stay in its claim's totals.
   const indexOf = (id: string) => {
     const idx = store.index(id);
-    return idx && !own ? sharedIndex(idx) : idx;
+    return idx && !full ? sharedIndex(idx) : idx;
   };
   const opts = { planStart: getPlanStart() ?? undefined };
   const whole = householdLines(
@@ -195,17 +199,18 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
   const records = new Map<string, MedRecord>();
   for (const p of people) for (const r of indexOf(p.id)?.records ?? []) if (r.kind === 'claim') records.set(r.id, r);
   const quiet = quietClaims(store, today);
+  const areas = claimAreas(store, today);
   // What names a plan or a date range on everyone's view comes only from claims a shared screen may list.
   const shared = whole.filter((l) => !quiet.has(l.claim));
   const all = whole;
   // Claims entered in error are in none of it: the list of claims counts those its choices would have.
   const wrong = people.flatMap((p) => {
     const idx = indexOf(p.id);
-    return idx ? errorLines(p.id, idx, opts).filter((l) => own || !quiet.has(l.claim)) : [];
+    return idx ? errorLines(p.id, idx, opts).filter((l) => full || !quiet.has(l.claim)) : [];
   });
   const wrongNote = (fits: (l: CostLine) => boolean) => errorsNote(new Set(wrong.filter((l) => only.every((f) => matches(l, f, names)) && fits(l)).map((l) => l.claim)).size);
   // The same words whatever is private: totals name nothing, and nothing here is listed.
-  const leftOut = own ? [] : [privateLine('Totals count everyone’s care, private care too, without naming any. Choose a person to see where it went, each claim and its lines.')];
+  const leftOut = full ? [] : [privateLine('Totals count everyone’s care, private care too, without naming any. Choose a person to see where it went, each claim and its lines.')!];
 
   const page = h('div', { class: 'stack' });
   const head = h(
@@ -298,11 +303,11 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
     }
 
     // Everyone's view breaks down by person only: a provider's or category's rows would leave private claims out.
-    const dims = (own ? (['provider', 'category'] as const) : (['person'] as const)).filter((d) => !only.some((f) => f.by === d) && !(d === 'person' && withClaims.length < 2));
+    const dims = (own ? (['provider', 'category'] as const) : full ? (['person', 'provider', 'category'] as const) : (['person'] as const)).filter((d) => !only.some((f) => f.by === d) && !(d === 'person' && withClaims.length < 2));
     const dim: CostBy | undefined = by && (dims as readonly string[]).includes(by) ? by : dims.includes('provider') ? 'provider' : dims[0];
     const t = totals(lines);
     const whose = personFilter ? (names.get(personFilter.key) ?? 'Someone') : 'Everyone';
-    const years = planYearsIn(own ? lines : shared.filter((l) => inChosen(l)));
+    const years = planYearsIn(full ? lines : shared.filter((l) => inChosen(l)));
     const calendar = /^\d{4}$/.test(chosen.id);
     // Plans that share a year are named together: "Example Health Plan and Example Pharmacy Benefits, 2026".
     const sameYear = new Map<string, string[]>();
@@ -319,7 +324,7 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
         : null;
     const taxNote = calendar ? h('p', { class: 'small muted' }, 'A calendar year counts care by the day it was given. A tax return counts what was paid in the year, so a bill paid the next January belongs to that year.') : null;
     // A coverage that changed inside the period: the plan, and so the deductible, may differ either side of it.
-    const changes = coverageChangesIn(own ? lines : shared.filter(inChosen), chosen.id, (pid) => store.index(pid), store.household);
+    const changes = coverageChangesIn(full ? lines : shared.filter(inChosen), chosen.id, (pid) => store.index(pid), store.household);
     const coverageNote = changes.length
       ? h(
           'p',
@@ -347,8 +352,8 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
       coverageNote,
       taxNote,
       h('p', { class: 'small muted' }, 'Bills and receipts no claim covers are not counted; they are under each person’s Claims and bills.'),
-      // The CSV lists each line, so it is one person's.
-      own
+      // The CSV lists each line, so it is one person's, or everyone's for someone who sees everything.
+      full
         ? h(
             'div',
             { class: 'cost-actions' },
@@ -457,7 +462,7 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
     // One code's prices: every time it was billed, across the dates and providers; or the codes that can be compared.
     const codeFilter = only.find((f) => f.by === 'code');
     let priceCard: HTMLElement | null = null;
-    if (!own) priceCard = null;
+    if (!full) priceCard = null;
     else if (codeFilter) {
       const ls = codeLines(filtered, codeFilter.key);
       const max = Math.max(...ls.map((l) => Math.max(l.cents.billed ?? 0, l.cents.allowed ?? 0)));
@@ -503,7 +508,7 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
     const list = h('div', null);
     const showClaims = (n: number) =>
       list.replaceChildren(
-        ...claims.slice(0, n).map((c) => claimRow(c, records.get(c.claim), personFilter ? null : (names.get(c.person) ?? 'Someone'))),
+        ...claims.slice(0, n).map((c) => claimRow(c, records.get(c.claim), personFilter ? null : (names.get(c.person) ?? 'Someone'), areas.get(c.claim))),
         claims.length > n
           ? h(
               'div',
@@ -523,7 +528,7 @@ export function costsView(ctx: Ctx, route: CostsRoute): HTMLElement {
       wrongNote(inChosen),
     );
 
-    body.replaceChildren(controls, summary, balanceCard ?? '', monthCard ?? '', breakdownCard ?? '', priceCard ?? '', own ? claimsCard : '');
+    body.replaceChildren(controls, summary, balanceCard ?? '', monthCard ?? '', breakdownCard ?? '', priceCard ?? '', full ? claimsCard : '');
     refocus(focus);
   };
 

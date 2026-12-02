@@ -25,9 +25,10 @@ import { recordsOf } from '../model/lists';
 import { coverageOf, currentOf, doctorSheet, healthOf, icdOf, openTo, privateOf, resultPrivate, trendOf, type HealthItems, type SheetSection } from './health';
 import { privateChip } from './moneyParts';
 import { refillsDue, vaccineNeeds } from './needs';
-import { heldNotes } from './shared';
+import { heldNotes, privateLine } from './shared';
 import { conditionName, secondTitle } from '../model/codeNames';
-import { isHeld, whyHeld } from '../model/private';
+import { isHeld, knownArea, whyHeld } from '../model/private';
+import { seesEverything } from '../model/viewer';
 import { called } from '../model/people';
 
 type HealthRoute = Extract<Route, { name: 'health' }>;
@@ -227,17 +228,20 @@ function everyonePage(ctx: Ctx): HTMLElement {
   const cards = store.household.people.map((p) => {
     const idx = store.index(p.id);
     if (!idx) return card({ title: called(p) }, h('p', { class: 'small muted' }, store.indexErrors.has(p.id) ? 'Their records could not be read.' : 'Loading their records…'));
-    if (isHeld(idx)) return card({ title: called(p) }, h('p', null, 'Left off this shared view'), h('p', { class: 'small' }, link({ name: 'health', who: p.id }, `${called(p)}’s health`)));
+    const all = seesEverything();
+    if (isHeld(idx) && !all) return card({ title: called(p) }, h('p', null, 'Left off this shared view'), h('p', { class: 'small' }, link({ name: 'health', who: p.id }, `${called(p)}’s health`)));
     const h0 = healthOf(idx, today);
     // What is current of the records a shared screen may show.
-    const current = currentOf(idx, today, openTo(idx));
+    const current = currentOf(idx, today, all ? () => true : openTo(idx));
     const cov = coverageOf(idx);
-    const shared = <T>(xs: T[], priv: (x: T) => string | undefined) => xs.filter((x) => !priv(x));
+    // Someone who sees everything has every item, a private one named so.
+    const shared = <T>(xs: T[], priv: (x: T) => string | undefined) => (all ? xs : xs.filter((x) => !priv(x)));
+    const tagged = (name: string, area: string | undefined) => (knownArea(area) ? `${name} (private)` : name);
     const [conditions, medicines, allergies] = [current.conditions, underHeadings(current.medicines), current.allergies];
     const noticing = shared(h0.noticing, (x) => resultPrivate(idx, x));
     const v = vaccineNeeds(p.birth_date, idx, today);
     const refills = shared(refillsDue(idx, today), (r) => r.private);
-    const dueNames = [...(v?.due ?? []).map((d) => d.name), ...(v?.flu ? ['Flu'] : []), ...refills.map((r) => `${r.medicine.name} refill`)];
+    const dueNames = [...(v?.due ?? []).map((d) => d.name), ...(v?.flu ? ['Flu'] : []), ...refills.map((r) => tagged(`${r.medicine.name} refill`, r.private))];
     const next = v?.visits[0];
     // Named as on the person's own Due: one dose by name, several by the visit's age.
     const one = next?.doses.length === 1 ? next.doses[0] : undefined;
@@ -245,7 +249,7 @@ function everyonePage(ctx: Ctx): HTMLElement {
     const lines: [string, Child][] = [
       ['Due', [dueNames.length ? `${count(dueNames.length, 'item')}: ${dueNames.join(', ')}` : nothing(), coming ? `. Next: ${coming}` : ''].join('')],
       ['Current', [conditions.length ? count(conditions.length, 'condition') : null, medicines.length ? count(medicines.length, 'medicine') : null, allergies.length ? count(allergies.length, 'allergy', 'allergies') : null].filter(Boolean).join(', ') || nothing()],
-      ['Worth noticing', noticing.length ? noticing.map((x) => x.series.name).join(', ') : nothing()],
+      ['Worth noticing', noticing.length ? noticing.map((x) => tagged(x.series.name, resultPrivate(idx, x))).join(', ') : nothing()],
     ];
     return card(
       { title: called(p), actions: chip(cov.words, cov.kind === 'records_and_claims' ? 'ok' : 'attention') },
@@ -259,7 +263,7 @@ function everyonePage(ctx: Ctx): HTMLElement {
     { class: 'stack health' },
     ...head(ctx, 'Health', 'Where each person stands: what is due, what is current, and what is worth a look.', undefined),
     ...cards,
-    h('p', { class: 'small muted' }, 'Private items show only on their person’s own Health.'),
+    privateLine('Private items show only on their person’s own Health.'),
     ...heldNotes(ctx, 'this shared view'),
   );
 }

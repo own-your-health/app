@@ -437,6 +437,7 @@ export class App {
     forgetInvite();
     this.show({ name: 'loading' });
     const store = new Store(new DriveFolder(this.drive, f.id, f.name));
+    store.account = this.user.email;
     try {
       await store.load();
     } catch (e) {

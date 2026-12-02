@@ -2,6 +2,7 @@
 // keeps and sends.
 
 import { SCOPE_READ, SCOPE_WRITE } from '../../auth';
+import { seesEverything } from '../../model/viewer';
 import { button, card, kv, type Ctx } from '../components';
 import { h } from '../dom';
 import { dateTime } from '../format';
@@ -34,6 +35,8 @@ function visitsNotes(ctx: Ctx): HTMLElement[] {
 
 /** Whether medrec's list of private items is in use: read for everyone, or for how many; everyone else's items are off shared screens. */
 function privateText(ctx: Ctx): string {
+  // medrec 0.9.21 and later: this account's person sees everything.
+  if (seesEverything()) return 'Shown to you on every screen, each marked Private. Anyone else invited sees them only on their person’s own pages.';
   const people = ctx.store.household.people.filter((p) => ctx.store.index(p.id));
   const held = heldPeople(ctx.store).length;
   if (!held) return 'Left off shared screens, as medrec lists them';

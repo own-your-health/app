@@ -7,6 +7,7 @@
 // the same needs, private ones marked.
 
 import { formatMoney, fromCents } from '../model/records';
+import { seesEverything } from '../model/viewer';
 import { knownArea, whyHeld } from '../model/private';
 import type { Person, PersonIndex } from '../model/types';
 import { card, chip, row, type Ctx } from '../ui/components';
@@ -166,7 +167,7 @@ function billRow(ctx: Ctx, g: BillGroup, today: string): HTMLElement {
       h('span', { class: 'need-title' }, first.event ? `${first.event.event.title}, ${whenShort(first.event.event, today)}` : `Bill from ${biller(first)}`),
     ],
     meta: meta.filter(Boolean).join(' · '),
-    aside: h('span', { class: 'num' }, money(bs.reduce((t, b) => t + b.cents, 0))),
+    aside: [knownArea(bs.map((b) => b.private).find(Boolean)) ? chip('Private', 'muted') : null, h('span', { class: 'num' }, money(bs.reduce((t, b) => t + b.cents, 0)))],
     extra: mark ? h('div', { class: 'home-mark' }, mark) : null,
   });
 }
@@ -237,14 +238,14 @@ export function nextHome(ctx: Ctx, signIn: { text: string; route: Route } | unde
       stands.push(standing({ person: p, bills: [], ahead: [] }, today, store.indexErrors.get(p.id)));
       continue;
     }
-    const held = whyHeld(idx);
+    const held = seesEverything() ? undefined : whyHeld(idx);
     const mine = all.filter((x) => x.person.id === p.id);
     const bills = held ? [] : sharedOpen(idx, openBills(idx, mine, today, store.marks));
     const ahead = aheadOf(p, idx, today, false);
     if (bills.length) owing.push({ person: p, idx, bills });
     lines.push(...ahead);
     // A pharmacy fill is not a visit.
-    stands.push(standing({ person: p, idx, latest: held ? undefined : mine.find((x) => x.event.kind !== 'fill' && !x.private), bills, ahead, ...(held ? { held } : {}) }, today));
+    stands.push(standing({ person: p, idx, latest: held ? undefined : mine.find((x) => x.event.kind !== 'fill' && (seesEverything() || !x.private)), bills, ahead, ...(held ? { held } : {}) }, today));
   }
   const bySoonest = (a: AheadLine, b: AheadLine) => a.day.localeCompare(b.day);
   const now = lines.filter((l) => l.now).sort(bySoonest);
