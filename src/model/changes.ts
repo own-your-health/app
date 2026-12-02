@@ -25,6 +25,12 @@ export interface ChangeCounts {
   derived: Partial<Record<DerivedWhat, KindCounts>>;
 }
 
+/** Whether counts count anything at all. */
+export function countsAny(c: ChangeCounts | undefined): boolean {
+  const any = (k: KindCounts) => Object.values(k).some((n) => n > 0);
+  return !!c && (any(c.added) || any(c.changed) || any(c.removed) || Object.values(c.derived).some((k) => !!k && any(k)));
+}
+
 export interface ChangeEntry {
   id: string;
   at: string;
