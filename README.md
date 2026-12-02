@@ -1236,12 +1236,11 @@ dropped from the address.
   total or doctor's sheet. A statement whose first paper is in error is its
   next copy's, and a study has no report of one. Results, a test's page,
   conditions, allergies and medicines (on Health and the sheet for a doctor
-  too), immunizations, Papers, the claims under Costs, the calendar's list, a
-  visit and search say how many they leave out ("1 entered in error, not
-  shown"), on everyone's view of those that are not private (medrec's private
-  list names those too). Costs also leaves out a claim of a private visit, as
-  it does of those that stand, and one whose visit is not there to judge; the
-  calendar counts only visits that are not private. Bills says so of bills,
+  too), immunizations, Papers, a person's claims under Costs, the calendar's
+  list, a visit and search say how many they leave out ("1 entered in error,
+  not shown"), on everyone's view of those that are not private (medrec's
+  private list names those too). Everyone's Costs lists no claims, so it
+  counts none; the calendar counts only visits that are not private. Bills says so of bills,
   with how many have a payment the household marked, and which, since money may
   be owed back. One opened by its id says that it is entered in error, what
   each source says and when that was read, and what the household decided of
@@ -1403,8 +1402,8 @@ page count. Papers took the place of each person's list of documents. A
   that writes the folder if it stays.
 
   The app says this is discretion, not security: everyone the Drive folder
-  is shared with can still read the files. Money's totals count private care
-  without naming it, and the Sources screen names every sign-in, a private
+  is shared with can still read the files. The totals of Money and Costs
+  count private care without naming it, and the Sources screen names every sign-in, a private
   one's practice included.
 - **When `views.json` can't be used.** A `views.json` that does not read, or
   one in a layout newer than the app knows whose `reader` is one the app
