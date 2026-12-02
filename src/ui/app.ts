@@ -1,6 +1,7 @@
 // The app: sign-in, the folder, and the views, in one page.
 
 import { completeSignIn, SCOPE_READ, SCOPE_WRITE, signInErrorText, startSignIn, verifyToken, type Token, type Unsent } from '../auth';
+import { setSees } from '../model/viewer';
 import { startDemoMac } from '../data/demo-mac';
 import { Rereads } from '../data/rereads';
 import { Store } from '../data/store';
@@ -273,6 +274,7 @@ export class App {
 
   /** Forgets the account, so Google asks which one to use. */
   private differentAccount(): void {
+    setSees('private-rules');
     setAccount(null);
     this.signIn(false, true);
   }
@@ -435,6 +437,8 @@ export class App {
   private async openFolder(f: { id: string; name: string }, invited?: { id: string; previous: FolderSetting | null }): Promise<void> {
     if (!this.drive) return;
     forgetInvite();
+    // Nothing of another folder's, or account's, viewer carries over while this one loads.
+    setSees('private-rules');
     this.show({ name: 'loading' });
     const store = new Store(new DriveFolder(this.drive, f.id, f.name));
     store.account = this.user.email;
@@ -467,6 +471,7 @@ export class App {
   }
 
   private async startDemo(): Promise<void> {
+    setSees('private-rules');
     this.show({ name: 'loading' });
     const folder = new DemoFolder(`${import.meta.env.BASE_URL}demo/`);
     const store = new Store(folder);
@@ -669,6 +674,8 @@ export class App {
   // in through the household's project; the token lasts an hour at most, and
   // only this page held it.
   private signOut(): void {
+    // Whoever signs in next sees by the private rules until their own folder says otherwise.
+    setSees('private-rules');
     this.token = null;
     this.store = null;
     this.rereads = null;

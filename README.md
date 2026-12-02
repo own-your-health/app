@@ -961,7 +961,9 @@ dropped from the address.
   that only private claims name. Everyone's Money lists no visits, and Where
   the money went asks for a person: a list without the private visits, under
   totals with them, would show what they cost. Costs (`#/costs`) counts the
-  same way, and lists only one person's.
+  same way, and lists only one person's. All of this is for whoever sees by
+  the private rules; someone who sees everything (under Private items) has
+  everyone's visits and claims listed, private ones marked.
 - **Bills** (`#/money/bills`, from Home, Money and each visit's bills): the
   open bills that ask what their claims say you owe, due date first; those
   to check before paying; the shares the claims say you owe with no bill or
@@ -1269,8 +1271,10 @@ dropped from the address.
   too), immunizations, Papers, a person's claims under Costs, the calendar's
   list, a visit and search say how many they leave out ("1 entered in error,
   not shown"), on everyone's view of those that are not private (medrec's
-  private list names those too). Everyone's Costs lists no claims, so it
-  counts none; the calendar counts only visits that are not private. Bills says so of bills,
+  private list names those too). Everyone's Costs lists no claims for whoever
+  sees by the private rules, so it counts none; the calendar counts only
+  visits that are not private. For someone who sees everything, both count
+  every one. Bills says so of bills,
   with how many have a payment the household marked, and which, since money may
   be owed back. One opened by its id says that it is entered in error, what
   each source says and when that was read, and what the household decided of
