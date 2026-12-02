@@ -74,8 +74,8 @@ export type Route =
   // Money, for everyone or one person: the year (in a `period` as the costs screen's), the bills, those worth a
   // call (and the bill a row named), or where the money went (by network price, by your share, or by network discount).
   | { name: 'money'; view?: MoneyView; who?: string; bill?: string; period?: string; sort?: 'share' | 'discount' }
-  // Health: each person's standing, one person's page, or the sheet to hand their doctor.
-  | { name: 'health'; view?: 'doctor'; who?: string }
+  // Health: each person's standing, one person's page, the sheet to hand their doctor, or their watch's trends over `days`.
+  | { name: 'health'; view?: 'doctor' | 'trends'; who?: string; days?: 7 | 90 | 365 }
   | { name: 'papers'; who?: string }
   | { name: 'news' }
   | { name: 'updates'; month?: string; person?: string; entry?: string }
@@ -127,9 +127,11 @@ export function parseRoute(hash: string): Route {
   if (head === 'join' && a && FOLDER_ID.test(a) && parts.length === 2) return { name: 'join', folder: a };
   if (head === 'costs' && parts.length === 1) return costsRoute(query);
   if (head === 'calendar' && parts.length === 1) return calendarRoute(query);
-  if (head === 'health' && (parts.length === 1 || (parts.length === 2 && a === 'doctor'))) {
+  if (head === 'health' && (parts.length === 1 || (parts.length === 2 && (a === 'doctor' || a === 'trends')))) {
     const who = query.get('who') ?? '';
-    return { name: 'health', ...(a === 'doctor' ? { view: 'doctor' as const } : {}), ...(ID.test(who) ? { who } : {}) };
+    const days = Number(query.get('days'));
+    const view = a === 'doctor' || a === 'trends' ? { view: a as 'doctor' | 'trends' } : {};
+    return { name: 'health', ...view, ...(ID.test(who) ? { who } : {}), ...(a === 'trends' && (days === 7 || days === 90 || days === 365) ? { days } : {}) };
   }
   if (head === 'papers' && parts.length === 1) {
     const who = query.get('who') ?? '';
@@ -291,7 +293,7 @@ export function href(route: Route): string {
     case 'money':
       return `#/money${route.view ? `/${route.view}` : ''}${moneyQuery(route)}`;
     case 'health':
-      return `#/health${route.view ? `/${route.view}` : ''}${route.who ? `?${new URLSearchParams({ who: route.who })}` : ''}`;
+      return `#/health${route.view ? `/${route.view}` : ''}${route.who ? `?${new URLSearchParams({ who: route.who, ...(route.view === 'trends' && route.days ? { days: String(route.days) } : {}) })}` : ''}`;
     case 'news':
       return '#/new';
     case 'updates':

@@ -6,6 +6,7 @@ import type { Unsure } from './aboutAnother';
 import type { MedrecBills } from './bills';
 import type { ChangeEntry, ChangeMonth } from './changes';
 import type { MedrecMedicine } from './medicines';
+import type { Wearables } from './wearables';
 import type { CodeNames } from './codeNames';
 import type { ProviderLabels } from './providerLabels';
 import type { Standings } from './standing';
@@ -294,6 +295,10 @@ export interface PersonIndex {
   medicines?: MedrecMedicine[];
   /** Why medicines.json was not read, for the medicine pages. */
   medicinesUnread?: string;
+  /** Their watch's or band's data (src/model/wearables.ts, medrec 0.9.23 and later), when the store found it written from this index. */
+  wearables?: Wearables;
+  /** Why wearables.json was not read, for Trends. */
+  wearablesUnread?: string;
 }
 
 export interface PersonText {

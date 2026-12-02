@@ -1,0 +1,83 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "rev": 2,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_uq67qddqtvexy63fhpyp",
+      "kind": "result",
+      "key": "result|http://loinc.org|2093-3|2026-10-28",
+      "date": "2026-10-28",
+      "code": {
+        "system": "http://loinc.org",
+        "code": "2093-3",
+        "display": "Cholesterol, total"
+      },
+      "display": "Cholesterol, total",
+      "status": "final",
+      "fields": {
+        "when": "2026-10-28",
+        "value": {
+          "value": 171,
+          "unit": "mg/dL",
+          "system": "http://unitsofmeasure.org"
+        },
+        "reference_range": "<200",
+        "category": "Laboratory",
+        "categories": [
+          "laboratory"
+        ]
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Observation",
+            "id": "observation-b86d0b35",
+            "last_updated": "2026-10-28T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/Observation/observation-b86d0b35.json",
+          "filed_by": "medrec 0.9.23"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_6vouhijehfmxppkbcugp",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "740baa62d503e7aa24d84710ce1081c63f0b2fb2357be90f136aa407530f0980",
+      "stream_bytes": 1189,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "Observation": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

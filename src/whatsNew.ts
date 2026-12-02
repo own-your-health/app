@@ -10,6 +10,7 @@ export interface NewsEntry {
 }
 
 export const NEWS: readonly NewsEntry[] = [
+  { day: '2026-12-02', text: 'Trends shows a person’s sleep, heart rate, blood oxygen, weight and steps from their watch, with medrec 0.9.23 and later.' },
   { day: '2026-12-02', text: 'Someone medrec says sees everything has every item on every screen, private ones marked, with medrec 0.9.21 and later.' },
   { day: '2026-12-02', text: 'A visit paid by card shows the charge, with medrec 0.9.20 and later. A charge that fits more than one visit is worth a call.' },
   { day: '2026-11-30', text: 'Everyone’s Costs and Money count private care in their totals, and list visits and claims one person at a time.' },

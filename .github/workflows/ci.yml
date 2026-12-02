@@ -137,8 +137,18 @@ jobs:
           echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.21.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/medrec-0.9.21"
           tar xzf "$RUNNER_TEMP/medrec-0.9.21.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.21"
+      # And medrec 0.9.23, which files a watch's data (wearables.json).
+      - name: Install medrec 0.9.23
+        env:
+          MEDREC_URL: https://github.com/own-your-health/medrec-cli/releases/download/v0.9.23/medrec-x86_64-unknown-linux-gnu.tar.gz
+          MEDREC_SHA256: 39e05671bd7ed42b05219a580ac854dda71944f71bb8fb6ce5c8cd082ac62de8
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/medrec-0.9.23.tar.gz" "$MEDREC_URL"
+          echo "$MEDREC_SHA256  $RUNNER_TEMP/medrec-0.9.23.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/medrec-0.9.23"
+          tar xzf "$RUNNER_TEMP/medrec-0.9.23.tar.gz" -C "$RUNNER_TEMP/medrec-0.9.23"
       # So are the cases the tests read: medrec writes each, never a hand.
-      - name: Private-items, bill, label, vaccine, rule, entered-in-error, result, message, source-bill, medicine, change, card and viewer cases match their generators
+      - name: Private-items, bill, label, vaccine, rule, entered-in-error, result, message, source-bill, medicine, change, card, viewer and wearable cases match their generators
         env:
           MEDREC: ${{ runner.temp }}/medrec/medrec
           MEDREC_099: ${{ runner.temp }}/medrec-0.9.9/medrec
@@ -149,6 +159,7 @@ jobs:
           MEDREC_0919: ${{ runner.temp }}/medrec-0.9.19/medrec
           MEDREC_0920: ${{ runner.temp }}/medrec-0.9.20/medrec
           MEDREC_0921: ${{ runner.temp }}/medrec-0.9.21/medrec
+          MEDREC_0923: ${{ runner.temp }}/medrec-0.9.23/medrec
         run: |
           node scripts/private-fixtures.mjs
           node scripts/bill-fixtures.mjs
@@ -165,6 +176,7 @@ jobs:
           MEDREC="$MEDREC_0919" node scripts/change-fixtures.mjs
           MEDREC="$MEDREC_0920" node scripts/card-fixtures.mjs
           MEDREC="$MEDREC_0921" node scripts/viewer-fixtures.mjs
+          MEDREC="$MEDREC_0923" node scripts/wearable-fixtures.mjs
           git diff --exit-code -- test/fixtures
           test -z "$(git status --porcelain -- test/fixtures)"
 

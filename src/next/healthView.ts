@@ -30,6 +30,8 @@ import { conditionName, secondTitle } from '../model/codeNames';
 import { isHeld, knownArea, whyHeld } from '../model/private';
 import { seesEverything } from '../model/viewer';
 import { called } from '../model/people';
+import { hasWearables } from '../model/wearables';
+import { TREND_DAYS, trendsPage } from './trendsView';
 
 type HealthRoute = Extract<Route, { name: 'health' }>;
 
@@ -44,7 +46,7 @@ export function leaveOutPrivate(route: Route): void {
 const meta = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
 const itemRoute = (person: string, id: string): Route => ({ name: 'item', person, id });
 
-function head(ctx: Ctx, title: string, lead: string, who: string | undefined, view?: 'doctor'): HTMLElement[] {
+function head(ctx: Ctx, title: string, lead: string, who: string | undefined, view?: 'doctor' | 'trends'): HTMLElement[] {
   const whose = h(
     'div',
     { class: 'chips', role: 'group', 'aria-label': 'Whose health' },
@@ -209,7 +211,7 @@ function personPage(ctx: Ctx, p: Person, idx: PersonIndex): HTMLElement {
       { class: 'health-standing' },
       h('div', { class: 'chips' }, p.birth_date ? chip(ageWords(p.birth_date, today) ?? '', 'muted') : null, chip(cov.words, cov.kind === 'records_and_claims' ? 'ok' : 'attention')),
       h('p', { class: 'small muted' }, cov.detail),
-      h('div', { class: 'health-actions' }, link({ name: 'health', view: 'doctor', who: p.id }, 'Hand to a doctor'), link({ name: 'papers', who: p.id }, 'Papers')),
+      h('div', { class: 'health-actions' }, link({ name: 'health', view: 'doctor', who: p.id }, 'Hand to a doctor'), hasWearables(idx.wearables) || (idx.wearablesUnread && !ctx.store.viewsError) ? link({ name: 'health', view: 'trends', who: p.id }, 'Trends') : null, link({ name: 'papers', who: p.id }, 'Papers')),
     ),
     dueCard(p, idx, today),
     currentCard(p, idx, h0, words, from, today, standingNote(ctx, idx)),
@@ -353,9 +355,11 @@ export function healthView(ctx: Ctx, route: HealthRoute): HTMLElement {
   const p = route.who ? store.household.people.find((x) => x.id === route.who) : undefined;
   if (!p) {
     if (route.view === 'doctor') return h('div', { class: 'stack health' }, ...head(ctx, 'Hand to a doctor', 'Whose sheet?', undefined, 'doctor'));
+    if (route.view === 'trends') return h('div', { class: 'stack health' }, ...head(ctx, 'Trends', 'Whose trends?', undefined, 'trends'));
     return everyonePage(ctx);
   }
   const idx = store.index(p.id);
   if (!idx) return h('div', { class: 'stack health' }, ...head(ctx, 'Health', store.indexErrors.has(p.id) ? 'Their records could not be read.' : 'Loading their records…', p.id, route.view));
+  if (route.view === 'trends') return trendsPage(ctx, p, idx, route.days ?? TREND_DAYS[0], (title, lead) => head(ctx, title, lead, p.id, 'trends'));
   return route.view === 'doctor' ? doctorPage(ctx, p, idx) : personPage(ctx, p, idx);
 }
