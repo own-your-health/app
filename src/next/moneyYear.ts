@@ -297,9 +297,10 @@ export function overviewPage(ctx: Ctx, route: MoneyRoute, who: string | undefine
   const d = yearData(ctx, route, who);
   const bills = billsCard(ctx, who);
   const limits = planPeriod(d.chosen) ? planLimits(d.lines, d.records) : [];
-  const costs = costsOf(ctx, d, who, 'price');
+  // Everyone's visits are one person's at a time: a list that leaves private visits out, under totals that count them, would show what is private.
+  const costs = who ? costsOf(ctx, d, who, 'price') : [];
   const top = costs.slice(0, BIGGEST);
-  const cuts = discounted(costsOf(ctx, d, who, 'discount')).slice(0, NETWORK);
+  const cuts = who ? discounted(costsOf(ctx, d, who, 'discount')).slice(0, NETWORK) : [];
   const max = Math.max(0, ...top.map((c) => c.price));
   const eventsRoute: Route = { name: 'money', view: 'events', ...(who ? { who } : {}), ...(route.period ? { period: route.period } : {}) };
   const explorer: Route = { name: 'costs', ...(d.chosen && d.chosen.id !== 'plan' ? { period: d.chosen.id } : {}), ...(who ? { only: [{ by: 'person' as const, key: who }] } : {}) };
@@ -333,16 +334,27 @@ export function overviewPage(ctx: Ctx, route: MoneyRoute, who: string | undefine
           h('p', { class: 'small' }, link({ ...eventsRoute, sort: 'discount' }, 'Every visit, by what the network took off')),
         )
       : null,
-    who ? null : privateLine('Totals, months and limits count everyone’s care without naming any. Private items are never in the lists here. Each shows on its person’s own Money.'),
+    who ? null : privateLine(EVERYONE_LINE),
     ...(who ? [] : heldNotes(ctx, 'the lists on this shared view')),
     who ? coverageCard(ctx, who) : null,
-    h('p', { class: 'small' }, link(explorer, 'Every claim, by provider, kind of care and month')),
+    h('p', { class: 'small' }, link(explorer, who ? 'Every claim, by provider, kind of care and month' : 'Costs by month and by person')),
   );
 }
+
+/** Everyone's Money says the same whatever is private: what the totals count, and where the visits are. */
+const EVERYONE_LINE = 'Totals, months and limits count everyone’s care, private care too, without naming any. Choose a person to see their visits and claims.';
 
 /** Where the money went: every visit of the period, by network price, by your share or by network discount; fills paid at the counter as one line. */
 export function eventsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLElement {
   const d = yearData(ctx, route, who);
+  if (!who)
+    return h(
+      'div',
+      { class: 'stack money' },
+      ...head(ctx, route, 'Where the money went', `${capital(periodWords(d.chosen))}’s care, visit by visit.`, who),
+      card({}, h('p', null, 'Choose a person to see their visits, by price, by their share or by what the network took off.')),
+      privateLine(EVERYONE_LINE),
+    );
   const order: CostOrder = route.sort ?? 'price';
   const costs = costsOf(ctx, d, who, order);
   const all = costs.filter((c) => !c.fill);

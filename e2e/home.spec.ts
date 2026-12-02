@@ -129,7 +129,7 @@ test('a list’s arrows are last, at its right edge, and its amounts line up bef
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // November's list on the calendar has a fill with no amount.
-    for (const path of ['#/', '#/money', '#/money/bills', '#/money/events', '#/calendar', '#/calendar?view=list', '#/calendar?view=ahead', `#/health?who=${SAM}`]) {
+    for (const path of ['#/', '#/money', '#/money/bills', `#/money/events?who=${SAM}`, '#/calendar', '#/calendar?view=list', '#/calendar?view=ahead', `#/health?who=${SAM}`]) {
       await open(page, path);
       const lists = page.locator('main .card', { has: page.locator('.row-chevron') });
       await expect(lists.first(), path).toBeVisible();

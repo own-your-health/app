@@ -38,8 +38,6 @@ const SHARED: [string, string][] = [
   ['#/money', 'the lists on this shared view'],
   ['#/money/bills', 'this shared view'],
   ['#/money/calls', 'this shared view'],
-  ['#/money/events', 'this shared view'],
-  ['#/costs', 'this shared view, its totals too'],
   ['#/papers', 'this shared view'],
   ['#/health', 'this shared view'],
 ];
@@ -134,8 +132,10 @@ test('a folder whose medrec wrote no views leaves everyone off, in one line', as
   await expect(page.locator('.money-hero')).toContainText('No bill listed here matches its claim.');
   await go(page, '#/money/calls');
   await expect(page.locator('main')).toContainText('No bill listed here asks for more than the claims say you owe.');
+  // Everyone's costs are totals that name nothing, so they count every claim.
   await go(page, '#/costs');
-  await expect(page.locator('main')).toContainText('No claims listed here yet.');
+  await expect(card(page, 'This plan year, everyone').locator('.glance-answer')).toHaveText('$497.86 your share');
+  await expect(heldNote(page)).toHaveCount(0);
   await go(page, '#/calendar?view=list');
   await expect(page.locator('main')).toContainText('Nothing to show here.');
   await go(page, '#/calendar?month=2026-11');
@@ -202,7 +202,7 @@ async function holds(page: Page, path: string, without?: string): Promise<string
 }
 
 /** The pages everyone's lists are on, whose words say nothing of how many private items there are. */
-const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=list'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/costs'], ['#/search?q=example']];
+const LISTS: [string, string?][] = [['#/', '.money-line'], ['#/calendar?view=list'], ['#/calendar?view=ahead'], ['#/money/bills'], ['#/money/calls'], ['#/money/events'], ['#/money/events?sort=discount'], ['#/papers'], ['#/search?q=example']];
 
 const PARTS: typeof LISTS = LISTS;
 /** Everyone's pages of providers the sample's open items name. */
@@ -228,7 +228,8 @@ for (const [name, base, lists] of [
     await other.clock.setFixedTime(new Date('2026-11-22T20:00:00Z'));
     await lay(page, base);
     await lay(other, renamed(base));
-    for (const path of [...SHARED.map(([p]) => p), ...LISTS.map(([p]) => p), '#/calendar?month=2026-09', '#/calendar?month=2026-07', '#/money?period=plan-1', ...PROVIDERS]) {
+    // Everyone's costs count private claims, so they are here, and not among the lists read without them.
+    for (const path of [...SHARED.map(([p]) => p), ...LISTS.map(([p]) => p), '#/costs', '#/calendar?month=2026-09', '#/calendar?month=2026-07', '#/money?period=plan-1', ...PROVIDERS]) {
       const [was, is] = await Promise.all([holds(page, path), holds(other, path)]);
       expect(was.join('').length, path).toBeGreaterThan(path.includes('/provider/') ? 100 : 400);
       expect(is, path).toEqual(was);
@@ -321,13 +322,12 @@ test('a plan only a private claim names is in no words, limits or dates of every
   await expect(deductible.locator('.row-title')).toHaveText(['Robin', 'Sam', 'Alex', 'Drew']);
   // Alex's claims are all private, so nothing here says there is one.
   for (const i of [2, 3]) await expect(deductible.locator('.row').nth(i)).toContainText('No claims listed here for this plan year yet.');
+  // Everyone's costs count Alex's private claims in Alex's total, as Money's totals do, and name no plan of them.
   await go(page, '#/costs');
   await expect(page.locator('main')).not.toContainText('Example Meadow Plan');
-  await expect(page.getByRole('group', { name: 'Whose costs' }).getByRole('link')).toHaveText(['Everyone', 'Robin', 'Sam']);
-  // On Alex's own address Alex is there to choose.
+  await expect(page.getByRole('group', { name: 'Whose costs' }).getByRole('link')).toHaveText(['Everyone', 'Robin', 'Sam', 'Alex']);
   const alex = await page.evaluate(async () => ((await (await fetch('./demo/household.json')).json()) as { people: { id: string; name: string }[] }).people.find((p) => p.name === 'Alex Example')!.id);
   await go(page, `#/costs?only=person%3A${alex}`);
-  await expect(page.getByRole('group', { name: 'Whose costs' }).getByRole('link')).toHaveText(['Everyone', 'Robin', 'Sam', 'Alex']);
   await expect(page.locator('main .private-line')).toHaveCount(0);
 
   // In a year whose other claims are all one plan's, it stays one plan's. Sam's own Money names the other.
@@ -377,11 +377,11 @@ test('a private provider’s address shows nothing of it on everyone’s costs, 
   const went = card(page, 'Where it went');
   await went.locator('.row', { hasText: 'Example Sexual Health Clinic' }).locator('a').first().click();
   await expect(page.locator('main')).toContainText('Provider: Example Sexual Health Clinic');
-  // The same choice with the person taken off it.
+  // The same choice with the person taken off it: everyone's costs take no provider, and name none.
   await page.getByRole('group', { name: 'Whose costs' }).getByRole('link', { name: 'Everyone' }).click();
   await expect(page.locator('main')).not.toContainText(/sexual/i);
-  await expect(page.locator('main')).toContainText('Provider: one not listed here');
-  await expect(page.locator('main')).toContainText('No claim lines match these choices.');
+  await expect(page.locator('main')).not.toContainText('Provider:');
+  await expect(card(page, 'This plan year, everyone')).toBeVisible();
 });
 
 test('the line of someone held back fits a phone in dark', async ({ page }) => {
