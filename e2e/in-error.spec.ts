@@ -60,11 +60,9 @@ test('is in no list, which says how many it leaves out', async ({ page }) => {
     await expect(main(page).locator('.row', { hasText: '19.28' })).toHaveCount(1);
     await expect(main(page).locator('.row', { hasText: '19.28' })).not.toContainText('Matches the claim');
   }
-  // The claims of a person's costs, and of everyone's, none of which is private; also where nothing else fits the choices.
-  for (const who of [`&only=person:${ROBIN}`, '']) {
-    await go(page, `#/costs?period=all${who}`);
-    await expect(card(page, '')).toContainText([ONE]);
-  }
+  // The claims of a person's costs; also where nothing else fits the choices. Everyone's costs list no claims.
+  await go(page, `#/costs?period=all&only=person:${ROBIN}`);
+  await expect(card(page, '')).toContainText([ONE]);
   await go(page, `#/costs?period=all&only=person:${ROBIN}&only=month:2026-10&only=category:pharmacy`);
   await expect(main(page).locator('.card', { hasText: 'No claim lines match these choices.' })).toContainText(ONE);
   await go(page, '#/costs?period=all&only=category:vaccine');

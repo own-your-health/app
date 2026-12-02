@@ -69,7 +69,7 @@ test('no screen of everyone’s, no search and no sheet says there are any', asy
     ['#/', /Robin/],
     ['#/calendar', /Office visit/],
     ['#/calendar?view=list', /Office visit/],
-    ['#/money', /Example Lab/],
+    ['#/money', /The household’s share/],
     ['#/papers', /Basic metabolic panel/],
     ['#/health', /Sam/],
     [`#/health?who=${ROBIN}`, /Potassium/],

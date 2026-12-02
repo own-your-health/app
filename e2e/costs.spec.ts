@@ -21,87 +21,95 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
-test('costs this plan year across everyone, broken down, and down to one month and back', async ({ page }) => {
-  // Home's line for the year's money, then Money's way to every claim.
+test('costs this plan year across everyone, by month and by person, and down to one month and back', async ({ page }) => {
+  // Home's line for the year's money, then Money's way to the costs.
   await page.goto('./?demo');
   const line = page.locator('.money-line');
   await expect(line.locator('.row-title')).toHaveText('Your share this plan year');
   await expect(line.locator('.row-aside')).toHaveText('$497.86');
   await line.getByRole('link').click();
-  await page.getByRole('link', { name: 'Every claim, by provider, kind of care and month' }).click();
+  await page.getByRole('link', { name: 'Costs by month and by person' }).click();
   await expect(page).toHaveURL(/#\/costs$/);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Money' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('main h1')).toHaveText('Costs');
 
   const summary = page.locator('.card', { has: page.locator('.card-head h2', { hasText: 'This plan year, everyone' }) });
-  // Everyone's costs leave Sam's private claim out, totals and all, and say so; Money's totals count it.
-  await expect(page.locator('.private-line')).toHaveText('Private claims are left out here, totals too. Money’s totals count every claim. Choose a person to see theirs.');
-  await expect(summary.locator('.glance-answer')).toHaveText('$477.86 your share');
-  await expect(summary.locator('.totals')).toHaveText('Billed $4,965.60; Plan allowed $2,024.45; Plan paid $1,546.59; Your share $477.86');
-  await expect(summary).toContainText('12 claims, 18 lines. Your share is deductible $221.00, copay $45.00, coinsurance $211.86.');
+  // Everyone's totals count Sam's private claim, as Money's and Home's do, and name nothing of it.
+  await expect(page.locator('.private-line')).toHaveText('Totals count everyone’s care, private care too, without naming any. Choose a person to see where it went, each claim and its lines.');
+  await expect(summary.locator('.glance-answer')).toHaveText('$497.86 your share');
+  await expect(summary.locator('.totals')).toHaveText('Billed $5,199.60; Plan allowed $2,169.55; Plan paid $1,671.69; Your share $497.86');
+  await expect(summary).toContainText('13 claims, 20 lines. Your share is deductible $221.00, copay $65.00, coinsurance $211.86.');
+  // The plans and their years come from the claims a shared screen may list.
   await expect(summary.locator('.plan-note')).toHaveText(
     'Plan years: Example Care Plan, Jul 1, 2026 to Jun 30, 2027; Example Health Plan and Example Pharmacy Benefits, 2026. Example Care Plan: plan year from your plan’s claims. Example Health Plan and Example Pharmacy Benefits: plan year assumed to be the calendar year; your plans’ records don’t say. Set when your plan year starts',
   );
+  await expect(summary.getByRole('button', { name: 'Download CSV' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This plan year' })).toHaveAttribute('aria-pressed', 'true');
 
-  const balances = page.locator('.card', { hasText: 'Deductible and out-of-pocket' });
-  await expect(balances.locator('.row-title')).toHaveText(['Alex, Example Care Plan', 'Sam, Example Care Plan', 'Robin, Example Health Plan']);
-  await expect(balances.getByRole('progressbar', { name: 'Sam, Deductible: $221.00 of $750.00 used' })).toBeVisible();
+  // Nothing that names a provider, a kind of care, a code or a claim: its rows would leave the private claim out.
+  await expect(page.locator('.card', { hasText: 'Deductible and out-of-pocket' })).toHaveCount(0);
+  await expect(page.locator('.card', { hasText: 'Same service, different prices' })).toHaveCount(0);
+  await expect(page.locator('.card-head h2', { hasText: /claims?$/ })).toHaveCount(0);
 
-  // Every month of the plan years so far, the quiet ones too, each a link to its lines.
+  // Every month of the plan years so far, the quiet ones too, each a link to its month.
   const months = page.getByRole('group', { name: 'Plan paid and your share by month' }).getByRole('link');
   await expect(months).toHaveCount(11);
   const october = page.getByRole('link', { name: 'Oct 2026: plan paid $298.19, your share $148.26. Show its lines.' });
   await expect(october).toBeVisible();
 
-  // The breakdown keeps the keyboard on the choice pressed, and the address keeps the choice.
+  // By person, each all in; no other way to break it down.
   const went = page.locator('.card', { hasText: 'Where it went' });
-  await expect(went.locator('.row-title')).toHaveText(['Example Lab', 'Example Digestive Health', 'Example Endoscopy Center', 'Example Health', 'Example Pediatrics', 'Example Pharmacy']);
-  await expect(went.locator('.row').first().locator('.row-aside')).toHaveText('$147.48');
+  await expect(went.locator('.row-title')).toHaveText(['Sam', 'Robin', 'Alex']);
+  await expect(went.locator('.row-aside')).toHaveText(['$354.90', '$112.96', '$30.00']);
+  await expect(went.getByRole('group', { name: 'Break down by' })).toHaveCount(0);
+
+  await october.click();
+  await expect(page).toHaveURL(/#\/costs\?only=month%3A2026-10$/);
+  await expect(page.getByRole('link', { name: 'Month: Oct 2026. Remove this filter.' })).toBeVisible();
+  await expect(summary.locator('.glance-answer')).toHaveText('$148.26 your share');
+  await expect(went.locator('.row-title')).toHaveText(['Robin', 'Sam']);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/costs$/);
+  await expect(summary.locator('.glance-answer')).toHaveText('$497.86 your share');
+
+  // A calendar year, for taxes; a screen reader hears what the page now shows.
+  await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '2025' }).click();
+  await expect(page).toHaveURL(/period=2025/);
+  const y2025 = page.locator('.card', { has: page.locator('.card-head h2', { hasText: '2025, everyone' }) });
+  await expect(y2025.locator('.glance-answer')).toHaveText('$51.18 your share');
+  await expect(page.getByRole('status')).toHaveText('2025, everyone: $51.18 your share, 3 claims, by person.');
+  await expect(y2025).toContainText('A tax return counts what was paid in the year');
+  await expect(page.getByRole('group', { name: 'Plan paid and your share by month' }).getByRole('link')).toHaveCount(12);
+});
+
+test('a person’s costs break down by provider or kind of care, and keep the keyboard on the choice', async ({ page }) => {
+  await page.goto('./?demo#/costs');
+  await page.locator('.card', { hasText: 'Where it went' }).locator('.row', { hasText: 'Sam' }).locator('a').first().click();
+  await expect(page).toHaveURL(new RegExp(`#/costs\\?only=person%3A${SAM}$`));
+  const went = page.locator('.card', { hasText: 'Where it went' });
+  await expect(went.getByRole('group', { name: 'Break down by' }).getByRole('button')).toHaveText(['Provider', 'Kind of care']);
   const byKind = went.getByRole('button', { name: 'Kind of care' });
   await byKind.focus();
   await page.keyboard.press('Enter');
   await expect(went.getByRole('button', { name: 'Kind of care' })).toBeFocused();
   await expect(went.getByRole('button', { name: 'Kind of care' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(went.locator('.row-title')).toHaveText(['Procedures', 'Lab tests', 'Visits', 'Pharmacy', 'Vaccines', 'Other medical services']);
-  await expect(page).toHaveURL(/#\/costs\?by=category$/);
-  // A screen reader hears what the page now shows.
-  await expect(page.getByRole('status')).toHaveText('This plan year, everyone: $477.86 your share, 12 claims, by kind of care.');
-
-  await october.click();
-  await expect(page).toHaveURL(/#\/costs\?by=category&only=month%3A2026-10$/);
-  await expect(page.getByRole('link', { name: 'Month: Oct 2026. Remove this filter.' })).toBeVisible();
-  await expect(summary.locator('.glance-answer')).toHaveText('$148.26 your share');
-  await expect(page.locator('.card-head h2', { hasText: /^4 claims$/ })).toBeVisible();
-  await expect(page.locator('.card', { hasText: 'Deductible and out-of-pocket' })).toHaveCount(0);
-  await page.goBack();
-  await expect(page).toHaveURL(/#\/costs\?by=category$/);
-  await expect(summary.locator('.glance-answer')).toHaveText('$477.86 your share');
-
-  // A calendar year, for taxes.
-  await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: '2025' }).click();
-  await expect(page).toHaveURL(/period=2025/);
-  const y2025 = page.locator('.card', { has: page.locator('.card-head h2', { hasText: '2025, everyone' }) });
-  await expect(y2025.locator('.glance-answer')).toHaveText('$51.18 your share');
-  await expect(page.getByRole('status')).toHaveText('2025, everyone: $51.18 your share, 3 claims, by kind of care.');
-  await expect(y2025).toContainText('A tax return counts what was paid in the year');
-  await expect(page.getByRole('group', { name: 'Plan paid and your share by month' }).getByRole('link')).toHaveCount(12);
+  await expect(page).toHaveURL(new RegExp(`#/costs\\?by=category&only=person%3A${SAM}$`));
+  await expect(page.getByRole('status')).toHaveText('This plan year, Sam: $354.90 your share, 6 claims, by kind of care.');
+  await expect(page.locator('.private-line')).toHaveCount(0);
 });
 
 test('each claim leads with what it says you owe, and a line the plan left out is listed, not owed', async ({ page }) => {
-  await page.goto('./?demo#/costs');
-  const claims = page.locator('.card', { has: page.locator('.card-head h2', { hasText: /^12 claims$/ }) });
+  await page.goto(`./?demo#/costs?only=person:${SAM}`);
+  const claims = page.locator('.card', { has: page.locator('.card-head h2', { hasText: /^6 claims$/ }) });
   // Sam's endoscopy: the doctors' claim also lists a look without a biopsy, which the plan does not count.
   const visit = claims.locator('.row', { hasText: 'Example Digestive Health' });
-  await expect(visit.locator('.row-meta')).toHaveText('Sep 16, 2026 · Sam · Example Digestive Health');
+  await expect(visit.locator('.row-meta')).toHaveText('Sep 16, 2026 · Example Digestive Health');
   await expect(visit.locator('.row-aside')).toHaveText('$116.20');
   await expect(visit.locator('.totals')).toHaveText('Billed $690.00; Plan allowed $262.00; Plan paid $145.80; You owe $116.20');
   await expect(visit.locator('.claim-lines li')).toHaveText(['Upper endoscopy with biopsy · CPT 43239your share $116.20', 'Upper endoscopy, look only · CPT 43235Left out by the plan, not owed']);
   const listed = (await claims.locator('.row').allTextContents()).join('\n');
   expect(listed).not.toContain('$410.00');
   expect(listed).not.toContain('Not split by line');
-  // A claim of one line names its code beside the claim.
-  await expect(claims.locator('.row', { has: page.locator('.row-title', { hasText: /^Office visit$/ }) }).locator('.row-meta')).toHaveText('Nov 18, 2026 · Robin · Example Health · CPT 99213');
 
   // Its page leads with the same, and says the same of the line.
   await visit.locator('a.row-main').click();
@@ -113,31 +121,32 @@ test('each claim leads with what it says you owe, and a line the plan left out i
   await expect(left.locator('.claim-amounts')).toHaveText('Left out by the plan, not owed: the claim’s totals do not count this line. Billed $410.00.');
   await expect(left.locator('.claim-notes')).toHaveText('The plan’s note: B2 -- Included in the payment for another procedure of the same day.');
   await expect(lines).not.toContainText('Not covered $410.00');
+
+  // A claim of one line names its code beside the claim.
+  await page.goto(`./?demo#/costs?only=person:${ROBIN}`);
+  await expect(page.locator('.card', { has: page.locator('.card-head h2', { hasText: /^\d+ claims$/ }) }).locator('.row', { has: page.locator('.row-title', { hasText: /^Office visit$/ }) }).first().locator('.row-meta')).toHaveText('Nov 18, 2026 · Example Health · CPT 99213');
 });
 
 test('one code’s prices, across providers and dates', async ({ page }) => {
-  await page.goto('./?demo#/costs');
+  await page.goto(`./?demo#/costs?period=all&only=person:${SAM}`);
   const same = page.locator('.card', { hasText: 'Same service, different prices' });
-  const office = same.locator('.row', { hasText: 'CPT 99214' });
-  await expect(office).toContainText('Office visit');
-  await expect(office).toContainText('CPT 99214 · 3 times at 2 providers');
-  await expect(office.locator('.row-aside')).toHaveText('$134.50 to $190.00');
-  await office.locator('a').first().click();
-  await expect(page).toHaveURL(/#\/costs\?period=all&only=code%3ACPT%3A99214$/);
-  await expect(page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'All years' })).toHaveAttribute('aria-pressed', 'true');
+  const scope = same.locator('.row', { hasText: 'CPT 43239' });
+  await expect(scope).toContainText('Upper endoscopy with biopsy');
+  await expect(scope).toContainText('CPT 43239 · 2 times at 2 providers');
+  await expect(scope.locator('.row-aside')).toHaveText('$262.00 to $905.00');
+  await scope.locator('a').first().click();
+  await expect(page).toHaveURL(new RegExp(`#/costs\\?period=all&only=person%3A${SAM}&only=code%3ACPT%3A43239$`));
 
   const each = page.locator('.card', { hasText: 'What it cost each time' });
-  await expect(each.locator('.glance-answer')).toHaveText('$134.50 to $190.00 allowed');
-  await expect(each.locator('.row-title')).toHaveText(['Nov 20, 2026, Example Pediatrics', 'May 20, 2026, Example Health', 'Mar 10, 2025, Example Health']);
-  await expect(each.getByRole('img', { name: 'Nov 20, 2026, Example Pediatrics: billed $215.00, allowed $134.50' })).toBeVisible();
-  await expect(page.locator('.card', { has: page.locator('.card-head h2', { hasText: 'All years, everyone' }) }).locator('.glance-answer')).toHaveText('$108.00 your share');
+  await expect(each.locator('.glance-answer')).toHaveText('$262.00 to $905.00 allowed');
+  await expect(each.locator('.row')).toHaveCount(2);
 
   // Each time opens its claim.
-  await each.locator('.row').nth(1).locator('a').first().click();
-  await expect(page.locator('main h1')).toHaveText('Office visit and X-ray of the ankle');
+  await each.locator('.row', { hasText: 'Example Digestive Health' }).locator('a').first().click();
+  await expect(page.locator('main h1')).toHaveText('Upper endoscopy with biopsy');
   await page.goBack();
-  await page.getByRole('link', { name: 'Code: Office visit (CPT 99214). Remove this filter.' }).click();
-  await expect(page).toHaveURL(/#\/costs\?period=all$/);
+  await page.getByRole('link', { name: 'Code: Upper endoscopy with biopsy (CPT 43239). Remove this filter.' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/costs\\?period=all&only=person%3A${SAM}$`));
   await expect(page.locator('.card', { hasText: 'Same service, different prices' })).toBeVisible();
 });
 
@@ -169,11 +178,15 @@ test('a person’s costs, from their claims', async ({ page }) => {
   await expect(page).toHaveURL(/#\/costs$/);
 });
 
-test('choices that match nothing say so', async ({ page }) => {
-  await page.goto('./?demo#/costs?only=provider:nowhere');
+test('choices that match nothing say so, and everyone’s view takes no choice that names', async ({ page }) => {
+  await page.goto(`./?demo#/costs?only=person:${ROBIN}&only=provider:nowhere`);
   await expect(page.locator('main')).toContainText('No claim lines match these choices.');
   await page.getByRole('link', { name: 'Show every line' }).click();
-  await expect(page.locator('.card', { has: page.locator('.card-head h2', { hasText: 'This plan year, everyone' }) })).toBeVisible();
+  await expect(page.locator('.card', { has: page.locator('.card-head h2', { hasText: 'This plan year, Robin' }) })).toBeVisible();
+  // An old address with a provider on everyone's view shows everyone's totals.
+  await page.goto('./?demo#/costs?only=provider:nowhere');
+  await expect(page.locator('.card', { has: page.locator('.card-head h2', { hasText: 'This plan year, everyone' }) }).locator('.glance-answer')).toHaveText('$497.86 your share');
+  await expect(page.getByRole('link', { name: /Remove this filter/ })).toHaveCount(0);
 });
 
 test('a plan year set in Settings applies to the plans whose claims do not give one', async ({ page }) => {
