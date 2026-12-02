@@ -314,9 +314,15 @@ claim line in the folder: what was billed, what the plan allowed and paid,
 and your share, with its deductible, copay and coinsurance. A claim whose
 lines do not add up to its totals keeps the difference as a line of its own,
 "Not split by line", so a period's totals are always its claims'; a line the
-totals leave out counts nothing, and leaves no such line. On everyone's view the
-private lines of a claim that is listed are one line for each of their days,
-"Not shown here". It narrows to:
+totals leave out counts nothing, and leaves no such line.
+
+Everyone's view is totals that name nothing: the period's figures, month by
+month and person by person, private care counted as on Money. What would name
+a provider, a kind of care, a code or a claim (the breakdowns, the prices, the
+plan balances, the claims and the CSV) needs one person chosen: those rows
+would leave private claims out, and the total less the rows would be what is
+private. The plans and plan years it names come from the claims a shared
+screen may list. It narrows to:
 - a period: this or last plan year, a calendar year, or every year. A plan
   year starts on the day the plan's claims give for it (the benefit period an
   ExplanationOfBenefit prints, `fields.benefit_period` in the index, when it
@@ -325,8 +331,10 @@ private lines of a claim that is listed are one line for each of their days,
   that is the day a coverage took effect, which can fall mid-year (a new
   job, say). A calendar year counts care by the day it was given, not the day
   it was paid;
-- a person, a provider, a kind of care, a month, or one billing code. Each
-  is a link from the chart or the breakdown, so back undoes one.
+- a person, a provider, a kind of care, a month, or one billing code; on
+  everyone's view, a person or a month, and an address with another choice
+  shows everyone's totals. Each is a link from the chart or the breakdown,
+  so back undoes one.
 
 The address keeps every choice: `period=` is `plan`, `plan-1`, a year
 (`2025`) or `all`; `by=` (the breakdown) is `person`, `provider` or
@@ -930,8 +938,8 @@ dropped from the address.
   charged, what the network took off and what the plans paid, from the
   claims' own lines. Bills to act on come next, then each person's
   deductible and out-of-pocket limit as their plan printed it on its newest
-  claim, a month chart whose months open the calendar, the biggest costs
-  by visit, and where the network took off most. Any period the costs screen offers can be chosen;
+  claim, a month chart whose months open the calendar, and on a person's
+  Money the biggest costs by visit and where the network took off most. Any period the costs screen offers can be chosen;
   deductibles show for a plan year only. **Where the money went**
   (`#/money/events`) lists every visit of the period by network price, by
   your share, or by what the network took off (`?sort=discount`), with the
@@ -941,10 +949,10 @@ dropped from the address.
   the discount look smaller. The visits and fills left out are counted
   under the list. Totals, months and limits count private care without naming
   it: everyone's view gives no claim's day for a limit, and no row for a plan
-  that only private claims name. Its lists leave private visits off. Costs
-  (`#/costs`), which names every claim it adds up, leaves private claims out of
-  its totals too on everyone's view, and always says so; one person's counts
-  theirs.
+  that only private claims name. Everyone's Money lists no visits, and Where
+  the money went asks for a person: a list without the private visits, under
+  totals with them, would show what they cost. Costs (`#/costs`) counts the
+  same way, and lists only one person's.
 - **Bills** (`#/money/bills`, from Home, Money and each visit's bills): the
   open bills that ask what their claims say you owe, due date first; those
   to check before paying; the shares the claims say you owe with no bill or
@@ -1229,12 +1237,11 @@ dropped from the address.
   total or doctor's sheet. A statement whose first paper is in error is its
   next copy's, and a study has no report of one. Results, a test's page,
   conditions, allergies and medicines (on Health and the sheet for a doctor
-  too), immunizations, Papers, the claims under Costs, the calendar's list, a
-  visit and search say how many they leave out ("1 entered in error, not
-  shown"), on everyone's view of those that are not private (medrec's private
-  list names those too). Costs also leaves out a claim of a private visit, as
-  it does of those that stand, and one whose visit is not there to judge; the
-  calendar counts only visits that are not private. Bills says so of bills,
+  too), immunizations, Papers, a person's claims under Costs, the calendar's
+  list, a visit and search say how many they leave out ("1 entered in error,
+  not shown"), on everyone's view of those that are not private (medrec's
+  private list names those too). Everyone's Costs lists no claims, so it
+  counts none; the calendar counts only visits that are not private. Bills says so of bills,
   with how many have a payment the household marked, and which, since money may
   be owed back. One opened by its id says that it is entered in error, what
   each source says and when that was read, and what the household decided of
@@ -1327,7 +1334,8 @@ page count. Papers took the place of each person's list of documents. A
   a line that is the same whether or not anything is private, and so is every
   other word there about an item that is private whole: a list reads as it would
   without those items in the folder, and an empty one always says that nothing
-  is listed. Only Money's totals, months and limits count them. An open item
+  is listed. Only the totals, months and limits of Money and Costs count them,
+  and neither lists anything beside them on everyone's view. An open item
   with a private part is the exception: it says how much it leaves out, and its
   amounts count, in Costs too (below). A share that a private payment went
   toward is left off shared screens altogether, rather than asked for again
@@ -1360,8 +1368,8 @@ page count. Papers took the place of each person's list of documents. A
   is expected) where that differs, and a shared screen goes by it. Where the app
   groups the records itself, a shared screen goes by the lines that are left for
   a visit's kind and what its claims were for, and the app counts the services
-  left out. Amounts stay, on their days: in Costs a claim's private lines are
-  one line for each day, "Not shown here". The app judges no line. A list that
+  left out. Amounts stay, on their days: where a shared screen lists a claim,
+  its private lines are one line for each day, "Not shown here". The app judges no line. A list that
   its places are not of shows nothing of itself. Neither does a person's text
   where the `text.json` read, by its own MD5 (`src/md5.ts`), is not the one the
   list was made from: everyone's search says so. Their own pages show all of it,
@@ -1395,8 +1403,8 @@ page count. Papers took the place of each person's list of documents. A
   that writes the folder if it stays.
 
   The app says this is discretion, not security: everyone the Drive folder
-  is shared with can still read the files. Money's totals count private care
-  without naming it, and the Sources screen names every sign-in, a private
+  is shared with can still read the files. The totals of Money and Costs
+  count private care without naming it, and the Sources screen names every sign-in, a private
   one's practice included.
 - **When `views.json` can't be used.** A `views.json` that does not read, or
   one in a layout newer than the app knows whose `reader` is one the app

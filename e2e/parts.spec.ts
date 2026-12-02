@@ -46,12 +46,6 @@ test('a shared screen says how much it leaves out of a visit, a claim and a pape
   await go(page, '#/');
   await expect(main(page)).toContainText('Recently');
   await none();
-  await go(page, '#/money/events');
-  await expect(main(page).locator('.row', { hasText: '1 service not shown' }).first()).toBeVisible();
-  await none();
-  await go(page, '#/costs?period=all');
-  await expect(main(page).locator('.row', { hasText: CLAIM_SAYS }).first()).toBeVisible();
-  await none();
   await go(page, '#/search?q=billing');
   await expect(main(page).locator('.row', { hasText: '1 line not shown' }).first()).toBeVisible();
   await none();
@@ -72,7 +66,8 @@ test('a claim in error is counted in everyone’s costs by what is left of it', 
   );
   await lay(page, wrong);
   const said = '1 entered in error, not shown.';
-  for (const [only, there] of [['category:imaging', false], ['category:other', true], [`category:imaging&only=person:${ROBIN}`, true]] as const) {
+  // Everyone's costs take no kind of care, and list no claims; Robin's own count it by all of it.
+  for (const [only, there] of [['category:imaging', false], ['category:other', false], [`category:imaging&only=person:${ROBIN}`, true]] as const) {
     await go(page, `#/costs?period=all&only=${only}`);
     await expect(main(page)).toContainText('Costs');
     await (there ? expect(main(page), only).toContainText(said) : expect(main(page), only).not.toContainText('entered in error'));
@@ -218,7 +213,7 @@ test('a diagnosis is marked in its claim’s details too, by its published title
 
 test('what is left out fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  for (const path of ['#/calendar?view=list', '#/costs?period=all', '#/money/events', '#/search?q=billing', `#/p/${ROBIN}/r/${CLAIM}`]) {
+  for (const path of ['#/calendar?view=list', '#/search?q=billing', `#/p/${ROBIN}/r/${CLAIM}`]) {
     await go(page, path);
     await expect(main(page)).toContainText(/not shown|Not on shared screens/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);

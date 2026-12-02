@@ -112,19 +112,15 @@ test('the year: what care cost, the bills to act on, deductibles, the months and
   await expect(deductible.locator('.row').getByRole('link')).toHaveCount(0);
   await expect(card(page, /^Out-of-pocket limit$/).locator('.row-aside')).toHaveText(['$1,356.10 of $4,000.00', '$354.90 of $3,000.00', '$30.00 of $3,000.00']);
 
-  // Totals count the private visit; the biggest costs leave it off.
-  const biggest = card(page, /^Biggest costs$/);
-  await expect(biggest.locator('.row-title')).toHaveText(['Hospital visit · Example Endoscopy Center', 'Office visit · Example Health Main Clinic', 'Office visit · Example Pediatrics', 'Office visit · Example Health Main Clinic', 'Lab tests · Example Lab']);
-  await expect(biggest.locator('.row-aside').first()).toHaveText('$1,239.00');
-  await expect(page.locator('.private-line')).toHaveText('Totals, months and limits count everyone’s care without naming any. Private items are never in the lists here. Each shows on its person’s own Money.');
+  // Totals count the private visit. Everyone's view lists no visits: a list without it, under totals with it, would show what it cost.
+  await expect(card(page, /^Biggest costs$/)).toHaveCount(0);
+  await expect(card(page, /^Where the network took off most$/)).toHaveCount(0);
+  await expect(page.locator('.private-line')).toHaveText('Totals, months and limits count everyone’s care, private care too, without naming any. Choose a person to see their visits and claims.');
+  await expect(page.getByRole('link', { name: 'Costs by month and by person' })).toHaveAttribute('href', '#/costs');
 
   // A month of the chart opens it in the calendar.
   await page.locator('.cost-col[aria-label^="Sep 2026"]').click();
   await expect(page).toHaveURL(/#\/calendar\?month=2026-09$/);
-  await page.goBack();
-
-  await biggest.locator('a.row-main').first().click();
-  await expect(page.locator('.event h1')).toContainText('Hospital visit');
   await page.goBack();
 
   // Last plan year: its own figures, and its own deductibles.
@@ -136,44 +132,57 @@ test('the year: what care cost, the bills to act on, deductibles, the months and
   await expect(card(page, /^Deductible$/)).toHaveCount(0);
   await expect(page.getByText('Deductibles and out-of-pocket limits run by plan year.')).toBeVisible();
 
-  // On Sam's own year, the claim is dated and linked.
+  // On Sam's own year, the claim is dated and linked, and the biggest costs are listed.
   await open(page, `#/money?who=${SAM}`);
   await expect(card(page, /^Deductible$/).getByRole('link', { name: 'the claim for Nov 3, 2026' })).toBeVisible();
+  const biggest = card(page, /^Biggest costs$/);
+  await expect(biggest.locator('.row-title').first()).toHaveText('Hospital visit · Example Endoscopy Center');
+  await expect(biggest.locator('.row-aside').first()).toHaveText('$1,239.00');
+  await expect(page.locator('.private-line')).toHaveCount(0);
+  await biggest.locator('a.row-main').first().click();
+  await expect(page.locator('.event h1')).toContainText('Hospital visit');
 });
 
 test('where the money went lists every visit by price or by your share, fills as one line', async ({ page }) => {
-  await open(page, '#/money');
-  await page.getByRole('link', { name: 'Where the money went: all 10, by price, by your share or by what the network took off' }).click();
-  await expect(page).toHaveURL(/#\/money\/events$/);
+  // Everyone's visits are one person's at a time.
+  await open(page, '#/money/events');
   await expect(page.locator('main h1')).toHaveText('Where the money went');
+  await expect(page.locator('.money-events')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('Choose a person to see their visits, by price, by their share or by what the network took off.');
+  await expect(page.locator('.private-line')).toHaveText('Totals, months and limits count everyone’s care, private care too, without naming any. Choose a person to see their visits and claims.');
+
+  await page.getByRole('group', { name: 'Whose money' }).getByRole('link', { name: 'Robin' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/money/events\\?who=${ROBIN}$`));
   const list = page.locator('.money-events');
-  await expect(list.locator('.row-title')).toHaveText(['Hospital visit · Example Endoscopy Center', 'Office visit · Example Health Main Clinic', 'Office visit · Example Pediatrics', 'Office visit · Example Health Main Clinic', 'Lab tests · Example Lab', 'Lab tests · Example Lab', 'Lab tests · Example Lab', '3 prescription fills']);
+  await expect(list.locator('.row').last().locator('.row-title')).toHaveText('3 prescription fills');
   await expect(list.locator('.row').last().locator('.row-meta')).toHaveText('Example Pharmacy · paid at the counter');
 
   await page.getByRole('group', { name: 'Order by' }).getByRole('link', { name: 'Your share' }).click();
-  await expect(page).toHaveURL(/#\/money\/events\?sort=share$/);
-  await expect(list.locator('.row-aside').first()).toHaveText('$213.90');
+  await expect(page).toHaveURL(new RegExp(`#/money/events\\?who=${ROBIN}&sort=share$`));
 
   // Sam's own list has the private visit, marked, and keeps the order.
   await page.getByRole('group', { name: 'Whose money' }).getByRole('link', { name: 'Sam' }).click();
   await expect(page).toHaveURL(new RegExp(`#/money/events\\?who=${SAM}&sort=share$`));
+  await expect(list.locator('.row-aside').first()).toHaveText('$213.90');
   const clinic = list.locator('.row', { hasText: 'Clinic visit' });
   await expect(clinic.locator('.chip')).toHaveText('Private');
   await expect(clinic.locator('.row-aside')).toHaveText('$20.00');
 });
 
 test('the year shows where the network took off most, and the list orders every visit by it', async ({ page }) => {
-  await open(page, '#/money');
+  await open(page, `#/money?who=${SAM}`);
   const cuts = card(page, /^Where the network took off most$/);
-  await expect(cuts.locator('.row-title')).toHaveText(['Hospital visit · Example Endoscopy Center', 'Lab tests · Example Lab', 'Office visit · Example Health Main Clinic']);
-  await expect(cuts.locator('.cost-off')).toHaveText(['$2,141.00 off $3,380.00 charged, 63%', '$177.70 off $248.00 charged, 72%', '$143.60 off $412.00 charged, 35%']);
+  await expect(cuts.locator('.row-title').first()).toHaveText('Hospital visit · Example Endoscopy Center');
+  await expect(cuts.locator('.cost-off').first()).toHaveText('$2,141.00 off $3,380.00 charged, 63%');
   await expect(cuts.getByText('a provider in the plan’s network does not bill you the rest')).toBeVisible();
 
   await cuts.getByRole('link', { name: 'Every visit, by what the network took off' }).click();
-  await expect(page).toHaveURL(/#\/money\/events\?sort=discount$/);
+  await expect(page).toHaveURL(new RegExp(`#/money/events\\?who=${SAM}&sort=discount$`));
   await expect(page.getByRole('group', { name: 'Order by' }).getByRole('link', { name: 'Network discount' })).toHaveAttribute('aria-current', 'page');
   const list = page.locator('.money-events');
-  await expect(list.locator('.row-aside')).toHaveText(['$2,141.00', '$177.70', '$143.60', '$123.60', '$113.90', '$69.30', '$67.50', /^\$/]);
+  await expect(list.locator('.row-aside').first()).toHaveText('$2,141.00');
+  // Robin's fills are one line, ordered by what the network took off them too.
+  await open(page, `#/money/events?who=${ROBIN}&sort=discount`);
   await expect(list.locator('.row').last().locator('.row-title')).toHaveText('3 prescription fills');
   await expect(list.locator('.row').last().locator('.cost-off')).toHaveText(/ off \$[\d.,]+ charged, \d+%$|^Nothing off the /);
 });
