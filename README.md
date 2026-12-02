@@ -660,7 +660,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.20 (`follows` in
+- The app follows medrec's contract up to 0.9.21 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -687,7 +687,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.20"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.21"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -742,7 +742,7 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   labels, as it is. Every National Provider Identifier in the sample and these
   begins with 0, which CMS never issues. The scripts
   delete nothing: medrec works in a new temporary folder, and a file no longer
-  part of a case is named for a person to remove. CI runs all thirteen scripts.
+  part of a case is named for a person to remove. CI runs every one of these scripts, for each release named.
   `test/fixtures/messages/` is what medrec 0.9.14 writes of invented records
   with a portal's messages, by `node scripts/message-fixtures.mjs` with
   `MEDREC` set to that release.
@@ -764,6 +764,10 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   visits and claims and a read of the household's card: a charge that pays a
   visit's share, one that pays a visit marked private, and one both people's
   visits fit, by `node scripts/card-fixtures.mjs` with `MEDREC` set to that
+  release. `test/fixtures/viewers-0921/` is what medrec 0.9.21 writes of the
+  same people's visits and claims, one visit marked private, with Ash seeing
+  everything and Bea by the private rules, each with an invented Google
+  account, by `node scripts/viewer-fixtures.mjs` with `MEDREC` set to that
   release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its

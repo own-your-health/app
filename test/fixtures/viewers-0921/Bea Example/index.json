@@ -1,0 +1,350 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "rev": 3,
+  "documents": [],
+  "records": [
+    {
+      "id": "r_uq67qddqtvexy63fhpyp",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-09-10",
+      "date": "2026-09-10",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-09-10T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Health",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Checkup",
+        "period": {
+          "start": "2026-09-10T14:00:00Z",
+          "end": "2026-09-10T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-e03a9316",
+            "last_updated": "2026-09-10T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/Encounter/encounter-e03a9316.json",
+          "filed_by": "medrec 0.9.21"
+        }
+      ]
+    },
+    {
+      "id": "r_qq7xrqarogt4deuxa676",
+      "kind": "claim",
+      "key": "claim|id|https://plan.example.org/r4|exampleplan|example-plan|explanationofbenefit-91ec79b5|2026-09-10",
+      "date": "2026-09-10",
+      "code": {
+        "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+        "code": "professional",
+        "display": "Professional"
+      },
+      "display": "Office visit · Example Health",
+      "status": "active",
+      "fields": {
+        "when": "2026-09-10",
+        "provider": "Example Health",
+        "insurer": "Example Plan",
+        "outcome": "complete",
+        "billable_period": {
+          "start": "2026-09-10",
+          "end": "2026-09-10"
+        },
+        "total": [
+          {
+            "category": "Submitted Amount",
+            "amount": {
+              "amount": "150",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Eligible Amount",
+            "amount": {
+              "amount": "130",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Benefit Amount",
+            "amount": {
+              "amount": "105",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Deductible",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Copay",
+            "amount": {
+              "amount": "25",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Coinsurance",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Member liability",
+            "amount": {
+              "amount": "25",
+              "currency": "USD"
+            }
+          }
+        ],
+        "payment": {
+          "amount": "105",
+          "currency": "USD"
+        },
+        "type": "Professional",
+        "use": "claim",
+        "category": "visit",
+        "amounts": {
+          "billed": {
+            "amount": "150",
+            "currency": "USD"
+          },
+          "allowed": {
+            "amount": "130",
+            "currency": "USD"
+          },
+          "plan_paid": {
+            "amount": "105",
+            "currency": "USD"
+          },
+          "deductible": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "copay": {
+            "amount": "25",
+            "currency": "USD"
+          },
+          "coinsurance": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "you_owe": {
+            "amount": "25",
+            "currency": "USD"
+          }
+        },
+        "items": [
+          {
+            "sequence": 1,
+            "category": "visit",
+            "amounts": {
+              "billed": {
+                "amount": "150",
+                "currency": "USD"
+              },
+              "allowed": {
+                "amount": "130",
+                "currency": "USD"
+              },
+              "plan_paid": {
+                "amount": "105",
+                "currency": "USD"
+              },
+              "deductible": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "copay": {
+                "amount": "25",
+                "currency": "USD"
+              },
+              "coinsurance": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "you_owe": {
+                "amount": "25",
+                "currency": "USD"
+              }
+            },
+            "service": {
+              "system": "http://www.ama-assn.org/go/cpt",
+              "code": "99213",
+              "display": "Office visit"
+            },
+            "serviced": "2026-09-10",
+            "quantity": {
+              "value": 1,
+              "unit": null
+            },
+            "net": {
+              "amount": "150",
+              "currency": "USD"
+            },
+            "adjudication": [
+              {
+                "category": "Submitted Amount",
+                "amount": {
+                  "amount": "150",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Eligible Amount",
+                "amount": {
+                  "amount": "130",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Benefit Amount",
+                "amount": {
+                  "amount": "105",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Deductible",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Copay",
+                "amount": {
+                  "amount": "25",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Coinsurance",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Member liability",
+                "amount": {
+                  "amount": "25",
+                  "currency": "USD"
+                },
+                "reason": null
+              }
+            ],
+            "records": [
+              "r_uq67qddqtvexy63fhpyp"
+            ]
+          }
+        ],
+        "visit": "r_uq67qddqtvexy63fhpyp"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "exampleplan",
+            "cli_version": "0.3.0",
+            "organization_id": "example-plan",
+            "fhir_base": "https://plan.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "ExplanationOfBenefit",
+            "id": "explanationofbenefit-91ec79b5",
+            "last_updated": "2026-09-10T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/exampleplan-example-plan/ExplanationOfBenefit/explanationofbenefit-91ec79b5.json",
+          "filed_by": "medrec 0.9.21"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_6vouhijehfmxppkbcugp",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "e511f101ce62acb6f5a792e902e99f9547c66710cc3a918e941bbe337a4c7f11",
+      "stream_bytes": 1248,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "Encounter": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    },
+    {
+      "id": "i_srpljrvdtr477nrksgol",
+      "source_dir": "Bea Example/Records/exampleplan-example-plan",
+      "stream_sha256": "9f34ecce1ee568e6636131b76ed625b93ae8e4dd76bf65267194bb10c8c8efc6",
+      "stream_bytes": 3899,
+      "cli": "exampleplan",
+      "cli_version": "0.3.0",
+      "organization": "example-plan",
+      "patient_id": "pat-7e74746a",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "ExplanationOfBenefit": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

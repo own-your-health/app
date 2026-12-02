@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Store } from '../src/data/store';
 import { leavesPrivate, parseViewers, seesEverything, seesOf, setSees } from '../src/model/viewer';
-import { cardFiles, folderOf } from './helpers';
+import { knownArea } from '../src/model/private';
+import { sharedEvents, shown } from '../src/next/calendar';
+import { folderOf, viewerFiles } from './helpers';
 
 const account = (email: string) => ({ provider: 'google', email });
 
@@ -35,23 +37,30 @@ describe('viewers', () => {
   });
 });
 
-describe('a folder read for an account', () => {
+describe('a folder medrec 0.9.21 wrote, read for an account', () => {
   afterEach(() => setSees('private-rules'));
 
   const opened = async (signedIn: string | undefined) => {
-    const files = cardFiles();
-    const views = JSON.parse(files['views/views.json']!);
-    const ash = Object.keys(views.people)[0]!;
-    views.viewers = { [ash]: { sees: 'everything', accounts: [account('ash@example.com')] } };
-    const store = new Store(folderOf({ ...files, 'views/views.json': JSON.stringify(views) }));
+    const store = new Store(folderOf(viewerFiles()));
     store.account = signedIn;
     await store.load();
-    return [store.sees, seesEverything()];
+    return store;
   };
 
-  it('sees everything when the account is that of a person who does, and by the rules otherwise', async () => {
-    expect(await opened('Ash@example.com')).toEqual(['everything', true]);
-    expect(await opened('other@example.com')).toEqual(['private-rules', false]);
-    expect(await opened(undefined)).toEqual(['private-rules', false]);
+  it('sees everything as Ash, whatever the letters’ case, and by the rules as Bea, as nobody’s account, and signed out', async () => {
+    expect([(await opened('ASH@example.com')).sees, seesEverything()]).toEqual(['everything', true]);
+    for (const other of ['bea@example.com', 'other@example.com', undefined]) expect([(await opened(other)).sees, seesEverything()], String(other)).toEqual(['private-rules', false]);
+  });
+
+  it('gives Ash everyone’s view with Ash’s private visit in it, marked, and Bea the view without it', async () => {
+    const shared = async (who: string) => {
+      const store = await opened(who);
+      const ash = store.household.people.find((p) => p.name === 'Ash Example')!.id;
+      return sharedEvents(store.household, (id) => store.index(id), '2026-11-29')
+        .filter((x) => x.person.id === ash && x.event.start.startsWith('2026-11-12'))
+        .map((x) => [shown([x], undefined, false).events.length, knownArea(x.private)]);
+    };
+    expect(await shared('ash@example.com')).toEqual([[1, 'household']]);
+    expect(await shared('bea@example.com')).toEqual([[0, 'household']]);
   });
 });

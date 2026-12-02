@@ -1,13 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CLIENT, FakeGoogle, FOLDER_NAME, USER } from './fake-google';
-import { privateCase } from '../test/helpers';
-import { ROBIN, SAM } from '../test/sample';
+import { CLIENT, FakeGoogle, FOLDER_NAME } from './fake-google';
+import { viewerFiles } from '../test/helpers';
 
-// Who is looking (medrec 0.9.21's `viewers` in views.json): a signed-in
-// account whose person sees everything has every item on every screen, each
-// private one marked, with nothing left off. The folder is the sample with the
-// household's marks (scripts/private-fixtures.mjs), which make Sam's Sep 2026
-// endoscopy at Example Endoscopy Center private.
+// Who is looking, as medrec 0.9.21 writes it (scripts/viewer-fixtures.mjs):
+// Ash sees everything, signing in as ash@example.com, and Bea sees by the
+// private rules, as bea@example.com. The household marked Ash's Nov 12 visit
+// for a cough private. The folder is laid over the stand-in Drive's.
 
 let problems: string[] = [];
 let google: FakeGoogle;
@@ -18,13 +16,10 @@ test.beforeEach(async ({ page, context }) => {
     if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text());
   });
   page.on('pageerror', (e) => problems.push(String(e)));
-  await page.clock.setFixedTime(new Date('2026-11-22T20:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-11-29T20:00:00Z'));
   google = new FakeGoogle();
   await google.install(context);
-  for (const [path, content] of Object.entries(privateCase('marked'))) {
-    if (content === null) google.removeAsMac(path);
-    else google.writeAsMac(path, content);
-  }
+  for (const [path, content] of Object.entries(viewerFiles())) google.writeAsMac(path, content);
 });
 
 test.afterEach(() => {
@@ -32,20 +27,15 @@ test.afterEach(() => {
   expect(google.strays).toEqual([]);
 });
 
-const PRIVATE = 'Example Endoscopy Center';
 const main = (page: Page) => page.locator('main');
+const NOV = '#/calendar?month=2026-11';
+const PRIVATE_ROW = (page: Page) => main(page).locator('.row', { has: page.locator('.chip', { hasText: 'Private' }) });
 
-/** views.json with whom each person's accounts are, and what each sees. */
-function viewers(of: Record<string, { sees: string; email?: string }>): void {
-  const views = JSON.parse(google.read('views/views.json')!) as Record<string, unknown>;
-  views.viewers = Object.fromEntries(Object.entries(of).map(([pid, v]) => [pid, { sees: v.sees, accounts: v.email ? [{ provider: 'google', email: v.email }] : [] }]));
-  google.writeAsMac('views/views.json', JSON.stringify(views));
-}
-
-async function signIn(page: Page): Promise<void> {
+async function signInAs(page: Page, email: string): Promise<void> {
+  google.chooses = { displayName: 'Someone Example', emailAddress: email };
   await page.goto(`./?client=${CLIENT}`);
   await page.locator('.row', { hasText: FOLDER_NAME }).getByRole('button', { name: 'Open' }).click();
-  await expect(page.locator('.signin-notice')).toBeVisible();
+  await expect(main(page).getByRole('heading').first()).toBeVisible();
 }
 
 const go = async (page: Page, hash: string) => {
@@ -53,30 +43,23 @@ const go = async (page: Page, hash: string) => {
   await expect(main(page).getByRole('heading').first()).toBeVisible();
 };
 
-test('an account whose person sees everything has every item on everyone’s screens, each private one marked', async ({ page }) => {
+test('the account of a person who sees everything has every item on everyone’s screens, each private one marked', async ({ page }) => {
   // Matched whatever the letters' case.
-  viewers({ [ROBIN]: { sees: 'everything', email: USER.emailAddress.toUpperCase() }, [SAM]: { sees: 'private-rules' } });
-  await signIn(page);
-  await go(page, '#/calendar?month=2026-09');
-  const visit = main(page).locator('.row', { hasText: PRIVATE }).first();
-  await expect(visit).toBeVisible();
-  await expect(visit.locator('.chip', { hasText: 'Private' })).toBeVisible();
+  await signInAs(page, 'Ash@Example.com');
+  await go(page, NOV);
+  await expect(PRIVATE_ROW(page)).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Show private events' })).toHaveCount(0);
-  await go(page, '#/papers');
-  await expect(main(page).locator('.row', { hasText: `Statement from ${PRIVATE}` }).locator('.chip', { hasText: 'Private' })).toBeVisible();
-  await go(page, '#/money/bills');
-  await expect(main(page)).toContainText(PRIVATE);
-  // Everyone's Costs breaks down by provider again, and lists the claims.
-  await go(page, '#/costs');
+  // Everyone's Costs breaks down by provider again, lists the claims, the private one marked, and has its CSV.
+  await go(page, '#/costs?period=2026');
   await expect(main(page).getByRole('group', { name: 'Break down by' })).toContainText('Provider');
-  await expect(main(page)).toContainText(PRIVATE);
+  await expect(PRIVATE_ROW(page)).toHaveCount(1);
   await expect(main(page).getByRole('button', { name: 'Download CSV' })).toBeVisible();
   // Everyone's Money lists the visits.
-  await go(page, '#/money');
-  await expect(main(page).locator('.card', { has: page.locator('h2', { hasText: 'Biggest costs' }) })).toBeVisible();
-  // Search finds them, marked.
-  await go(page, `#/search?q=${encodeURIComponent('endoscopy')}`);
-  await expect(main(page).locator('.row .chip', { hasText: 'Private' }).first()).toBeVisible();
+  await go(page, '#/money/events');
+  await expect(PRIVATE_ROW(page)).toHaveCount(1);
+  // Search finds it, marked.
+  await go(page, `#/search?q=${encodeURIComponent('cough')}`);
+  await expect(PRIVATE_ROW(page).first()).toBeVisible();
   // No screen says that private items are left off.
   for (const hash of ['#/', '#/calendar?view=list', '#/money', '#/money/bills', '#/papers', '#/health', '#/costs', '#/updates']) {
     await go(page, hash);
@@ -87,18 +70,20 @@ test('an account whose person sees everything has every item on everyone’s scr
   await expect(main(page)).toContainText('Shown to you on every screen, each marked Private.');
 });
 
-for (const [name, of] of [
-  ['a person who sees by the private rules', { [ROBIN]: { sees: 'private-rules', email: USER.emailAddress } }],
-  ['nobody', { [SAM]: { sees: 'everything', email: 'someone.else@example.com' } }],
+for (const [whose, email] of [
+  ['a person who sees by the private rules', 'bea@example.com'],
+  ['nobody', 'someone.else@example.com'],
 ] as const) {
-  test(`an account of ${name} has today’s shared screens`, async ({ page }) => {
-    viewers(of);
-    await signIn(page);
-    for (const hash of ['#/calendar?month=2026-09', '#/costs', '#/money/bills']) {
+  test(`the account of ${whose} has today’s shared screens`, async ({ page }) => {
+    await signInAs(page, email);
+    for (const hash of [NOV, '#/costs?period=2026', '#/money/events', `#/search?q=${encodeURIComponent('cough')}`]) {
       await go(page, hash);
-      await expect(main(page), hash).not.toContainText(PRIVATE);
+      await expect(PRIVATE_ROW(page), hash).toHaveCount(0);
     }
-    await go(page, '#/calendar?month=2026-09');
+    await go(page, NOV);
     await expect(page.getByRole('button', { name: 'Show private events' })).toBeVisible();
+    // The folder is read: Ash's October visit, not private, is listed.
+    await go(page, '#/calendar?month=2026-10');
+    await expect(main(page).locator('.row', { hasText: 'Ash' })).not.toHaveCount(0);
   });
 }
