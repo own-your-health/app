@@ -136,9 +136,10 @@ export function parseIndex(json: unknown, personId: string): PersonIndex {
     .filter(isObject)
     .filter((d) => isStr(d.id) && isStr(d.path) && isProvenance(d.provenance))
     .map((d) => said(d) as unknown as MedDocument);
+  // A watch's data (medrec 0.9.23 and later) is in its own view and nowhere else: no list, count or search reads it.
   const records = arr(json.records)
     .filter(isObject)
-    .filter((r) => isStr(r.id) && isStr(r.kind))
+    .filter((r) => isStr(r.id) && isStr(r.kind) && r.kind !== 'wearable')
     .map(
       (r) =>
         ({

@@ -660,7 +660,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.21 (`follows` in
+- The app follows medrec's contract up to 0.9.23 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -687,7 +687,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.21"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.9.23"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -768,7 +768,11 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   same people's visits and claims, one visit marked private, with Ash seeing
   everything and Bea by the private rules, each with an invented Google
   account, by `node scripts/viewer-fixtures.mjs` with `MEDREC` set to that
-  release.
+  release. `test/fixtures/wearables-0923/` is what medrec 0.9.23 writes of
+  two people's results and five weeks of one person's watch data (nights'
+  sleep and a nap, daily heart rate, blood oxygen and steps, weighings, two
+  of them on one day, walks), by `node scripts/wearable-fixtures.mjs` with
+  `MEDREC` set to that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1088,6 +1092,18 @@ dropped from the address.
   medicines). It prints on its own. Private items stay off everyone's view,
   which says so in one line, the same whether or not anything is private. The sheet leaves them off, and any doctor known only from them,
   until Include brings them back; leaving the sheet leaves them off again.
+- **Trends.** medrec 0.9.23 and later file a watch's or band's data from
+  googlehealth in `views/<person id>/wearables.json` (`src/model/wearables.ts`).
+  A person with any has **Trends** on their Health (`#/health/trends?who=`,
+  `&days=7`, `90` or `365`; 30 days by default), ending on the newest day it
+  has. Sleep, resting heart rate, heart-rate variability, blood oxygen, weight
+  and steps lead, each with its average, its latest value, a line over the
+  days and, folded, every value. A day's sleep counts every sleep on it, a
+  nap too; each weighing is its own reading. Anything else the watch gives is
+  listed by medrec's name. The watch's records (`kind` `wearable` in
+  `index.json`) are left out of every other list, count and search, as
+  medrec leaves them out of its other views. No private rule applies to them:
+  like anything about one person, they show to whoever opens that person.
 - **Names for codes.** medrec 0.9.4 and later give each person's conditions
   and claim diagnoses the published ICD-10-CM title of their code, in
   `views/<person id>/code-names.json` (`src/model/codeNames.ts`). The source's

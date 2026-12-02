@@ -1,0 +1,94 @@
+{
+  "schema": "medrec-household/v1",
+  "format": 1,
+  "folder_id": "f_xs2d7utu344ppkdlyul5",
+  "rev": 5,
+  "created_at": "2026-11-10T20:00:00Z",
+  "people": [
+    {
+      "id": "p_jaunclpuyoxnfg6a7jnu",
+      "name": "Ash Example",
+      "folder": "Ash Example",
+      "birth_date": "1980-02-14",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-65a1f47a",
+          "kind": "patient"
+        },
+        {
+          "source": "googlehealth:google-health",
+          "value": "pat-8078350e",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-10T20:00:00Z"
+    },
+    {
+      "id": "p_tdqufklbaaycrhuouihd",
+      "name": "Bea Example",
+      "folder": "Bea Example",
+      "birth_date": "1982-07-21",
+      "adult": true,
+      "identifiers": [
+        {
+          "source": "mychart:example-health",
+          "value": "pat-a22f7868",
+          "kind": "patient"
+        }
+      ],
+      "created_at": "2026-11-10T20:00:00Z"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "g_2uxm6e7dcq7if4gin4xa",
+      "name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4"
+    },
+    {
+      "id": "g_jqi6eakyouzowuh3yhyn",
+      "name": "Google Health",
+      "fhir_base": "https://health.googleapis.com/v4"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s_opi6gma6yljraopkvw7m",
+      "kind": "fhir",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-65a1f47a",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    },
+    {
+      "id": "s_gf354lklikf3xwnvl4lz",
+      "kind": "fhir",
+      "person": "p_tdqufklbaaycrhuouihd",
+      "cli": "mychart",
+      "organization": "example-health",
+      "organization_name": "Example Health",
+      "fhir_base": "https://fhir.example.org/r4",
+      "patient_id": "pat-a22f7868",
+      "patient_label": "Bea Example",
+      "last_pull": "2026-11-14T20:00:00Z"
+    },
+    {
+      "id": "s_i6pmh5nfthfrg4us23hv",
+      "kind": "device-api",
+      "person": "p_jaunclpuyoxnfg6a7jnu",
+      "cli": "googlehealth",
+      "organization": "google-health",
+      "organization_name": "Google Health",
+      "fhir_base": "https://health.googleapis.com/v4",
+      "patient_id": "pat-8078350e",
+      "patient_label": "Ash Example",
+      "last_pull": "2026-11-19T20:00:00Z"
+    }
+  ]
+}
