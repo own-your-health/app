@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_SHOWN_MS, ATTENTION, HEALTH_ORDER, isRecentAnswer, latestAnswered, needsAttention, needsPerson, sourceViews, type AnsweredRequest } from '../src/model/sources';
-import type { ErrorInfo, RefreshRequest } from '../src/model/types';
+import type { ErrorInfo, Gap, RefreshRequest } from '../src/model/types';
 import { clock } from '../src/ui/format';
-import { isMedrecOwnError, remedyCommand, requestAnswer, shownRemedy, signInWords } from '../src/ui/views/sources';
+import { gapText, isMedrecOwnError, remedyCommand, requestAnswer, shownRemedy, signInWords } from '../src/ui/views/sources';
 import { demo, sourceOf } from './demo-data';
 
 const NOW = new Date('2026-11-22T20:00:00Z');
@@ -30,6 +30,13 @@ describe('the answer to a refresh request', () => {
   it('counts each outcome when they differ', () => {
     expect(requestAnswer(answered({ all: true }, ['ok', 'ok', 'needs_person', 'skipped_interval']), names, NOW)).toBe(
       'Last refresh request 2 minutes ago: 2 loaded, 1 needed a person, 1 too soon after its last try',
+    );
+  });
+
+  it('says that a load left records out, and never the bare word', () => {
+    expect(requestAnswer(answered({ all: true }, ['partial']), names, NOW)).toBe('Last refresh request 2 minutes ago: loaded, some records missing');
+    expect(requestAnswer(answered({ all: true }, ['partial', 'ok', 'partial']), names, NOW)).toBe(
+      'Last refresh request 2 minutes ago: 2 loaded with some records missing, 1 loaded',
     );
   });
 
@@ -80,6 +87,34 @@ describe('the answer to a refresh request', () => {
     expect(requestAnswer(answered({ all: true }, [], 'No source of this request is set up for refresh.'), names, NOW)).toBe(
       'Last refresh request 2 minutes ago: No source of this request is set up for refresh.',
     );
+  });
+});
+
+describe('what the latest loads left out', () => {
+  const gap = (what: string[], attempts = 1): Gap => ({ since: '2026-11-22T17:00:00Z', attempts, skipped: what.length, what });
+
+  it('names the kinds, once each, and that the Mac asks again', () => {
+    expect(gapText(gap(['Binary', 'Observation?category=laboratory', 'Observation?category=vital-signs']), true, NOW)).toBe(
+      'The last load left out some files and test results: the site did not answer for them. The Mac asks again on its own.',
+    );
+    expect(gapText(gap(['Binary'], 3), false, NOW)).toBe('The last 3 loads, the first 3 hours ago, left out some files: the site did not answer for them.');
+  });
+
+  it('gives no name of a type it has no word for', () => {
+    expect(gapText(gap(['CarePlan', 'Goal', 'Immunization']), false, NOW)).toBe('The last load left out some vaccines and other records: the site did not answer for them.');
+    expect(gapText(gap(['Goal']), false, NOW)).toBe('The last load left out some records: the site did not answer for them.');
+    expect(gapText(gap([]), false, NOW)).toBe('The last load left out some records: the site did not answer for them.');
+  });
+
+  it('leaves the source among the loaded, with the import as its last load', () => {
+    const lab = sourceOf(household, 'Sam Example', 'labcorp');
+    const st = { ...status, sources: status.sources.map((s) => (s.source === lab.id ? { ...s, failures: 0, last_attempt: { ...s.last_attempt!, outcome: 'partial', error: null }, gap: gap(['Binary']) } : s)) };
+    const at = '2026-11-22T19:30:00Z';
+    const index = indexes.get(lab.person)!;
+    const run = { ...index.imports.find((i) => i.cli === 'labcorp')!, imported_at: at, records_added: 3 };
+    const filed = new Map(indexes).set(lab.person, { ...index, imports: [...index.imports, run] });
+    const v = sourceViews({ household, indexes: filed, status: st, pending: [], done: [], now: NOW }).find((x) => x.source.id === lab.id)!;
+    expect([v.health, v.lastLoad!.at, v.lastLoad!.added]).toEqual(['ok', at, 3]);
   });
 });
 

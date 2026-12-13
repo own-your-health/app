@@ -519,6 +519,13 @@ provider said nothing), and the app folds them under **Error details**. The
 app knows medrec's own error by that key, or by a `medrec …` command in its
 remedy, which a provider tool's own remedy never names.
 
+A load can file records while the site does not answer for others. medrec 0.9.25
+calls such a load `partial` and keeps in the source's status what is missing
+(`gap`: since when, how many loads in a row, how many reads, and their types,
+never an id). The source stays among the loaded ones, and its row and page say
+what the latest loads left out and that the Mac asks again. An answered request
+says "loaded, some records missing".
+
 Some member sites keep a sign-in for less than an hour, and nothing renews
 it, so the source loads only soon after someone signs in. medrec marks such a
 source in `_status/` (`sign_in.renews: false`), and where it has measured how

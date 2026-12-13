@@ -104,6 +104,32 @@ const wordless = () => {
   return { '_status/status.json': JSON.stringify(status) };
 };
 
+/** The sample's status, where the lab's last three loads filed records and its site did not answer for others. */
+const leftOut = () => {
+  const status = demoJson<{ sources: { source: string; cli: string; failures?: number; gap?: unknown; last_attempt?: { outcome: string; exit_code: number; error: unknown; started_at: string } }[] }>('_status/status.json');
+  const s = status.sources.find((x) => x.cli === 'labcorp')!;
+  s.failures = 0;
+  Object.assign(s.last_attempt!, { outcome: 'partial', exit_code: 0, error: null });
+  const since = new Date(Date.parse(s.last_attempt!.started_at) - 2 * 86_400_000).toISOString().replace('.000Z', 'Z');
+  s.gap = { since, attempts: 3, skipped: 4, what: ['Binary', 'Observation?category=laboratory'] };
+  const month = `_status/attempts/${s.last_attempt!.started_at.slice(0, 7)}.ndjson`;
+  const line = { schema: 'medrec-attempt/v1', source: s.source, person: 'p_aaaaaaaaaaaaaaaaaaaa', ...s.last_attempt, counts: { records_added: 2, records_updated: 0, records_unchanged: 40 } };
+  return { '_status/status.json': JSON.stringify(status), [month]: `${JSON.stringify(line)}\n` };
+};
+
+test('a load that left records out says so in the list, on the source and in its history', async ({ page }, info) => {
+  await lay(page, leftOut());
+  await page.goto('./?demo#/sources');
+  const row = page.locator('.card', { hasText: 'Other sources' }).locator('.row', { hasText: 'The last 3 loads' });
+  await expect(row.locator('.chip')).toHaveText('Loaded');
+  await expect(row).toContainText(/The last 3 loads, the first 2 days ago, left out some files and test results: the site did not answer for them\. The Mac asks again on its own\./);
+  await row.getByRole('link').first().click();
+  await expect(page.locator('.card .source-lines').first()).toContainText('left out some files and test results');
+  await expect(page.locator('.card', { hasText: 'Attempts' }).locator('.chip').first()).toHaveText('some records missing');
+  await expect(page.locator('main')).not.toContainText(/\bpartial\b/i);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/left-out-${info.project.name}.png`, fullPage: true });
+});
+
 test('the Sources screen lists every source and sign-in, and opens one', async ({ page }) => {
   await lay(page, wordless());
   await page.goto('./?demo');
