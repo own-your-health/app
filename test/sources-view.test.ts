@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ANSWER_SHOWN_MS, ATTENTION, HEALTH_ORDER, isRecentAnswer, latestAnswered, needsAttention, needsPerson, sourceViews, type AnsweredRequest } from '../src/model/sources';
 import type { ErrorInfo, Gap, RefreshRequest } from '../src/model/types';
 import { clock } from '../src/ui/format';
+import { leftOutNames } from '../src/model/gap';
 import { gapText, isMedrecOwnError, remedyCommand, requestAnswer, shownRemedy, signInWords } from '../src/ui/views/sources';
 import { demo, sourceOf } from './demo-data';
 
@@ -95,14 +96,26 @@ describe('what the latest loads left out', () => {
 
   it('names the kinds, once each, and that the Mac asks again', () => {
     expect(gapText(gap(['Binary', 'Observation?category=laboratory', 'Observation?category=vital-signs']), true, NOW)).toBe(
-      'The last load left out some files and test results: the site did not answer for them. The Mac asks again on its own.',
+      'The last load left out some files, test results and vital signs: the site did not answer for them. The Mac asks again on its own.',
     );
     expect(gapText(gap(['Binary'], 3), false, NOW)).toBe('The last 3 loads, the first 3 hours ago, left out some files: the site did not answer for them.');
   });
 
+  it('has a name for every type and search a provider’s tool can leave out', () => {
+    // From the sources of the released tools, 2026-12-12.
+    const types =
+      'Account AllergyIntolerance Appointment Binary CarePlan CareTeam ChargeItem Claim Communication Condition Coverage Device DiagnosticReport DocumentReference Encounter EpisodeOfCare ExplanationOfBenefit FamilyMemberHistory Goal Immunization Invoice List Location Media Medication MedicationAdministration MedicationDispense MedicationRequest NutritionOrder Observation Organization Patient PaymentReconciliation Practitioner PractitionerRole Procedure Provenance Questionnaire QuestionnaireResponse RelatedPerson ServiceRequest Specimen';
+    const reads =
+      'GetDocuments GetFiles GetForms GetForm conversations GetConversations GetConversationMessages GetVideoCalls patient/listPatientCycles patient/getPatientCurrentCycle patient/getPatientDocuments message/getMyMessage patient/getPatientMedicationInstructions patient/listPatientInHouseEmbryoInventory patient/listPatientOutsideEmbryoInventory patient/listPatientSpermInventory PPVisits/List PPLab/List PPEmbryology/List PPFiles/List PPMessaging/List PPHP/ListInstances PPHP/Instance PPCalendar/List PatientCCD Observation?data-type=steps';
+    expect(`${types} ${reads}`.split(' ').filter((w) => leftOutNames(w).length === 0)).toEqual([]);
+    expect(leftOutNames('constructor')).toEqual([]);
+    expect(['laboratory', 'vital-signs', 'social-history', 'survey'].map((c) => leftOutNames(`Observation?category=${c}`)[0])).toEqual(['test results', 'vital signs', 'social history', 'questionnaires']);
+    expect(gapText(gap(['AllergyIntolerance', 'Observation?category=vital-signs']), false, NOW)).toBe('The last load left out some allergies and vital signs: the site did not answer for them.');
+  });
+
   it('gives no name of a type it has no word for', () => {
-    expect(gapText(gap(['CarePlan', 'Goal', 'Immunization']), false, NOW)).toBe('The last load left out some vaccines and other records: the site did not answer for them.');
-    expect(gapText(gap(['Goal']), false, NOW)).toBe('The last load left out some records: the site did not answer for them.');
+    expect(gapText(gap(['Basic', 'Flag', 'Immunization']), false, NOW)).toBe('The last load left out some vaccines and other records: the site did not answer for them.');
+    expect(gapText(gap(['Basic']), false, NOW)).toBe('The last load left out some records: the site did not answer for them.');
     expect(gapText(gap([]), false, NOW)).toBe('The last load left out some records: the site did not answer for them.');
   });
 

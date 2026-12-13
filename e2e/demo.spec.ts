@@ -105,11 +105,11 @@ const wordless = () => {
 };
 
 /** The sample's status, where the lab's last three loads filed records and its site did not answer for others. */
-const leftOut = () => {
+const leftOut = (outcome = 'partial') => {
   const status = demoJson<{ sources: { source: string; cli: string; failures?: number; gap?: unknown; last_attempt?: { outcome: string; exit_code: number; error: unknown; started_at: string } }[] }>('_status/status.json');
   const s = status.sources.find((x) => x.cli === 'labcorp')!;
   s.failures = 0;
-  Object.assign(s.last_attempt!, { outcome: 'partial', exit_code: 0, error: null });
+  Object.assign(s.last_attempt!, { outcome, exit_code: 0, error: null });
   const since = new Date(Date.parse(s.last_attempt!.started_at) - 2 * 86_400_000).toISOString().replace('.000Z', 'Z');
   s.gap = { since, attempts: 3, skipped: 4, what: ['Binary', 'Observation?category=laboratory'] };
   const month = `_status/attempts/${s.last_attempt!.started_at.slice(0, 7)}.ndjson`;
@@ -128,6 +128,15 @@ test('a load that left records out says so in the list, on the source and in its
   await expect(page.locator('.card', { hasText: 'Attempts' }).locator('.chip').first()).toHaveText('some records missing');
   await expect(page.locator('main')).not.toContainText(/\bpartial\b/i);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/left-out-${info.project.name}.png`, fullPage: true });
+});
+
+test('a failed try after a load that left records out promises another try once', async ({ page }) => {
+  await lay(page, leftOut('failed'));
+  await page.goto('./?demo#/sources');
+  const row = page.locator('.row', { hasText: 'The last 3 loads' });
+  await expect(row).toContainText(/The last try, 3 hours ago, failed\. The Mac tries again on its own\./);
+  await expect(row).toContainText(/The last 3 loads, .* did not answer for them\./);
+  await expect(row).not.toContainText('asks again');
 });
 
 test('the Sources screen lists every source and sign-in, and opens one', async ({ page }) => {

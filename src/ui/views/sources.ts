@@ -9,6 +9,7 @@ import { clock, dateTime, duration, relative } from '../format';
 import type { ErrorInfo, Gap, Handled, Person } from '../../model/types';
 import type { Route } from '../router';
 import { called } from '../../model/people';
+import { leftOutWords } from '../../model/gap';
 
 export const HEALTH_TEXT: Record<SourceView['health'], [string, Tone]> = {
   needs_person: ['Needs a person', 'attention'],
@@ -49,30 +50,10 @@ export function loadText(v: SourceView, now: Date): string {
   return `Loaded ${relative(l.at, now)}${parts.length ? `: ${parts.join(', ')}` : ''}`;
 }
 
-/** FHIR types as the app names what a load left out; another is only "other records". */
-const LEFT_OUT: Record<string, string> = {
-  Appointment: 'appointments',
-  Binary: 'files',
-  Condition: 'conditions',
-  DiagnosticReport: 'reports',
-  DocumentReference: 'documents',
-  Encounter: 'visits',
-  ExplanationOfBenefit: 'claims',
-  Immunization: 'vaccines',
-  MedicationDispense: 'fills',
-  MedicationRequest: 'prescriptions',
-  Observation: 'test results',
-  Procedure: 'procedures',
-};
-
 /** What the latest loads left out, and that the Mac asks again: "The last load left out some documents: the site did not answer for them." */
 export function gapText(gap: Gap, again: boolean, now: Date): string {
-  const what = Array.isArray(gap.what) ? gap.what : [];
-  const named = [...new Set(what.map((w) => LEFT_OUT[String(w).split('?')[0]!]))].sort((a, b) => Number(!a) - Number(!b));
-  const kinds = named.length > 1 ? named.map((n) => n ?? 'other records') : named[0] ? [named[0]] : ['records'];
-  const list = kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds[kinds.length - 1]!}` : kinds[0]!;
   const loads = gap.attempts > 1 ? `The last ${gap.attempts} loads, the first ${relative(gap.since, now)},` : 'The last load';
-  return `${loads} left out some ${list}: the site did not answer for them.${again ? ' The Mac asks again on its own.' : ''}`;
+  return `${loads} left out some ${leftOutWords(Array.isArray(gap.what) ? gap.what : [])}: the site did not answer for them.${again ? ' The Mac asks again on its own.' : ''}`;
 }
 
 const OUTCOME_TEXT: Record<string, string> = {
@@ -217,7 +198,8 @@ export function sourceDetail(ctx: Ctx, v: SourceView, brief = false): Child[] {
     lines.push(h('div', { class: failed ? 'error-text' : undefined }, text));
     if ((st?.failures ?? 0) > 1) lines.push(h('div', { class: 'muted' }, `${st!.failures} failures in a row; the Mac waits longer before each new try`));
   }
-  if (st?.gap) lines.push(h('div', null, gapText(st.gap, st.auto && !st.paused && !ended && v.health !== 'awaits_sign_in', now)));
+  // A failed try above says already that the Mac tries again.
+  if (st?.gap) lines.push(h('div', null, gapText(st.gap, st.auto && !st.paused && !ended && v.health !== 'awaits_sign_in' && a?.outcome !== 'failed', now)));
   const byHand = v.health === 'awaits_sign_in';
   if (!brief && a?.error && a.outcome !== 'ok') lines.push(errorDetails(a.error, { commandAbove: (ended || byHand) && (!!np || (ended && !!remedyCommand(a.error))) }));
   const si = signInText(v);

@@ -523,8 +523,9 @@ A load can file records while the site does not answer for others. medrec 0.9.25
 calls such a load `partial` and keeps in the source's status what is missing
 (`gap`: since when, how many loads in a row, how many reads, and their types,
 never an id). The source stays among the loaded ones, and its row and page say
-what the latest loads left out and that the Mac asks again. An answered request
-says "loaded, some records missing".
+what the latest loads left out and, where the Mac will load the source again on
+its own, that it asks again. The kinds have the app's own names
+(`src/model/gap.ts`). An answered request says "loaded, some records missing".
 
 Some member sites keep a sign-in for less than an hour, and nothing renews
 it, so the source loads only soon after someone signs in. medrec marks such a
