@@ -6,9 +6,10 @@ import { headline, isRecentAnswer, needsAttention, needsPerson, NEEDS_PERSON, ty
 import { h, type Child } from '../dom';
 import { card, chip, command, empty, refreshControl, row, type Ctx, type Tone } from '../components';
 import { clock, dateTime, duration, relative } from '../format';
-import type { ErrorInfo, Handled, Person } from '../../model/types';
+import type { ErrorInfo, Gap, Handled, Person } from '../../model/types';
 import type { Route } from '../router';
 import { called } from '../../model/people';
+import { leftOutWords } from '../../model/gap';
 
 export const HEALTH_TEXT: Record<SourceView['health'], [string, Tone]> = {
   needs_person: ['Needs a person', 'attention'],
@@ -49,8 +50,15 @@ export function loadText(v: SourceView, now: Date): string {
   return `Loaded ${relative(l.at, now)}${parts.length ? `: ${parts.join(', ')}` : ''}`;
 }
 
+/** What the latest loads left out, and that the Mac asks again: "The last load left out some documents: the site did not answer for them." */
+export function gapText(gap: Gap, again: boolean, now: Date): string {
+  const loads = gap.attempts > 1 ? `The last ${gap.attempts} loads, the first ${relative(gap.since, now)},` : 'The last load';
+  return `${loads} left out some ${leftOutWords(Array.isArray(gap.what) ? gap.what : [])}: the site did not answer for them.${again ? ' The Mac asks again on its own.' : ''}`;
+}
+
 const OUTCOME_TEXT: Record<string, string> = {
   ok: 'loaded',
+  partial: 'loaded, some records missing',
   failed: 'failed',
   needs_person: 'needed a person',
   skipped_interval: 'not loaded, too soon after its last try',
@@ -181,7 +189,7 @@ export function sourceDetail(ctx: Ctx, v: SourceView, brief = false): Child[] {
     const lasts = st?.sign_in?.lasts_secs;
     lines.push(h('div', null, `Loads when someone signs in on the Mac.${lasts ? ` A sign-in to ${v.name} lasts about ${duration(lasts)}.` : ''}`));
     if (np && !brief) lines.push(h('div', { class: 'needs-person' }, h('div', null, 'To load it now, run this in a terminal on the Mac:'), command(np.command, ctx)));
-  } else if (a && a.outcome !== 'ok') {
+  } else if (a && a.outcome !== 'ok' && !(a.outcome === 'partial' && st?.gap)) {
     const failed = a.outcome === 'failed';
     const retries = !!st?.auto && !st.paused;
     const text = failed
@@ -190,6 +198,8 @@ export function sourceDetail(ctx: Ctx, v: SourceView, brief = false): Child[] {
     lines.push(h('div', { class: failed ? 'error-text' : undefined }, text));
     if ((st?.failures ?? 0) > 1) lines.push(h('div', { class: 'muted' }, `${st!.failures} failures in a row; the Mac waits longer before each new try`));
   }
+  // A failed try above says already that the Mac tries again.
+  if (st?.gap) lines.push(h('div', null, gapText(st.gap, st.auto && !st.paused && !ended && v.health !== 'awaits_sign_in' && a?.outcome !== 'failed', now)));
   const byHand = v.health === 'awaits_sign_in';
   if (!brief && a?.error && a.outcome !== 'ok') lines.push(errorDetails(a.error, { commandAbove: (ended || byHand) && (!!np || (ended && !!remedyCommand(a.error))) }));
   const si = signInText(v);
@@ -242,6 +252,7 @@ export function signInWords(views: SourceView[]): { text: string; route: Route }
 /** The shorter words for `n` sources with an outcome, counted among others ("2 too soon after their last tries"). */
 function counted(outcome: string, n: number): string {
   if (outcome === 'skipped_interval') return n === 1 ? 'too soon after its last try' : 'too soon after their last tries';
+  if (outcome === 'partial') return 'loaded with some records missing';
   if (outcome === 'skipped_paused') return 'paused';
   if (outcome === 'awaits_sign_in') return n === 1 ? 'waits for a sign-in' : 'wait for a sign-in';
   return OUTCOME_TEXT[outcome] ?? outcome.replace(/_/g, ' ');

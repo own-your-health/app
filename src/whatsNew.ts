@@ -10,6 +10,7 @@ export interface NewsEntry {
 }
 
 export const NEWS: readonly NewsEntry[] = [
+  { day: '2026-12-12', text: 'A source says what its latest loads left out when the site did not answer, with medrec 0.9.25 and later.' },
   { day: '2026-12-02', text: 'Trends shows a person’s sleep, heart rate, blood oxygen, weight and steps from their watch, with medrec 0.9.23 and later.' },
   { day: '2026-12-02', text: 'Someone medrec says sees everything has every item on every screen, private ones marked, with medrec 0.9.21 and later.' },
   { day: '2026-12-02', text: 'A visit paid by card shows the charge, with medrec 0.9.20 and later. A charge that fits more than one visit is worth a call.' },

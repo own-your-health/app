@@ -317,6 +317,8 @@ export type SignInState = 'ok' | 'expiring' | 'expired' | 'signed_out' | 'not_ne
 export type AttemptOutcome =
   | 'running'
   | 'ok'
+  /** Records were filed, and the site did not answer for others (medrec 0.9.25 and later). */
+  | 'partial'
   | 'failed'
   | 'needs_person'
   | 'skipped_interval'
@@ -396,6 +398,19 @@ export interface SourceStatus {
     counts?: ImportCounts;
     withheld_types?: string[];
   } | null;
+  /** What the latest loads left out because the site did not answer for it (medrec 0.9.25 and later); gone with the next `ok`. */
+  gap?: Gap | null;
+}
+
+export interface Gap {
+  /** When the first load of them started. */
+  since: string;
+  /** `partial` loads in a row. */
+  attempts: number;
+  /** How many reads the latest one left out. */
+  skipped: number;
+  /** FHIR types, or searches of one (`Observation?category=laboratory`): never an id. */
+  what: string[];
 }
 
 export interface RefreshStatus {

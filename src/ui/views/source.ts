@@ -11,6 +11,7 @@ import { importsFor } from '../../model/sources';
 
 const OUTCOME_TONE: Record<string, 'ok' | 'error' | 'attention' | 'muted' | 'running'> = {
   ok: 'ok',
+  partial: 'attention',
   failed: 'error',
   needs_person: 'attention',
   skipped_interval: 'muted',
@@ -46,7 +47,7 @@ function attemptRow(a: AttemptLine): HTMLElement {
           h('div', { class: 'row-meta' }, [a.trigger === 'request' ? 'Asked from the app' : a.trigger === 'manual' ? 'Run on the Mac' : 'Scheduled', counts].filter(Boolean).join(' · ')),
         ),
       ),
-      h('div', { class: 'row-aside' }, chip(a.outcome.replace(/_/g, ' '), OUTCOME_TONE[a.outcome] ?? 'muted')),
+      h('div', { class: 'row-aside' }, chip(a.outcome === 'partial' ? 'some records missing' : a.outcome.replace(/_/g, ' '), OUTCOME_TONE[a.outcome] ?? 'muted')),
     ),
     a.error ? errorDetails(a.error, { past: true }) : null,
   );
