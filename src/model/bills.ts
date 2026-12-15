@@ -159,7 +159,7 @@ export interface Applied {
   pending?: true;
 }
 
-/** A card charge medrec keeps as evidence of what was paid at a visit (`cards`, 0.9.20 and later). The card's digits are never read: no screen says them. */
+/** A card charge medrec keeps as evidence of what was paid at a visit (`cards`, 0.9.20 and later). */
 export interface CardCharge {
   /** Its id, `c_…`: what private.json names it by. */
   card: string;
@@ -177,6 +177,8 @@ export interface CardCharge {
   conflict?: true;
   otherPerson?: true;
   pending?: true;
+  /** The card's last four digits, for its person's own pages only. */
+  last4?: string;
 }
 
 /** A card charge that fits more than one visit or claim, or another person's visits too, and so paid none (`card_conflict`). */
@@ -341,8 +343,9 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
     const card = isObject(v) ? text(v.card) : undefined;
     if (!isObject(v) || !card) return [];
     const [provider, on, amount, sameAs] = [text(v.provider), text(v.on), moneyOf(v.amount, v.currency), text(v.same_as)];
+    const last4 = isObject(v.evidence) && typeof v.evidence.card_last4 === 'string' && /^\d{4}$/.test(v.evidence.card_last4) ? v.evidence.card_last4 : undefined;
     const paid = list(v.applied).flatMap((a): Applied[] => (isObject(a) ? [appliedOf(a, text(a.bill), undefined, text(a.event), moneyOf(a.amount, v.currency))] : []));
-    return [{ card, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), events: texts(v.events), applied: paid, ...(sameAs ? { sameAs } : {}), ...(v.conflict === true ? { conflict: true as const } : {}), ...(v.other_person === true ? { otherPerson: true as const } : {}), ...(v.pending === true ? { pending: true as const } : {}) }];
+    return [{ card, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), events: texts(v.events), applied: paid, ...(sameAs ? { sameAs } : {}), ...(v.conflict === true ? { conflict: true as const } : {}), ...(v.other_person === true ? { otherPerson: true as const } : {}), ...(v.pending === true ? { pending: true as const } : {}), ...(last4 ? { last4 } : {}) }];
   });
   const cardCalls = raw.worth_a_call.flatMap((v): CardCall[] => {
     const card = isObject(v) && v.reason === 'card_conflict' ? text(v.card) : undefined;

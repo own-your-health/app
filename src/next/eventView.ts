@@ -396,7 +396,7 @@ function billsCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTM
     p.card
       ? row({
           title: `Card charge at ${p.provider ?? 'a provider'}`,
-          meta: [`${money(p.cents)} ${p.card.pending ? 'pending' : 'paid'}${p.on ? ` ${dateText(p.on)}` : ''}`, 'from the household’s card'].filter(Boolean).join(' · '),
+          meta: [`${money(p.cents)} ${p.card.pending ? 'pending' : 'paid'}${p.on ? ` ${dateText(p.on)}` : ''}`, p.card.last4 ? `card ending ${p.card.last4}` : null, 'from the household’s card'].filter(Boolean).join(' · '),
         })
       : row({
           route: itemRoute(idx.person, p.id),

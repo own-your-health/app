@@ -392,7 +392,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
           row({
             route: c.events.length === 1 ? eventRoute(person.id, c.events[0]!.event.id) : undefined,
             title: c.provider,
-            meta: [named ? called(person) : null, `charged ${money(c.cents)}${c.on ? ` ${dateText(c.on)}` : ''}`, c.otherPerson ? 'another person’s visits there fit it too' : c.events.length ? `fits ${andList(c.events.map(visitText))}` : null].filter(Boolean).join(' · '),
+            meta: [named ? called(person) : null, `charged ${money(c.cents)}${c.on ? ` ${dateText(c.on)}` : ''}`, (!named || seesEverything()) && c.last4 ? `card ending ${c.last4}` : null, c.otherPerson ? 'another person’s visits there fit it too' : c.events.length ? `fits ${andList(c.events.map(visitText))}` : null].filter(Boolean).join(' · '),
             aside: [privateChip(c.private), num(c.cents)],
           }),
         ),

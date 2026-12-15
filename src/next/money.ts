@@ -168,8 +168,8 @@ export interface VisitPayment {
   cents: number;
   /** The claims it paid toward. */
   claims: string[];
-  /** A card charge (medrec 0.9.20 and later), and whether it is known only from a card alert. */
-  card?: { pending?: true };
+  /** A card charge (medrec 0.9.20 and later): the card's last four digits, and whether it is known only from a card alert. */
+  card?: { last4?: string; pending?: true };
 }
 
 /** The payments a source gives toward a visit: those applied to its claims or to it, not to a bill (a bill's are on the bill). */
@@ -187,7 +187,7 @@ export function visitPayments(idx: PersonIndex, e: Pick<CareEvent, 'id' | 'claim
     const here = c.applied.filter((a) => a.event === e.id || a.claims.some((x) => claims.has(x)));
     if (!here.length || c.sameAs || c.conflict) return [];
     const pending = c.pending || here.some((a) => a.pending);
-    return [{ id: c.card, ...(c.provider ? { provider: c.provider } : {}), ...(c.on ? { on: c.on } : {}), cents: here.reduce((t, a) => t + (toCents(a.amount) ?? 0), 0), claims: [...new Set(here.flatMap((a) => a.claims))], card: { ...(pending ? { pending: true as const } : {}) } }];
+    return [{ id: c.card, ...(c.provider ? { provider: c.provider } : {}), ...(c.on ? { on: c.on } : {}), cents: here.reduce((t, a) => t + (toCents(a.amount) ?? 0), 0), claims: [...new Set(here.flatMap((a) => a.claims))], card: { ...(c.last4 ? { last4: c.last4 } : {}), ...(pending ? { pending: true as const } : {}) } }];
   });
   return [...sources, ...cards];
 }
@@ -201,6 +201,7 @@ export interface CardConflict {
   /** The visits it fits; none when another person's fit too, whose visits are not named. */
   events: PersonEvent[];
   otherPerson?: true;
+  last4?: string;
   private?: string;
 }
 
@@ -213,7 +214,7 @@ export function cardConflicts(idx: PersonIndex, events: PersonEvent[]): CardConf
     const fits = c.events.flatMap((id) => events.filter((x) => x.event.id === id));
     // Private with its charge, or with any visit it fits.
     const area = cardPrivate(idx, c.card) ?? fits.map((x) => x.private).find(Boolean);
-    return [{ id: c.card, provider: charge?.provider ?? 'A shop', ...(charge?.on ? { on: charge.on } : {}), cents, events: fits, ...(c.otherPerson ? { otherPerson: true as const } : {}), ...(area ? { private: area } : {}) }];
+    return [{ id: c.card, provider: charge?.provider ?? 'A shop', ...(charge?.on ? { on: charge.on } : {}), cents, events: fits, ...(c.otherPerson ? { otherPerson: true as const } : {}), ...(charge?.last4 ? { last4: charge.last4 } : {}), ...(area ? { private: area } : {}) }];
   });
 }
 

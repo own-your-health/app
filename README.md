@@ -1001,7 +1001,8 @@ dropped from the address.
   Card charges (`cards` in `bills.json`, medrec 0.9.20 and later, from a read
   of the household's card) are evidence of what was paid. One that paid a
   visit shows on that visit's page under **Bills and payments**, as "Card
-  charge at Example Health · $30.00 paid Sep 5, 2026 · from the household’s card" ("pending" for one known only from a card alert), and
+  charge at Example Health · $30.00 paid Sep 5, 2026 · card ending 4321 · from
+  the household’s card" ("pending" for one known only from a card alert), and
   counts toward its claims as a payment does, but a pending one does not. It
   has no page of its own. One that is the provider's own payment, or that is
   in conflict, pays nothing more. One that more than one visit or claim fits,
@@ -1014,8 +1015,8 @@ dropped from the address.
   until medrec writes it again. So everyone's view lists none of these, and no
   search, shared screen or total names a charge or the card's digits; what a
   charge paid still counts toward its claims, privately where it is private.
-  Someone who sees everything (below) has them all, each private one marked.
-  The card's digits are never read, so no screen says them.
+  Someone who sees everything (below) has them all, each private one marked,
+  the card's digits too.
 
   A bill on a **payment plan** (`plan` in `bills.json`, medrec 0.12.0 and
   later) is in no list of what is unpaid or past due, and in no total. Bills
@@ -1028,7 +1029,8 @@ dropped from the address.
   (`plan_on`) says so, links to that one, and is never added to it. **Mark
   paid** on a planned bill starts from its earliest payment with none known,
   since a plan is paid only by a payment's exact amount. Everyone's view
-  leaves a private bill's plan off.
+  leaves a private bill's plan off. The plan's own card digits
+  (`card_last4`) are never read.
 
   What is paid, what is left, which later statement stands for a bill and
   what is worth a call come from `views/<person id>/bills.json` (medrec 0.9.1
