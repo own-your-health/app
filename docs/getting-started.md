@@ -87,12 +87,15 @@ Then the records folder's profile and its people:
 
 ```sh
 medrec profiles add home                        # one profile per records folder
-export MEDREC_PROFILE=home                      # or --profile home on each command
-medrec init gdrive:home-drive/<folder id>       # the folder's layout
-medrec people add "<Name>" --birth-date <YYYY-MM-DD> --adult
-medrec people add "<Child's name>" --birth-date <YYYY-MM-DD> --guardian "<Name>"
-medrec doctor                                   # checks this computer, the Drive sign-in and the folder
+medrec --profile home init gdrive:home-drive/<folder id>    # the folder's layout
+medrec --profile home people add "<Name>" --birth-date <YYYY-MM-DD> --adult
+medrec --profile home people add "<Child's name>" --birth-date <YYYY-MM-DD> --guardian "<Name>"
+medrec --profile home doctor                    # checks this computer, the Drive sign-in and the folder
 ```
+
+Every command that reaches the folder names its profile with `--profile`.
+medrec 0.10.0 and later have no default profile and do not read
+`MEDREC_PROFILE`.
 
 The folder now holds `household.json`, which is what the app looks for.
 
@@ -102,9 +105,9 @@ This is the quickest way to something useful, and it needs no provider tool.
 Lab reports, visit summaries, bills and statements as PDFs or photos all work:
 
 ```sh
-medrec intake ~/Downloads/lab-report.pdf        # one file
-medrec intake --inbox                           # everything in the inbox medrec can see
-medrec review list                              # what medrec could not place on its own
+medrec --profile home intake ~/Downloads/lab-report.pdf    # one file
+medrec --profile home intake --inbox            # everything in the inbox medrec can see
+medrec --profile home review list               # what medrec could not place on its own
 ```
 
 medrec reads each document on your computer, decides whose it is and what kind
@@ -136,7 +139,7 @@ medrec providers list                           # the tools medrec finds
 <tool> profiles add <login>                     # a name for this sign-in
 <tool> auth login --profile <login>             # the tool's own flags are in its README
 <tool> patients list --profile <login>          # whose records this sign-in reaches
-medrec import --from <tool> --from-profile <login> --patient <who> --person "<Name>"
+medrec --profile home import --from <tool> --from-profile <login> --patient <who> --person "<Name>"
 ```
 
 Importing again later files only what changed. Each tool's README says how
@@ -167,9 +170,9 @@ While the client is in Testing, add their account under **Test users** too.
 On the Mac, set each source up for refresh, then install the schedule:
 
 ```sh
-medrec people show "<Name>"                     # each source's s_… id
-medrec refresh add --source <s_… id> --provider-profile <login>
-medrec refresh --install                        # a pass every 5 minutes
+medrec --profile home people show "<Name>"      # each source's s_… id
+medrec --profile home refresh add --source <s_… id> --provider-profile <login>
+medrec --profile home refresh --install         # a pass every 5 minutes
 ```
 
 The Mac then loads each source on its schedule, and when someone taps
