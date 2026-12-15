@@ -192,7 +192,7 @@ export function sourcePrivate(index: PersonIndex, id: string): string | undefine
   if (own || !p) return own;
   if (bill) return bill.papers.map((d) => paperPrivate(index, d)).find(Boolean) ?? (bill.event ? p.events.get(bill.event) : undefined);
   // A payment toward a bill is private with it; a bill's rule never looks at payments, so this ends.
-  return payment!.applied.map((a) => (a.bill ? sourcePrivate(index, a.bill) : undefined) ?? recordsPrivate(index, [...a.claims, ...(a.visit ? [a.visit] : [])]) ?? (a.event ? p.events.get(a.event) : undefined)).find(Boolean);
+  return payment!.applied.map((a) => (a.bill ? (sourcePrivate(index, a.bill) ?? (index.documents.some((d) => d.id === a.bill) ? paperPrivate(index, a.bill) : undefined)) : undefined) ?? recordsPrivate(index, [...a.claims, ...(a.visit ? [a.visit] : [])]) ?? (a.event ? p.events.get(a.event) : undefined)).find(Boolean);
 }
 
 /**

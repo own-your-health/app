@@ -1,0 +1,244 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "rev": 3,
+  "documents": [
+    {
+      "id": "d_o7tlvzrqh2qikfy76hw2",
+      "path": "Bea Example/Claims/2026/2026-08-20_bill_example_health_Statement from Example Health, 2026-08-20.pdf",
+      "sha256": "3bb38938ee5cc78ab3494eac5e4de7b395e6a8560c95ed557a5536213d346dd2",
+      "md5": "47d5a723e67f20289ef3a640452febd8",
+      "size": 941,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Statement from Example Health, 2026-08-20.pdf",
+      "doc_type": "bill",
+      "date": "2026-08-20",
+      "organization": "Example Health",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Statement from Example Health, 2026-08-20.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 182,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        192837659,
+        140298211,
+        215025279,
+        262715776,
+        91797077,
+        398090069,
+        1280335,
+        179770903,
+        43248898,
+        299644189,
+        373359077,
+        92945933,
+        131679504,
+        203839808,
+        9012232,
+        141414205,
+        193678463,
+        133239434,
+        90236047,
+        2839513,
+        172172901,
+        89023456,
+        221164228,
+        117700529,
+        390647255,
+        197392277,
+        61261615,
+        70283835,
+        39837150,
+        324868529,
+        60905728,
+        44598029,
+        99354711,
+        616166748,
+        70268469,
+        55920673,
+        86877263,
+        4328991,
+        135956100,
+        9577040,
+        27813286,
+        257576764,
+        190137057,
+        1798359,
+        216772640,
+        165311604,
+        122950375,
+        24077049,
+        64915980,
+        25586180,
+        47665574,
+        99086892,
+        452958455,
+        174819023,
+        78854848,
+        180214578,
+        34325569,
+        390901621,
+        148163858,
+        279056275,
+        21691209,
+        119151640,
+        118387833,
+        180200379
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_tdqufklbaaycrhuouihd",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-08-20",
+            "score": 99,
+            "confidence": "given"
+          },
+          "alternatives": [
+            {
+              "value": "2026-08-20",
+              "score": 77,
+              "confidence": "medium",
+              "evidence": [
+                {
+                  "rule": "date_in_filename",
+                  "origin": "filename",
+                  "weight": 60,
+                  "matched": "2026-08-20"
+                },
+                {
+                  "rule": "date_label",
+                  "origin": "text",
+                  "weight": 55,
+                  "matched": "statement date 08/20/2026"
+                }
+              ]
+            }
+          ]
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "bill",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Health",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "statement_date": "2026-08-20",
+        "amount_due": {
+          "amount": "60.00",
+          "currency": "USD"
+        },
+        "due_date": "2026-09-19",
+        "account": "****0004",
+        "phone": "555-010-0155"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Bea Example/Claims/2026/2026-08-20_bill_example_health_Statement from Example Health, 2026-08-20.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    }
+  ],
+  "records": [
+    {
+      "id": "r_uq67qddqtvexy63fhpyp",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-08-05",
+      "date": "2026-08-05",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-08-05T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Health",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Checkup",
+        "period": {
+          "start": "2026-08-05T14:00:00Z",
+          "end": "2026-08-05T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-e03a9316",
+            "last_updated": "2026-08-05T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Bea Example/Records/mychart-example-health/Encounter/encounter-e03a9316.json",
+          "filed_by": "medrec 0.12.0"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_6vouhijehfmxppkbcugp",
+      "source_dir": "Bea Example/Records/mychart-example-health",
+      "stream_sha256": "6f9a2855cf1cb390c4b0362a7dd6cc644082b5a9da5959b9e1ceeac854b4b5df",
+      "stream_bytes": 1248,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-a22f7868",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "Encounter": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

@@ -668,7 +668,7 @@ tested.
 - No offline copy. Each visit reads the folder again.
 - Records folders written by a newer medrec, with a higher `format` in
   `household.json`, are refused with "Update the app".
-- The app follows medrec's contract up to 0.9.23 (`follows` in
+- The app follows medrec's contract up to 0.12.0 (`follows` in
   `src/medrec-contract.json`, `FOLLOWS` in `src/model/views.ts`). Views whose
   `reader` in `views/views.json` (medrec 0.9.11 and later; where it is absent,
   the `medrec` that wrote them) is newer, compared part by part as numbers, or
@@ -695,7 +695,7 @@ tested.
   `https://own-your-health.github.io/app/medrec-contract.json`, for a script
   that needs no sign-in (medrec's install, before it writes views a newer
   contract governs): `{"schema":"own-your-health-app/medrec-contract/v1",
-  "follows":"0.9.23"}`, `src/medrec-contract.json` as it is. GitHub Pages
+  "follows":"0.12.0"}`, `src/medrec-contract.json` as it is. GitHub Pages
   lets a cache keep it for up to 10 minutes.
 
 ## Development
@@ -780,7 +780,11 @@ npm run e2e        # browser tests at phone and desktop sizes: the sample, and s
   two people's results and five weeks of one person's watch data (nights'
   sleep and a nap, daily heart rate, blood oxygen and steps, weighings, two
   of them on one day, walks), by `node scripts/wearable-fixtures.mjs` with
-  `MEDREC` set to that release.
+  `MEDREC` set to that release. `test/fixtures/plans-0120/` is what medrec
+  0.12.0 writes of two people's bills on payment plans: one paid month by
+  month with a later statement it pays too, one marked private and one with a
+  missed payment, by `node scripts/plan-fixtures.mjs` with `MEDREC` set to
+  that release.
   `test/fixtures/vaccines/medrec/` is medrec's own fixture of vaccines claims
   tell of, as `tests/fixtures/vaccines/` of its 0.9.11 has it, with its
   invented tables in the layouts of CDC's files, which the script keeps on
@@ -1013,6 +1017,20 @@ dropped from the address.
   charge paid still counts toward its claims, privately where it is private.
   Someone who sees everything (below) has them all, each private one marked,
   the card's digits too.
+
+  A bill on a **payment plan** (`plan` in `bills.json`, medrec 0.12.0 and
+  later) is in no list of what is unpaid or past due, and in no total. Bills
+  lists it under **On a payment plan**: what is paid and left, and the next
+  payment ("$60.00 of $130.00 paid · $70.00 left · next $30.00 about Dec 15,
+  2026"; "about" is a day medrec worked out). Its own page has every payment
+  with what paid it. A past day with nothing seen says "no payment seen yet".
+  Only a day medrec calls missed is: the plan is then worth a call, on Home
+  too, for what was missed and not the whole bill. A bill another's plan pays
+  (`plan_on`) says so, links to that one, and is never added to it. **Mark
+  paid** on a planned bill starts from its earliest payment with none known,
+  since a plan is paid only by a payment's exact amount. Everyone's view
+  leaves a private bill's plan off. The plan's own card digits
+  (`card_last4`) are never read.
 
   What is paid, what is left, which later statement stands for a bill and
   what is worth a call come from `views/<person id>/bills.json` (medrec 0.9.1

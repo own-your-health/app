@@ -16,6 +16,7 @@ import { householdEvents, sharedEvents, type PersonEvent } from './calendar';
 import { eventWhen } from './eventView';
 import { anyBill, byDue, cardConflicts, deskPayments, explainedLines, forShared, openBills, paidBills, sharedDesk, sharedOpen, subscriptionShares, unbilledShares, type CardConflict, type DeskPayment, type SubscriptionShare, type Explained, type OpenBill, type PaidBill, type Unbilled } from './money';
 import { called } from '../model/people';
+import { plannedBills, sharedPlans, type PlannedBill } from './plans';
 import { andList, privateLine } from './shared';
 
 export type MoneyRoute = Extract<Route, { name: 'money' }>;
@@ -36,6 +37,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
   const today = localDay(ctx.now());
   const all = (who ? householdEvents : sharedEvents)(store.household, (id) => store.index(id), today);
   const open: Mine<OpenBill>[] = [];
+  const plans: Mine<PlannedBill>[] = [];
   const unbilled: Mine<Unbilled>[] = [];
   const paid: Mine<PaidBill>[] = [];
   const doubt: Mine<PaidBill>[] = [];
@@ -55,6 +57,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
     const keep = <T extends { private?: string }>(xs: T[], share: (xs: T[]) => T[]): Mine<T>[] => (leavesPrivate(who) ? share(xs) : xs).map((item) => ({ person: p, item }));
     const cleared = <T extends { private?: string }>(xs: T[]) => xs.filter((x) => !x.private);
     open.push(...keep(openBills(idx, mine, today, store.marks), (xs) => sharedOpen(idx, xs)));
+    plans.push(...keep(plannedBills(idx, mine, today), (xs) => sharedPlans(idx, xs, today)));
     unbilled.push(...keep(unbilledShares(idx, mine, leavesPrivate(who)), cleared));
     paid.push(...keep(paidBills(idx, mine), (xs) => forShared(idx, xs)));
     doubt.push(...keep(paidBills(idx, mine, true), (xs) => forShared(idx, xs)));
@@ -71,7 +74,7 @@ export function gather(ctx: Ctx, who: string | undefined) {
   subscriptions.sort((a, b) => (b.item.event?.event.start ?? '').localeCompare(a.item.event?.event.start ?? ''));
   explained.sort((a, b) => b.item.event.event.start.localeCompare(a.item.event.event.start));
   cards.sort((a, b) => (b.item.on ?? '').localeCompare(a.item.on ?? ''));
-  return { today, open, unbilled, paid, doubt, desk, subscriptions, cards, explained, loading };
+  return { today, open, plans, unbilled, paid, doubt, desk, subscriptions, cards, explained, loading };
 }
 
 /** What everyone's lists say of private items, whether or not there are any; one person's lists hold theirs. */

@@ -29,6 +29,7 @@ import { paidControl } from './markPaid';
 import { eventInError } from './medrecEvents';
 import { billsShares, disputed, inDoubt, NO_CLAIM_EXPECTED, paidText, selfPay, unreadText, visitPapers, visitPayments, paidToward, type VisitPayment } from './money';
 import { conflictNote, conflictText, otherVisit } from './conflict';
+import { ON_OTHER_PLAN, planText } from './plans';
 import { labelLine, labelNote } from './labelView';
 import { namedOn } from './providerNames';
 import { placeLink, providerRoute } from './providerView';
@@ -92,7 +93,7 @@ function headCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTML
     labelNote(idx, e.id, e.place),
     sourcesStrip(ctx, idx, e),
     number ? h('p', { class: 'result-value' }, m.share === 0 ? 'Nothing for you to pay' : `${m.shareAdded ? 'Your share' : 'You owe'} ${number}`) : null,
-    settledLine(idx, e, m),
+    settledLine(idx, e, m, localDay(ctx.now())),
     doubtNotes(ctx, idx, e, m),
     errorsNote(e.inError ?? 0),
     privateNote(e, idx),
@@ -158,20 +159,21 @@ function doubtNotes(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HT
 }
 
 /** Whether it is paid, in one line: paid, billed and when due, or not billed yet. */
-function settledLine(idx: PersonIndex, e: CareEvent, m: EventMoney): HTMLElement | null {
+function settledLine(idx: PersonIndex, e: CareEvent, m: EventMoney, today: string): HTMLElement | null {
   const owed = owedBills(idx, e, m);
   if (!owed.length) return null;
   if (paidAtCounter(e)) return h('p', { class: 'event-settled' }, 'A pharmacy takes your share when you pick up.');
   const sum = (xs: typeof owed) => xs.reduce((t, o) => t + o.share, 0);
   // A bill paid with what another visit's claim says you owe settles nothing here: it may be that visit's (doubtNotes).
   const paid = owed.filter((o) => o.now?.settled && !o.now.conflict);
-  const billed = owed.filter((o) => o.now && !o.now.settled && !o.now.unread.length);
-  const maybe = owed.filter((o) => o.now?.unread.length);
+  const planned = owed.filter((o) => o.now?.plan && !o.now.settled);
+  const billed = owed.filter((o) => o.now && !o.now.settled && !o.now.unread.length && !planned.includes(o));
+  const maybe = owed.filter((o) => o.now?.unread.length && !planned.includes(o));
   // A source's payments toward a share with no bill, by its claims as Money counts them: all of it pays it, less is paid toward it (0.9.15 and later).
   const toward = (o: { claims: string[] }) => paidToward(idx, o.claims).cents;
   const paidBySource = owed.filter((o) => !o.bill && toward(o) >= o.share);
   const unbilled = owed.filter((o) => !o.bill && !paidBySource.includes(o)).map((o) => ({ ...o, share: o.share - toward(o) }));
-  if (paid.length + paidBySource.length === owed.length) return h('p', { class: 'event-settled' }, paidBySource.length || paid.some((o) => o.now!.payments.some((p) => p.from !== 'household')) ? 'Paid' : 'Marked paid');
+  if (paid.length + paidBySource.length === owed.length) return h('p', { class: 'event-settled' }, paidBySource.length || paid.some((o) => (o.now!.planOn || o.now!.payments.some((p) => p.from !== 'household'))) ? 'Paid' : 'Marked paid');
   if (owed.every((o) => o.now && inDoubt(o.now))) return null;
   const dues = [...new Set(billed.map((o) => o.now!.due).filter((d): d is string => !!d))].sort();
   // What is left of those partly paid, each once however many providers it bills for.
@@ -182,6 +184,7 @@ function settledLine(idx: PersonIndex, e: CareEvent, m: EventMoney): HTMLElement
     [
       paid.length || paidBySource.length ? `${money(sum([...paid, ...paidBySource]))} paid` : null,
       billed.length ? `${money(sum(billed))} billed${part.length ? `, ${money(part.reduce((t, c) => t + c, 0))} left to pay` : ''}${dues.length === 1 ? `, due ${dateText(dues[0]!)}` : ''}` : null,
+      ...[...new Set(planned.map((o) => o.now!.plan!))].map((p) => planText(p, today)),
       maybe.length ? `${money(sum(maybe))} billed` : null,
       ...new Set(maybe.map((o) => unreadText(o.now!.unread))),
       unbilled.length ? `${money(sum(unbilled))} not billed yet` : null,
@@ -370,14 +373,15 @@ function billsCard(ctx: Ctx, idx: PersonIndex, e: CareEvent, m: EventMoney): HTM
   const billRow = (d: MedDocument) => {
     const bill = all.get(d.same_statement_as ?? d.id) ?? all.get(d.id);
     const due = toCents(d.statement?.amount_due);
-    const part = bill && !bill.settled && bill.payments.length > 0;
+    const part = bill && !bill.settled && !bill.plan && !bill.planOn && bill.payments.length > 0;
+    const plan = bill?.settled ? null : bill?.plan ? planText(bill.plan, localDay(ctx.now())) : bill?.planOn ? ON_OTHER_PLAN : null;
     const ch = m.charges.find((c) => sameProvider(c.provider, d.organization));
     const says = ch?.share;
-    const match = selfPay(idx, d) ? chip(NO_CLAIM_EXPECTED, 'muted') : due === undefined || says === undefined ? null : due === says ? chip('Matches the claim', 'ok') : chip(`Claim says ${money(says)}`, bill?.settled ? 'muted' : 'attention');
+    const match = selfPay(idx, d) ? chip(NO_CLAIM_EXPECTED, 'muted') : due === undefined || says === undefined ? null : due === says ? chip('Matches the claim', 'ok') : chip(`Claim says ${money(says)}`, bill?.settled || plan ? 'muted' : 'attention');
     return row({
       route: itemRoute(idx.person, d.id),
       title: d.doc_type === 'receipt' ? `Receipt from ${d.organization ?? 'a provider'}` : `Bill from ${d.organization ?? 'a provider'}`,
-      meta: [due !== undefined ? `${money(due)} due${d.statement?.due_date ? ` by ${dateText(d.statement.due_date)}` : ''}${inferredDue(d) || bill?.inferred ? `, ${INFERRED}` : ''}` : null, d.statement?.amount_paid ? `${formatMoney(d.statement.amount_paid)} paid` : null, due === undefined ? dateText(d.statement?.paid_on ?? d.date) : null, bill && disputed(bill) ? conflictText(bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : bill?.settled ? paidText(bill) : null, part && bill.left ? `${formatMoney(bill.left)} left to pay` : null, bill ? unreadText(bill.unread) : null, bill && !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null].filter(Boolean).join(' · '),
+      meta: [due !== undefined ? `${money(due)} ${plan ? 'asked' : 'due'}${!plan && d.statement?.due_date ? ` by ${dateText(d.statement.due_date)}` : ''}${inferredDue(d) || bill?.inferred ? `, ${INFERRED}` : ''}` : null, d.statement?.amount_paid ? `${formatMoney(d.statement.amount_paid)} paid` : null, due === undefined ? dateText(d.statement?.paid_on ?? d.date) : null, bill && disputed(bill) ? conflictText(bill, otherVisit(idx, ctx.store.household, localDay(ctx.now()), bill, false)) : bill?.settled ? paidText(bill) : null, plan, part && bill.left ? `${formatMoney(bill.left)} left to pay` : null, bill ? unreadText(bill.unread) : null, bill && !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null].filter(Boolean).join(' · '),
       aside: match,
       // Two copies of one statement have one Mark paid.
       extra: bill && (d.id === bill.doc.id || !bills.some((x) => x.id === bill.doc.id)) ? paidControl(ctx, idx, bill) : null,

@@ -19,6 +19,7 @@ import { count, dateText, localDay } from '../ui/format';
 import { href, type Route } from '../ui/router';
 import { eventRoute, eventWhen, headline } from './eventView';
 import { disputed, mayBePaid, paidText, partText, unreadText } from './money';
+import { ON_OTHER_PLAN, planText } from './plans';
 import { conflictText, otherVisit } from './conflict';
 import { INFERRED } from '../model/billing';
 import { money, privateChip } from './moneyParts';
@@ -189,7 +190,7 @@ export function providerView(ctx: Ctx, route: ProviderRoute): HTMLElement {
     return row({
       route: item(id, bill.doc.id),
       title: `Bill from ${bill.provider ?? 'a provider'}`,
-      meta: meta(dateText(bill.date), whose(id), bill.inferred ? `amount ${INFERRED}` : null, disputed(bill) ? conflictText(bill, otherVisit(store.index(id)!, store.household, localDay(ctx.now()), bill, everyone)) : bill.settled ? paidText(bill) : null, open ? partText(open) : null, open?.overdue && bill.due ? `was due ${dateText(bill.due)}` : open && bill.due ? `due ${dateText(bill.due)}` : null, unreadText(bill.unread), open?.marked ? 'marked paid, waiting for the Mac' : null, !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null),
+      meta: meta(dateText(bill.date), whose(id), bill.inferred ? `amount ${INFERRED}` : null, disputed(bill) ? conflictText(bill, otherVisit(store.index(id)!, store.household, localDay(ctx.now()), bill, everyone)) : bill.settled ? paidText(bill) : null, bill.plan && !bill.settled ? planText(bill.plan, localDay(ctx.now())) : bill.planOn && !bill.settled ? ON_OTHER_PLAN : null, open ? partText(open) : null, open?.overdue && bill.due ? `was due ${dateText(bill.due)}` : open && bill.due ? `due ${dateText(bill.due)}` : null, unreadText(bill.unread), open?.marked ? 'marked paid, waiting for the Mac' : null, !bill.settled && bill.replacedBy ? 'a later statement has its balance' : null),
       aside: [priv(x), open && !open.marked && !mayBePaid(open) ? num(open.cents) : bill.amount ? h('span', { class: 'num muted' }, formatMoney(bill.amount)) : null],
     });
   };

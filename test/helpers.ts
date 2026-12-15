@@ -213,6 +213,12 @@ export function wearableFiles(): Record<string, string> {
   return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 }
 
+/** The folder medrec 0.12.0 writes of two people's bills on payment plans (scripts/plan-fixtures.mjs), by each file's path in it. */
+export function planFiles(): Record<string, string> {
+  const dir = join(FIXTURES, 'plans-0120');
+  return Object.fromEntries(filesUnder(dir).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+}
+
 /** medrec's fixture of what is entered in error, with the views medrec 0.9.9 writes of it (scripts/error-fixtures.mjs). */
 export function errorsFolder(change: (files: Record<string, string>) => void = () => {}): DemoFolder {
   const [given, views] = [join(FIXTURES, 'errors', 'medrec'), join(FIXTURES, 'errors', 'views')];

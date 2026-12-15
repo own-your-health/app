@@ -21,12 +21,13 @@ import { billErrors, billNotes, forBill, gather, head, listLine, money, num, pri
 import { eventsPage, overviewPage } from './moneyYear';
 import { labelPhone } from './labelView';
 import { sharedPaper } from './papers';
+import { dueText, planText, type PlannedBill } from './plans';
 import { providerLink } from './providerView';
 import { andList, heldNotes } from './shared';
 import { called } from '../model/people';
 import { conflictNote, conflictText, otherVisit } from './conflict';
 
-const billWhen = (b: OpenBill | PaidBill) => {
+const billWhen = (b: Pick<PaidBill, 'bill'>) => {
   const d = b.bill.doc.statement?.statement_date ?? b.bill.date;
   return d ? `statement ${dateText(d)}` : null;
 };
@@ -109,7 +110,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     h(
       'p',
       null,
-      ready.length ? `${count(ready.length, 'bill')}, ${readyText(ready.map((m) => m.item))}` : who ? 'No bill that matches its claim is waiting.' : 'No bill listed here matches its claim.',
+      ready.length ? `${count(ready.length, 'bill')}, ${readyText(ready.map((m) => m.item))}` : g.plans.length ? 'No bill besides those on a payment plan is ready to pay.' : who ? 'No bill that matches its claim is waiting.' : 'No bill listed here matches its claim.',
       check.length ? [' ', link(callsRoute(), `${count(check.length, 'more bill')} ${check.length === 1 ? 'is' : 'are'} worth a call first.`)] : ready.length && who ? ' None asks for more than the claims say.' : null,
     ),
   );
@@ -137,6 +138,23 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
         { title: 'Marked paid', actions: h('span', { class: 'small muted' }, String(marked.length)) },
         h('p', { class: 'small muted' }, 'Each is under Paid once the Mac has filed its payment.'),
         marked.map((m) => openRow(ctx, m, g.today, named)),
+      )
+    : null;
+
+  // A plan is paid month by month: nothing of it is due now, unpaid or in a total.
+  const planCard = g.plans.length
+    ? card(
+        { title: 'On a payment plan', actions: h('span', { class: 'small muted' }, String(g.plans.length)) },
+        h('p', { class: 'small muted' }, 'Paid month by month, so none of it is counted as unpaid or past due.'),
+        g.plans.map((m) =>
+          row({
+            route: { name: 'item', person: m.person.id, id: m.item.bill.doc.id },
+            title: m.item.bill.provider ?? 'A provider',
+            meta: [named ? called(m.person) : null, m.item.event ? visitText(m.item.event) : billWhen(m.item), planText(m.item.plan, g.today).replace('On a payment plan · ', '')].filter(Boolean).join(' · '),
+            aside: [m.item.missed.length ? chip('Missed payment', 'attention') : null, privateChip(m.item.private)],
+            extra: m.item.missed.length ? h('div', { class: 'bill-links' }, link(callsRoute(m.item.bill.doc.id), 'What to say on the call')) : null,
+          }),
+        ),
       )
     : null;
 
@@ -203,6 +221,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     hero,
     dueNow,
     checkCard,
+    planCard,
     maybeCard,
     markedCard,
     unbilledCard,
@@ -212,7 +231,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     ...billNotes(ctx, who),
     listLine(who, 'Bills'),
     ...(who ? [] : heldNotes(ctx, 'this shared view')),
-    !g.open.length && !g.unbilled.length && !g.paid.length && !g.doubt.length ? card({}, h('p', null, 'No bills, receipts or claim shares to show here.')) : null,
+    !g.open.length && !g.plans.length && !g.unbilled.length && !g.paid.length && !g.doubt.length ? card({}, h('p', null, 'No bills, receipts or claim shares to show here.')) : null,
   );
 }
 
@@ -225,7 +244,9 @@ function script(b: OpenBill): string {
   const paid = b.cents < b.asked ? ` I have paid ${money(b.asked - b.cents)} of it.` : '';
   if (b.claimSays === undefined) return `“${opening}${visit}.${paid} I can’t find an insurance claim for it. Was it billed to my insurance, and if so, under which claim?”`;
   if (b.claimSaysVisit) {
-    const to = (b.event?.money.charges ?? []).filter((c) => (c.share ?? 0) > 0).map((c) => c.provider);
+    const owing = (b.event?.money.charges ?? []).filter((c) => (c.share ?? 0) > 0);
+    // Named only where theirs are the shares that come to it.
+    const to = owing.reduce((t, c) => t + c.share!, 0) === b.claimSays ? owing.map((c) => c.provider) : [];
     return `“${opening}${visit}.${paid} My plan’s claims for that visit say I owe ${money(b.claimSays)} in all${to.length ? `, to ${to.join(' and ')}` : ''}. Which claim is this bill for, and can you check the balance?”`;
   }
   return `“${opening}${visit}.${paid} My plan’s claim for that visit says I owe ${money(b.claimSays)}. Can you check the balance, or send an itemized bill?”`;
@@ -263,6 +284,33 @@ function callCard(ctx: Ctx, m: Mine<OpenBill>, shared?: (id: string) => boolean)
     markOf(ctx, m),
   );
   return forBill(el, b.bill.doc.id);
+}
+
+/** A payment plan with a missed payment: which, what it comes to, and what to say. */
+function planCall(ctx: Ctx, m: Mine<PlannedBill>, today: string, shared?: (id: string) => boolean): HTMLElement {
+  const named = shared !== undefined;
+  const { bill, plan, missed, missedCents, event } = m.item;
+  const idx = ctx.store.index(m.person.id)!;
+  const s = bill.doc.statement;
+  const phone = s?.phone ? phoneLink(s.phone) : labelPhone(idx, bill.doc, shared);
+  const said = `${missed.length === 1 ? 'the payment' : 'the payments'} due ${andList(missed.map(dueText))}`;
+  const el = card(
+    { title: providerLink(ctx, idx, bill.doc.id, ['organization'], bill.provider, named) ?? 'A provider', class: 'call', actions: privateChip(m.item.private) },
+    h('p', { class: 'call-claim' }, 'A payment plan with a missed payment.'),
+    h('p', { class: 'call-number' }, num(missedCents), h('span', null, ' not taken')),
+    h('p', { class: 'small' }, `The card shows no charge for ${said}.`),
+    kv([
+      ['Call', phone],
+      ['Whose', named ? called(m.person) : null],
+      ['Visit', event ? link(eventRoute(m.person.id, event.event.id), visitText(event)) : null],
+      ['Account', s?.account],
+      ['The plan', planText(plan, today).replace('On a payment plan · ', '')],
+    ]),
+    h('div', { class: 'call-script' }, h('p', { class: 'call-script-label' }, 'What to say'), h('p', null, `“I have a payment plan with you${s?.account ? `, account ${s.account}` : ''}. I see no charge on my card for ${said}, ${money(missedCents)}${missed.length > 1 ? ' in all' : ''}. Did it go through, is the plan still in place, and how can I pay what was missed?”`)),
+    h('div', { class: 'bill-links' }, link({ name: 'item', person: m.person.id, id: bill.doc.id }, 'The bill'), bill.doc.path ? driveLink(ctx, bill.doc.path, 'Open the bill in Drive') : null),
+    paidControl(ctx, idx, bill),
+  );
+  return forBill(el, bill.doc.id);
 }
 
 /** Worth a call: the bills to ask about, with the figures and the words; then those worth a look, and what the plan changed. */
@@ -373,6 +421,7 @@ function callsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     g.loading ? h('p', { class: 'small muted' }, `Still loading the records of ${count(g.loading, 'person', 'people')}.`) : null,
     hero,
     ...sum.asksMore.map((m) => callCard(ctx, m, mayName)),
+    ...g.plans.filter((m) => m.item.missed.length).map((m) => planCall(ctx, m, g.today, mayName)),
     look,
     desk,
     subscriptions,

@@ -4,25 +4,57 @@
 // A payment is a receipt's, the household's own mark, or (0.9.15 and later)
 // a source's payment record. A source's own bills (FHIR Invoice, 0.9.15 and
 // later) are keyed by their record id, and its payments are listed with what
-// each paid. Without a file that reads and matches the folder, the receipts
+// each paid. A bill on a payment plan (0.12.0 and later) has the plan's
+// payments and what paid each. Without a file that reads and matches the folder, the receipts
 // alone say what is paid.
 
 import { FolderError, isObject } from './parse';
 import { toCents, type Money } from './records';
 
 export interface Payment {
-  /** A receipt in the folder, a mark the household made, or a payment a source gives (0.9.15 and later). */
-  from: 'receipt' | 'household' | 'payment';
+  /** A receipt in the folder, a mark the household made, a payment a source gives (0.9.15 and later), or a card charge that paid a plan (0.12.0 and later). */
+  from: 'receipt' | 'household' | 'payment' | 'card';
   /** The household's mark, by which it can be undone. */
   id?: string;
   /** The receipt. */
   document?: string;
   /** The source's payment record. */
   record?: string;
+  /** The card charge. */
+  card?: string;
   on?: string;
   amount?: Money;
+  /** It tells of a payment another row has already (0.12.0 and later), so it is not counted again. */
+  again?: true;
   /** In another currency than the bill's: listed, and not taken off what is left. */
   apart?: boolean;
+}
+
+/** One payment of a plan: the day it falls due, and what paid it. */
+export interface PlanDue {
+  due: string;
+  amount: Money;
+  /** medrec worked the day out, so it is only about that day. */
+  about?: true;
+  paid?: Payment;
+  /** A charge known only from a card alert. */
+  pending?: Payment;
+  /** The card was read whole around the day and shows no charge. A past day with none of these is only not seen yet. */
+  missed?: true;
+}
+
+/** A payment plan on a bill (0.12.0 and later). The card it is charged to is never read. */
+export interface BillPlan {
+  id: string;
+  total: Money;
+  paid: Money;
+  left: Money;
+  complete: boolean;
+  /** How many payments were missed. */
+  missed: number;
+  /** The paper that says its terms. */
+  agreement?: string;
+  schedule: PlanDue[];
 }
 
 export interface BillState {
@@ -43,6 +75,10 @@ export interface BillState {
   conflict?: BillConflict;
   /** A source's own bill (0.9.15 and later): what bills.json says of it, which its record has too. */
   source?: SourceBill;
+  /** The payment plan it is on (0.12.0 and later). */
+  plan?: BillPlan;
+  /** The bill whose plan pays this one too (0.12.0 and later): the two are never added up. */
+  planOn?: string;
 }
 
 /** A source's bill as bills.json lists it (0.9.15 and later). */
@@ -113,10 +149,12 @@ export interface Applied {
   claims: string[];
   event?: string;
   amount?: Money;
-  /** How medrec matched it (0.9.17 and later): the payment's own detail names it, it equals what was owed or paid, or it is the only visit of its provider that day; a card charge (0.9.20 and later) by `card`. */
-  by?: 'detail' | 'equal' | 'day' | 'card';
-  /** A card charge's (0.9.20 and later): it equals the visit's share, or one claim's. */
-  equals?: 'share' | 'claim';
+  /** How medrec matched it (0.9.17 and later): the payment's own detail names it, it equals what was owed or paid, or it is the only visit of its provider that day; a card charge (0.9.20 and later) by `card`, and what paid a plan (0.12.0 and later) by `card` or `plan`. */
+  by?: 'detail' | 'equal' | 'day' | 'card' | 'plan';
+  /** The payment plan it paid (0.12.0 and later), on `bill`. */
+  plan?: string;
+  /** A card charge's (0.9.20 and later): it equals the visit's share, one claim's, or a plan's payment. */
+  equals?: 'share' | 'claim' | 'plan';
   /** A card charge known only from a card alert: it meets no claim yet. */
   pending?: true;
 }
@@ -226,14 +264,31 @@ function moneyOf(amount: unknown, currency: unknown): Money | undefined {
   return m && toCents(m) !== undefined ? m : undefined;
 }
 
-function payment(v: unknown): Payment {
-  if (!isObject(v) || (v.from !== 'receipt' && v.from !== 'household' && v.from !== 'payment')) throw new FolderError('malformed', 'a payment in it does not read.');
-  const [id, document, record, on, amount] = [text(v.id), text(v.document), text(v.record), text(v.on), moneyOf(v.amount, v.currency)];
-  return { from: v.from, ...(id ? { id } : {}), ...(document ? { document } : {}), ...(record ? { record } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), ...(v.counted === false ? { apart: true } : {}) };
+/** A payment; of a bill in `currency`, one not counted is in another, or tells of a payment that is. */
+function payment(v: unknown, currency?: string): Payment {
+  if (!isObject(v) || (v.from !== 'receipt' && v.from !== 'household' && v.from !== 'payment' && v.from !== 'card')) throw new FolderError('malformed', 'a payment in it does not read.');
+  const [id, document, record, card, on, amount] = [text(v.id), text(v.document), text(v.record), text(v.card), text(v.on), moneyOf(v.amount, v.currency)];
+  const uncounted = v.counted !== false ? {} : currency !== undefined && (text(v.currency) ?? 'USD') === currency ? { again: true as const } : { apart: true };
+  return { from: v.from, ...(id ? { id } : {}), ...(document ? { document } : {}), ...(record ? { record } : {}), ...(card ? { card } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), ...uncounted };
 }
 
 const texts = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap((x) => (text(x) ? [x as string] : [])) : []);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** A bill's plan, absent when it has none. One that does not read is refused: without it the bill would be called unpaid. */
+function planOf(v: unknown): BillPlan | undefined {
+  if (v === undefined || v === null) return undefined;
+  const bad = () => new FolderError('malformed', 'a payment plan in it does not read.');
+  if (!isObject(v) || !Array.isArray(v.schedule)) throw bad();
+  const [id, total, paid, left, agreement] = [text(v.id), moneyOf(v.total, v.currency), moneyOf(v.paid_total, v.currency), moneyOf(v.left, v.currency), text(v.agreement)];
+  if (!id || !total || !paid || !left || typeof v.missed !== 'number') throw bad();
+  const schedule = v.schedule.map((r): PlanDue => {
+    const [due, amount] = isObject(r) ? [text(r.due), moneyOf(r.amount, v.currency)] : [];
+    if (!isObject(r) || !due || !amount) throw bad();
+    return { due, amount, ...(r.derived === true ? { about: true } : {}), ...(isObject(r.paid) ? { paid: payment(r.paid) } : {}), ...(isObject(r.pending) ? { pending: payment(r.pending) } : {}), ...(r.missed === true ? { missed: true } : {}) };
+  });
+  return { id, total, paid, left, complete: v.complete === true, missed: v.missed, ...(agreement ? { agreement } : {}), schedule };
+}
 
 /** A source's bill's own fields, where the row has `record`. */
 function sourceOf(v: Record<string, unknown>): SourceBill | undefined {
@@ -246,8 +301,9 @@ function sourceOf(v: Record<string, unknown>): SourceBill | undefined {
 function state(v: unknown): BillState {
   if (!isObject(v) || typeof v.settled !== 'boolean' || !Array.isArray(v.paid)) throw new FolderError('malformed', 'a bill in it does not read.');
   const [left, claim, owed, replacedBy] = [moneyOf(v.left, v.currency), text(v.claim), moneyOf(v.claim_you_owe, v.currency), text(v.superseded_by)];
-  const [conflict, source] = [conflictOf(v.conflict), sourceOf(v)];
-  return { ...(source ? { source } : {}), payments: v.paid.map(payment), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}), ...(v.amount_due_from !== undefined && v.amount_due_from !== null ? { inferred: true } : {}), ...(conflict ? { conflict } : {}) };
+  const [conflict, source, plan, planOn] = [conflictOf(v.conflict), sourceOf(v), planOf(v.plan), text(v.plan_on)];
+  const currency = text(v.currency) ?? 'USD';
+  return { ...(source ? { source } : {}), ...(plan ? { plan } : {}), ...(planOn && !plan ? { planOn } : {}), payments: v.paid.map((p) => payment(p, currency)), settled: v.settled, ...(left ? { left } : {}), ...(claim ? { claim } : {}), ...(owed ? { owed } : {}), ...(replacedBy ? { replacedBy } : {}), ...(text(v.self_pay) && !claim ? { selfPay: true } : {}), ...(v.amount_due_from !== undefined && v.amount_due_from !== null ? { inferred: true } : {}), ...(conflict ? { conflict } : {}) };
 }
 
 /** A bill's `conflict`: absent or null where there is none, and any other value one, with what of it reads. */
@@ -288,7 +344,7 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
     if (!isObject(v) || !card) return [];
     const [provider, on, amount, sameAs] = [text(v.provider), text(v.on), moneyOf(v.amount, v.currency), text(v.same_as)];
     const last4 = isObject(v.evidence) && typeof v.evidence.card_last4 === 'string' && /^\d{4}$/.test(v.evidence.card_last4) ? v.evidence.card_last4 : undefined;
-    const paid = list(v.applied).flatMap((a): Applied[] => (isObject(a) ? [appliedOf(a, undefined, undefined, text(a.event), moneyOf(a.amount, v.currency))] : []));
+    const paid = list(v.applied).flatMap((a): Applied[] => (isObject(a) ? [appliedOf(a, text(a.bill), undefined, text(a.event), moneyOf(a.amount, v.currency))] : []));
     return [{ card, ...(provider ? { provider } : {}), ...(on ? { on } : {}), ...(amount ? { amount } : {}), events: texts(v.events), applied: paid, ...(sameAs ? { sameAs } : {}), ...(v.conflict === true ? { conflict: true as const } : {}), ...(v.other_person === true ? { otherPerson: true as const } : {}), ...(v.pending === true ? { pending: true as const } : {}), ...(last4 ? { last4 } : {}) }];
   });
   const cardCalls = raw.worth_a_call.flatMap((v): CardCall[] => {
@@ -332,7 +388,8 @@ export function parseBills(raw: unknown, person: string): MedrecBills {
 /** What one payment or card charge paid, as bills.json gives it. */
 function appliedOf(a: Record<string, unknown>, bill: string | undefined, visit: string | undefined, event: string | undefined, paid: Money | undefined): Applied {
   // A way of matching this app does not know is left unsaid, so the payment's record is read instead.
-  const by = a.by === 'detail' || a.by === 'equal' || a.by === 'day' || a.by === 'card' ? a.by : undefined;
-  const equals = a.equals === 'share' || a.equals === 'claim' ? a.equals : undefined;
-  return { ...(bill ? { bill } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}), ...(by ? { by } : {}), ...(equals ? { equals } : {}), ...(a.pending === true ? { pending: true as const } : {}) };
+  const by = a.by === 'detail' || a.by === 'equal' || a.by === 'day' || a.by === 'card' || a.by === 'plan' ? a.by : undefined;
+  const equals = a.equals === 'share' || a.equals === 'claim' || a.equals === 'plan' ? a.equals : undefined;
+  const plan = text(a.plan);
+  return { ...(bill ? { bill } : {}), ...(plan ? { plan } : {}), ...(visit ? { visit } : {}), claims: texts(a.claims), ...(event ? { event } : {}), ...(paid ? { amount: paid } : {}), ...(by ? { by } : {}), ...(equals ? { equals } : {}), ...(a.pending === true ? { pending: true as const } : {}) };
 }

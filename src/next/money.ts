@@ -10,7 +10,7 @@
 
 import { billList, openList, receiptDay, type Bill, type BillPayment } from '../model/billing';
 import { seesEverything } from '../model/viewer';
-import type { BillCall, BillState } from '../model/bills';
+import type { BillCall, BillPlan, BillState, Payment, PlanDue } from '../model/bills';
 import { sameProvider } from '../model/providers';
 import { claimLines, type ClaimLine } from '../model/claims';
 import { cardPrivate, inVisit, paperPrivate, recordPrivate, recordsPrivate, sourcePrivate, takenOut } from '../model/private';
@@ -91,6 +91,21 @@ function notPrivate<T extends { private?: string; event?: PersonEvent }>(all: T[
   });
 }
 
+const paidPrivately = (idx: PersonIndex, p: Payment): boolean => !!((p.card && cardPrivate(idx, p.card)) || (p.record && sourcePrivate(idx, p.record)) || (p.document && paperPrivate(idx, p.document)));
+
+/** A plan as a shared screen has it: what a private payment paid counts as not paid, as medrec's own answers count it. */
+function sharedPlan(idx: PersonIndex, plan: BillPlan): BillPlan {
+  let off = 0;
+  const schedule = plan.schedule.map((d): PlanDue => {
+    const { paid, pending, ...rest } = d;
+    const hide = !!paid && paidPrivately(idx, paid);
+    if (hide) off += toCents(d.amount) ?? 0;
+    return { ...rest, ...(paid && !hide ? { paid } : {}), ...(pending && !paidPrivately(idx, pending) ? { pending } : {}) };
+  });
+  const by = (m: BillPlan['left'], cents: number) => fromCents((toCents(m) ?? 0) + cents, m.currency ?? 'USD');
+  return off ? { ...plan, schedule, complete: false, paid: by(plan.paid, -off), left: by(plan.left, off) } : { ...plan, schedule };
+}
+
 /** What a shared screen shows of some bills: those not private, without the visit of one whose visit is, or a receipt that is. Open ones by sharedOpen. */
 export function forShared<T extends { private?: string; event?: PersonEvent; bill: Bill }>(idx: PersonIndex, bills: T[]): T[] {
   if (seesEverything()) return bills;
@@ -98,7 +113,7 @@ export function forShared<T extends { private?: string; event?: PersonEvent; bil
   return notPrivate(bills).map((b) => ({
     ...b,
     // A receipt or a portal's payment that is private says only that it paid.
-    bill: { ...b.bill, unread: b.bill.unread.filter((r) => !isPrivate(r)), payments: b.bill.payments.map((p) => ((p.receipt && isPrivate(p.receipt)) || (p.from === 'payment' && p.record && sourcePrivate(idx, p.record)) ? { from: p.from } : p)) },
+    bill: { ...b.bill, ...(b.bill.plan ? { plan: sharedPlan(idx, b.bill.plan) } : {}), unread: b.bill.unread.filter((r) => !isPrivate(r)), payments: b.bill.payments.map((p) => ((p.receipt && isPrivate(p.receipt)) || (p.from === 'payment' && p.record && sourcePrivate(idx, p.record)) || (p.from === 'card' && p.card && cardPrivate(idx, p.card)) ? { from: p.from } : p)) },
   }));
 }
 
@@ -235,7 +250,7 @@ export function billMarks(idx: PersonIndex, bill: Bill, marks: readonly PendingM
 }
 
 /** What of a bill no payment is known or marked for. */
-export const unmarkedCents = (bill: Bill, marks: readonly PendingMark[]): number => Math.max(0, (toCents(bill.left) ?? 0) - marksTotal(marks, bill.left?.currency ?? 'USD'));
+export const unmarkedCents = (bill: Pick<Bill, 'left'>, marks: readonly PendingMark[]): number => Math.max(0, (toCents(bill.left) ?? 0) - marksTotal(marks, bill.left?.currency ?? 'USD'));
 
 /** The person's open bills, overdue first, then by due date. `events` are all of the person's, private ones too; `marks`, every payment that waits for the Mac. */
 export function openBills(idx: PersonIndex, events: PersonEvent[], today: string, waiting: readonly PendingMark[] = []): OpenBill[] {
@@ -280,7 +295,8 @@ function medrecSays(idx: PersonIndex, bill: Bill, state: BillState, event: Perso
   const call = found && state.source && !found.askedInAll && (found.reason === 'asks_more' || found.reason === 'asks_less') && toCents(found.owed) === asked ? undefined : found;
   const owed = toCents(call?.owed ?? state.owed);
   // A claim from another provider is the visit's: the bill is a billing company's.
-  const claimSaysVisit = !!event && !event.money.charges.some((c) => sameProvider(c.provider, bill.provider));
+  // From 0.12.0 a bill of several claims is set beside all of them, with no one claim named.
+  const claimSaysVisit = !!event && (!event.money.charges.some((c) => sameProvider(c.provider, bill.provider)) || (!!call && !call.claim && !state.claim));
   const by = { claimSaysVisit, ...(state.claim ? { saidBy: state.claim } : {}) };
   if (call) return owed === undefined ? { claimSaysVisit: false, verdict: 'no_claim' } : { claimSays: owed, ...by, verdict: 'differs' };
   const said: Against = owed === undefined ? claimsSay(bill, event, asked) : { claimSays: owed, ...by, verdict: owed === asked ? 'matches' : 'unmatched' };
@@ -392,8 +408,8 @@ export function subscriptionShares(idx: PersonIndex, events: PersonEvent[]): Sub
 export function paymentText(p: BillPayment, amounts = false): string {
   const on = p.on ? dateText(p.on) : undefined;
   const sum = amounts || p.apart ? formatMoney(p.amount) : undefined;
-  const what = p.from === 'household' ? [sum ? `${sum} marked paid` : 'Marked paid', on].filter(Boolean).join(', ') : [sum, `${p.from === 'payment' ? 'payment' : 'receipt'}${on ? ` ${on}` : ''}`].filter(Boolean).join(', ');
-  return `${what}${p.from === 'receipt' && !p.amount && amounts ? ', amount not read' : ''}${p.apart ? ', in another currency' : ''}`;
+  const what = p.from === 'household' ? [sum ? `${sum} marked paid` : 'Marked paid', on].filter(Boolean).join(', ') : [sum, `${p.from === 'payment' ? 'payment' : p.from === 'card' ? 'card charge' : 'receipt'}${on ? ` ${on}` : ''}`].filter(Boolean).join(', ');
+  return `${what}${p.from === 'receipt' && !p.amount && amounts ? ', amount not read' : ''}${p.apart ? ', in another currency' : ''}${p.again ? ', the same payment as another here' : ''}`;
 }
 
 /** How a bill with nothing left was paid: "paid, receipt Apr 20, 2025", "Marked paid, Nov 20, 2026". */

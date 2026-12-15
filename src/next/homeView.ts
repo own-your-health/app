@@ -24,7 +24,8 @@ import { INFERRED } from '../model/billing';
 import { conflictText, otherVisit } from './conflict';
 import { disputed, mayBePaid, NO_CLAIM_EXPECTED, openBills, overdueLabel, PAID_ELSEWHERE, partText, sharedOpen, worthACall, type OpenBill } from './money';
 import { billNotes } from './moneyParts';
-import { heldNotes, privateLine } from './shared';
+import { dueText, plannedBills, sharedPlans, type PlannedBill } from './plans';
+import { andList, heldNotes, privateLine } from './shared';
 import { daysBetween, type DoseVisit, type Refill, type VaccineNeeds } from './needs';
 import { called } from '../model/people';
 
@@ -98,6 +99,8 @@ interface Owing {
   person: Person;
   idx: PersonIndex;
   bills: OpenBill[];
+  /** Those on a payment plan, which are asked for only where a payment was missed. */
+  plans: PlannedBill[];
 }
 
 /** One visit's bills, or one bill: a row. */
@@ -114,7 +117,7 @@ interface BillGroup {
 const isQuiet = (b: OpenBill) => b.marked || mayBePaid(b);
 
 /** The most urgent first. A bill worth a call has a row of its own; the others of a visit share one. */
-export function billGroups(owing: Owing[]): BillGroup[] {
+export function billGroups(owing: Omit<Owing, 'plans'>[]): BillGroup[] {
   const groups = owing.flatMap(({ person, idx, bills }) => {
     const by = new Map<string, OpenBill[]>();
     for (const b of bills) {
@@ -183,19 +186,36 @@ const allOf = (n: number, what: string, one: string): string => (n === 1 ? one :
 
 const headCount = (text: string) => h('span', { class: 'small muted num' }, text);
 
+/** A payment plan with a missed payment: what was missed, and the way to what to say. */
+function missedRow(p: Person, b: PlannedBill, today: string): HTMLElement {
+  return row({
+    route: { name: 'money', view: 'calls', bill: b.bill.doc.id },
+    class: 'need home-bill',
+    title: [h('span', { class: 'need-kind need-attention' }, 'Missed payment'), h('span', { class: 'need-title' }, b.event ? `${b.event.event.title}, ${whenShort(b.event.event, today)}` : `Bill from ${b.bill.provider ?? 'a provider'}`)],
+    meta: `${called(p)} · the payment plan’s ${b.missed.length === 1 ? 'payment' : 'payments'} due ${andList(b.missed.map(dueText))}`,
+    aside: [knownArea(b.private) ? chip('Private', 'muted') : null, h('span', { class: 'num' }, money(b.missedCents))],
+  });
+}
+
 function billsCard(ctx: Ctx, owing: Owing[], today: string): HTMLElement | null {
+  const plans = owing.flatMap((o) => o.plans.map((item) => ({ person: o.person, item })));
+  const missed = plans.filter((m) => m.item.missed.length);
   const all = owing.flatMap((o) => o.bills);
-  if (!all.length) return null;
+  // A plan paid as agreed needs nobody, so it alone brings no card.
+  if (!all.length && !missed.length) return null;
   const groups = billGroups(owing);
   const open = all.filter((b) => !isQuiet(b));
   const maybe = all.filter(mayBePaid).length;
   const marked = all.filter((b) => b.marked).length;
-  const quiet = [maybe ? `${maybe} may be paid` : null, marked ? `${marked} ${marked === 1 ? 'is' : 'are'} marked paid` : null].filter(Boolean).join(', and ');
+  const steady = plans.length - missed.length;
+  const asks = open.length + missed.length;
+  const quiet = [maybe ? `${maybe} may be paid` : null, marked ? `${marked} ${marked === 1 ? 'is' : 'are'} marked paid` : null, steady ? `${steady} ${steady === 1 ? 'is' : 'are'} on a payment plan` : null].filter(Boolean).join(', and ');
   return card(
-    { title: 'Bills', class: 'home-bills', actions: open.length ? headCount(`${open.length} · ${money(open.reduce((t, b) => t + b.cents, 0))}`) : null },
-    groups.slice(0, HOME_BILLS).map((g) => billRow(ctx, g, today)),
-    quiet ? h('p', { class: 'small muted home-quiet' }, `${open.length ? 'Besides, ' : ''}${quiet}.`.replace(/^./, (c) => c.toUpperCase())) : null,
-    more(allOf(all.length, 'bills', '1 bill'), { name: 'money', view: 'bills' }, { 'data-mark-rest': '' }),
+    { title: 'Bills', class: 'home-bills', actions: asks ? headCount(`${asks} · ${money(open.reduce((t, b) => t + b.cents, 0) + missed.reduce((t, m) => t + m.item.missedCents, 0))}`) : null },
+    missed.slice(0, HOME_BILLS).map((m) => missedRow(m.person, m.item, today)),
+    groups.slice(0, Math.max(0, HOME_BILLS - missed.length)).map((g) => billRow(ctx, g, today)),
+    quiet ? h('p', { class: 'small muted home-quiet' }, `${asks ? 'Besides, ' : ''}${quiet}.`.replace(/^./, (c) => c.toUpperCase())) : null,
+    more(allOf(all.length + plans.length, 'bills', '1 bill'), { name: 'money', view: 'bills' }, { 'data-mark-rest': '' }),
   );
 }
 
@@ -204,6 +224,8 @@ interface Standing {
   idx?: PersonIndex;
   latest?: PersonEvent;
   bills: OpenBill[];
+  /** Plans with a missed payment. */
+  missed?: number;
   ahead: AheadLine[];
   /** Why all their items are held back. */
   held?: string;
@@ -211,7 +233,7 @@ interface Standing {
 
 /** One person's line: their name, their latest visit, and the most urgent thing. */
 function standing(s: Standing, today: string, error?: string): HTMLElement {
-  const bills = s.bills.filter((b) => !isQuiet(b)).length;
+  const bills = s.bills.filter((b) => !isQuiet(b)).length + (s.missed ?? 0);
   const now = s.ahead.find((l) => l.now);
   const next = s.ahead.find((l) => !l.now);
   const said = !s.idx ? (error ?? 'Loading…') : s.held ? 'Left off Home' : s.latest ? `Last visit ${dayShort(s.latest.event.start, today)}` : null;
@@ -242,10 +264,11 @@ export function nextHome(ctx: Ctx, signIn: { text: string; route: Route } | unde
     const mine = all.filter((x) => x.person.id === p.id);
     const bills = held ? [] : sharedOpen(idx, openBills(idx, mine, today, store.marks));
     const ahead = aheadOf(p, idx, today, false);
-    if (bills.length) owing.push({ person: p, idx, bills });
+    const plans = held ? [] : sharedPlans(idx, plannedBills(idx, mine, today), today);
+    if (bills.length || plans.length) owing.push({ person: p, idx, bills, plans });
     lines.push(...ahead);
     // A pharmacy fill is not a visit.
-    stands.push(standing({ person: p, idx, latest: held ? undefined : mine.find((x) => x.event.kind !== 'fill' && (seesEverything() || !x.private)), bills, ahead, ...(held ? { held } : {}) }, today));
+    stands.push(standing({ person: p, idx, latest: held ? undefined : mine.find((x) => x.event.kind !== 'fill' && (seesEverything() || !x.private)), bills, missed: plans.filter((x) => x.missed.length).length, ahead, ...(held ? { held } : {}) }, today));
   }
   const bySoonest = (a: AheadLine, b: AheadLine) => a.day.localeCompare(b.day);
   const now = lines.filter((l) => l.now).sort(bySoonest);

@@ -21,6 +21,7 @@ import { eventRoute, eventWhen } from './eventView';
 import { coverageCard } from './coverageCard';
 import { callsSummary, mayBePaid, toPay } from './money';
 import { billNotes, gather, head, listLine, money, num, privateChip, type MoneyRoute } from './moneyParts';
+import { planText } from './plans';
 import { heldNotes, privateLine, quietClaims } from './shared';
 import { eventCosts, monthMoney, planLimits, yearMoney, type CostOrder, type EventCost, type Limit, type LimitKind } from './year';
 import { sharedIndex } from '../model/parts';
@@ -138,6 +139,8 @@ function billsCard(ctx: Ctx, who: string | undefined): HTMLElement {
   const late = ready.filter((m) => m.item.overdue).length;
   const calls = callsSummary(g.open, (m) => m.item);
   const unbilled = g.unbilled.reduce((t, m) => t + m.item.cents, 0);
+  const missed = g.plans.filter((m) => m.item.missed.length);
+  const steady = g.plans.filter((m) => !m.item.missed.length);
   const rows = [
     ready.length
       ? row({ route: to('bills'), title: `${count(ready.length, 'bill')} ready to pay`, meta: `${matched ? (ready.length === 1 ? 'It matches its claim.' : 'They match their claims.') : 'Due, and nothing to ask about first.'}${late ? ` ${late === 1 ? (ready.length === 1 ? 'It is' : 'One is') : `${late} are`} past due.` : ''}`, aside: num(readyCents) })
@@ -150,6 +153,8 @@ function billsCard(ctx: Ctx, who: string | undefined): HTMLElement {
           aside: calls.overCents ? num(calls.overCents) : null,
         })
       : null,
+    missed.length ? row({ route: to('calls'), title: `${count(missed.length, 'payment plan')} with a missed payment`, meta: 'Ask the provider whether the plan still stands.', aside: num(missed.reduce((t, m) => t + m.item.missedCents, 0)) }) : null,
+    steady.length ? row({ route: to('bills'), title: `${count(steady.length, 'bill')} on a payment plan`, meta: steady.length === 1 ? planText(steady[0]!.item.plan, g.today).split(' · ').slice(1).join(' · ') : 'Each is paid month by month, so none is counted as unpaid.' }) : null,
     maybe.length ? row({ route: to('bills'), title: `${count(maybe.length, 'bill')} may be paid`, meta: `A receipt is on file for ${maybe.length === 1 ? 'it' : 'each'}; its amount could not be read.` }) : null,
     marked ? row({ route: to('bills'), title: `${count(marked, 'bill')} marked paid`, meta: `The Mac files ${marked === 1 ? 'its payment' : 'their payments'} on its next pass.` }) : null,
     g.unbilled.length ? row({ route: to('bills'), title: who ? 'Not billed yet' : 'No bill listed yet', meta: `What the claims say you owe, with no bill or receipt ${who ? 'yet' : 'listed here'}.`, aside: num(unbilled) }) : null,
