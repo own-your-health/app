@@ -25,6 +25,7 @@ import { apartControl, markedPayments, paidControl, viewOnlyNote } from '../../n
 import { disputed, paymentText, selfPay, unreadText } from '../../next/money';
 import type { Bill, BillPayment } from '../../model/billing';
 import { conflictNote, otherVisit } from '../../next/conflict';
+import { dueText, planText } from '../../next/plans';
 import { labelNote } from '../../next/labelView';
 import { providerLink } from '../../next/providerView';
 import { paperView } from '../../paper/view';
@@ -649,8 +650,8 @@ function otherView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
 
 /** One payment on a portal's bill: "$20.00 on Sep 22, 2026", and how it is known where the provider's records do not say it. */
 function paidLine(p: BillPayment): string {
-  const how = p.from === 'household' ? 'marked paid' : p.from === 'receipt' ? 'receipt' : undefined;
-  return [`${p.amount ? formatMoney(p.amount) : 'Amount not read'}${p.on ? ` on ${dateText(p.on)}` : ''}`, how, p.apart ? 'in another currency' : undefined].filter(Boolean).join(', ');
+  const how = p.from === 'household' ? 'marked paid' : p.from === 'receipt' ? 'receipt' : p.from === 'card' ? 'card charge' : undefined;
+  return [`${p.amount ? formatMoney(p.amount) : 'Amount not read'}${p.on ? ` on ${dateText(p.on)}` : ''}`, how, p.apart ? 'in another currency' : undefined, p.again ? 'the same payment as another here' : undefined].filter(Boolean).join(', ');
 }
 
 /**
@@ -661,7 +662,7 @@ function paidLine(p: BillPayment): string {
  */
 function paidRows(r: MedRecord, bill: Bill | undefined): [string, Child][] {
   const payments = bill?.payments ?? [];
-  const counted = payments.filter((p) => !p.apart);
+  const counted = payments.filter((p) => !p.apart && !p.again);
   const cents = counted.reduce((t, p) => t + (toCents(p.amount) ?? 0), 0);
   const currency = counted.find((p) => p.amount)?.amount?.currency;
   const own = asMoney(r.fields.patient_paid);
@@ -672,6 +673,34 @@ function paidRows(r: MedRecord, bill: Bill | undefined): [string, Child][] {
     ['You paid', payments.length ? [lines, payments.length > 1 && read ? h('div', null, `${formatMoney(fromCents(cents, currency))} in all`) : null] : undefined],
     ['The bill says paid', own && (!read || toCents(own) !== cents) ? formatMoney(own) : undefined],
   ];
+}
+
+/** A bill's payment plan, month by month; or, of a bill another's plan pays, the way to that one. */
+function planCard(ctx: Ctx, idx: PersonIndex, bill: Bill | undefined): HTMLElement | null {
+  if (!bill) return null;
+  const today = localDay(ctx.now());
+  const name = (id: string) => {
+    const of = idx.documents.find((d) => d.id === id);
+    return link(itemRoute(idx.person, id), of ? [documentTitle(of), dateText(of.statement?.statement_date ?? of.date)].filter(Boolean).join(', ') : 'another bill');
+  };
+  if (bill.planOn) return card({ title: 'Payment plan' }, h('p', null, 'The payment plan on ', name(bill.planOn), ' pays this bill too. Don’t add the two up.'));
+  const plan = bill.plan;
+  if (!plan) return null;
+  const also = [...(idx.bills?.states ?? [])].filter(([, s]) => s.planOn === bill.doc.id).map(([id]) => id);
+  const agreement = idx.documents.find((d) => d.id === plan.agreement);
+  const how = (p: Pick<BillPayment, 'from' | 'on'>) => [p.on ? dateText(p.on) : null, p.from === 'household' ? 'marked paid' : p.from === 'receipt' ? 'receipt' : p.from === 'card' ? 'card charge' : 'the provider’s records'].filter(Boolean).join(', ');
+  return card(
+    { title: 'Payment plan' },
+    h('p', null, `${planText(plan, today)}.`),
+    h(
+      'table',
+      { class: 'table' },
+      h('thead', null, h('tr', null, ['Due', 'Amount', 'Paid'].map((x) => h('th', { scope: 'col' }, x)))),
+      h('tbody', null, plan.schedule.map((d) => h('tr', null, h('td', null, dueText(d)), h('td', { class: 'num' }, formatMoney(d.amount)), h('td', null, d.paid ? how(d.paid) : d.pending ? `Pending, ${how(d.pending)}` : d.missed ? chip('Missed', 'attention') : d.due < today ? 'No payment seen yet' : 'To come')))),
+    ),
+    also.length ? h('p', null, 'It also pays ', also.map((id, i) => [i ? ', ' : null, name(id)]), '. Don’t add them up.') : null,
+    agreement ? h('p', { class: 'small' }, link(itemRoute(idx.person, agreement.id), 'The plan’s agreement')) : null,
+  );
 }
 
 /** A source's own bill (0.9.15 and later): what it billed and asks, its statements, and the payments on it; or that its source cancelled it. */
@@ -687,7 +716,7 @@ function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
   return [
     head(
       recordTitle(r),
-      gone ? chip('Cancelled', 'muted') : bill && !bill.settled && bill.left ? chip(`${formatMoney(bill.left)} left`, 'attention') : bill?.settled ? chip('Paid', 'ok') : null,
+      gone ? chip('Cancelled', 'muted') : bill && !bill.settled && (bill.plan || bill.planOn) ? chip('On a payment plan', 'muted') : bill && !bill.settled && bill.left ? chip(`${formatMoney(bill.left)} left`, 'attention') : bill?.settled ? chip('Paid', 'ok') : null,
       [KIND_LABELS.bill, status ? sentence(status) : null, dateText(r.date), fromText(ctx, idx, r)],
       gone ? h('p', null, `${from ?? 'The provider'} cancelled this bill, so it is not among the bills and asks for nothing.`) : null,
       kv([
@@ -704,6 +733,7 @@ function billView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
       ]),
       bill ? [markedPayments(ctx, idx, bill), gone ? apartControl(ctx, idx, bill) : paidControl(ctx, idx, bill), gone ? null : viewOnlyNote(ctx, idx, bill)] : null,
     ),
+    gone ? null : planCard(ctx, idx, bill),
     event ? card({ title: 'For the visit' }, h('p', null, link({ name: 'event', person: idx.person, id: event }, 'The visit this bill is for'))) : null,
     papers.length ? card({ title: 'Statements' }, papers.map((d) => row({ route: itemRoute(idx.person, d.id), title: documentTitle(d), meta: [docTypeLabel(d.doc_type), dateText(d.date)].filter(Boolean).join(' · ') }))) : null,
     membersCard(idx, r),
@@ -738,6 +768,7 @@ function paymentView(ctx: Ctx, idx: PersonIndex, r: MedRecord): Child[] {
         ['Number', str(r.fields.identifier)],
       ]),
     ),
+    said?.applied.flatMap((a) => (a.plan && a.bill ? [card({ title: 'What it paid' }, row({ route: itemRoute(idx.person, a.bill), title: 'Toward a payment plan', meta: formatMoney(a.amount) ?? null }))] : [])),
     parts.length ? card({ title: nothing ? 'What it was for' : 'What it paid' }, parts.map((d) => forWhat(d))) : null,
     recordTechnical(ctx, idx, r, ['detail']),
   ];
@@ -791,7 +822,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
   const later = bill?.medrec && bill.replacedBy ? idx.documents.find((x) => x.id === bill.replacedBy) : undefined;
   // A statement a portal's bill lists is that bill's paper: what it owes is on the bill (0.9.15 and later).
   const portal = d.doc_type === 'bill' && !inError ? portalBillOf(idx, d) : undefined;
-  const portalState = portal ? (portal.source?.status === 'cancelled' ? 'cancelled by the provider' : portal.settled ? 'paid' : portal.left ? `${formatMoney(portal.left)} left to pay` : undefined) : undefined;
+  const portalState = portal ? (portal.source?.status === 'cancelled' ? 'cancelled by the provider' : portal.settled ? 'paid' : portal.plan || portal.planOn ? 'on a payment plan' : portal.left ? `${formatMoney(portal.left)} left to pay` : undefined) : undefined;
   const paper = paperView(ctx, d);
   return [
     h(
@@ -810,7 +841,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
         ['Paid', d.doc_type === 'receipt' ? (formatMoney(d.statement?.amount_paid) ?? 'The amount could not be read') : bill?.payments.length ? bill.payments.map((p) => paymentText(p, true)).join(', ') : bill ? unreadText(bill.unread) : undefined],
         ['Paid on', d.doc_type === 'receipt' && d.statement?.paid_on ? dateText(d.statement.paid_on) : undefined],
         ['Claim', d.doc_type === 'bill' && selfPay(idx, d) ? 'None expected: no insurer is billed for this' : undefined],
-        ['Left to pay', bill && (bill.settled || bill.payments.length) ? (bill.settled ? 'Nothing' : formatMoney(bill.left)) : undefined],
+        ['Left to pay', bill && (bill.settled || bill.payments.length) ? (bill.settled ? 'Nothing' : formatMoney(bill.plan?.left ?? bill.left)) : undefined],
         ['Later statement', later ? ['Its balance includes this one: ', link({ name: 'item', person: idx.person, id: later.id }, documentTitle(later))] : undefined],
         ['Same statement as', same ? link({ name: 'item', person: idx.person, id: same.id }, documentTitle(same)) : undefined],
         ['Its bill', portal ? [link({ name: 'item', person: idx.person, id: portal.doc.id }, `${portal.provider ?? 'The provider'}’s bill`), portalState ? `, ${portalState}` : ''] : undefined],
@@ -820,6 +851,7 @@ function documentView(ctx: Ctx, idx: PersonIndex, d: MedDocument, inError: boole
       bill ? [markedPayments(ctx, idx, bill), paidControl(ctx, idx, bill), viewOnlyNote(ctx, idx, bill)] : null,
       d.text?.chars ? h('div', null, showText, textBox) : null,
     ),
+    planCard(ctx, idx, bill),
     technical(
       card(
         { title: 'The file' },

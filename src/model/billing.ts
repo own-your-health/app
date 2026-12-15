@@ -6,7 +6,7 @@
 // A source's own bill (an Invoice, medrec 0.9.15 and later) is a bill too, by
 // its record: the statements it lists are its papers, not bills of their own.
 
-import type { BillConflict, BillState, Payment } from './bills';
+import type { BillConflict, BillPlan, BillState, Payment } from './bills';
 import { claimAmounts, type ClaimAmounts, type ClaimPart, claimProvider, isPharmacyClaim } from './claims';
 import { providerKey, sameProvider } from './providers';
 import { asMoney, fromCents, isWithdrawn, sortByDateDesc, str, toCents, type Money } from './records';
@@ -42,6 +42,10 @@ export interface Bill {
   settled: boolean;
   /** The later statement from the same biller that stands for it. */
   replacedBy?: string;
+  /** The payment plan it is on (0.12.0 and later): it is in no list of what is unpaid. */
+  plan?: BillPlan;
+  /** The bill whose plan pays this one too. */
+  planOn?: string;
   /** What medrec says of it; without it, the receipts say what is paid. */
   medrec?: BillState;
   /** Its amount was inferred, the invoice's only amount: said wherever the amount is. */
@@ -116,9 +120,11 @@ export function billList(index: PersonIndex): Bill[] {
   const read = receipts.filter((r) => toCents(r.statement?.amount_paid) !== undefined);
   const unread = receipts.filter((r) => !read.includes(r));
   const newest = new Map<string, string>();
-  return bills.map((b) => {
-    const known = b.medrec ? b : paidBy(b, read.filter((r) => paidBill(r, bills) === b));
-    const out: Bill = known.settled ? { ...known, left: undefined } : { ...known, unread: known.payments.length ? [] : unread.filter((r) => couldPay(r, bills).includes(b)) };
+  const planned = new Set(bills.flatMap((b) => (b.medrec?.plan ? [b.doc.id] : [])));
+  return bills.map((listed) => {
+    const b = withPlan(listed, planned);
+    const known = b.medrec ? b : paidBy(b, read.filter((r) => paidBill(r, bills) === listed));
+    const out: Bill = known.settled ? { ...known, left: undefined } : { ...known, unread: known.payments.length ? [] : unread.filter((r) => couldPay(r, bills).includes(listed)) };
     // Without medrec's list, the newest statement of a provider and account stands for the earlier ones.
     if (b.medrec || !b.amount || !b.provider) return out;
     const k = `${providerKey(b.provider)}|${b.account ?? ''}`;
@@ -126,6 +132,17 @@ export function billList(index: PersonIndex): Bill[] {
     if (by === undefined) newest.set(k, b.doc.id);
     return by === undefined ? out : { ...out, replacedBy: by };
   });
+}
+
+/**
+ * A bill with its plan, or the bill whose plan pays it. medrec also has a
+ * later statement replace the bill a plan is on; the plan's bill is the one to
+ * go by, so neither stands for the other.
+ */
+function withPlan(b: Bill, planned: ReadonlySet<string>): Bill {
+  const { plan, planOn } = b.medrec ?? {};
+  const on = planOn && planned.has(planOn) ? planOn : undefined;
+  return plan || on ? { ...b, replacedBy: undefined, ...(plan ? { plan } : { planOn: on }) } : b;
 }
 
 /**
@@ -142,7 +159,7 @@ function sourceBill(index: PersonIndex, docs: Map<string, MedDocument>, id: stri
   const currency = src.amountDue ? currencyOf(src.amountDue) : 'USD';
   // As medrec 0.9.16 adds it back: the bill's own patient_paid, else only what payments say they paid of it by their own records.
   const ownPaid = toCents(asMoney(record?.fields.patient_paid));
-  const paid = ownPaid ?? medrec.payments.reduce((t, p) => t + (p.apart || p.from !== 'payment' || !p.record ? 0 : namedCents(index, p.record, id)), 0);
+  const paid = ownPaid ?? medrec.payments.reduce((t, p) => t + (p.apart || p.again || p.from !== 'payment' || !p.record ? 0 : namedCents(index, p.record, id)), 0);
   const owes = toCents(src.amountDue);
   const responsible = asMoney(record?.fields.patient_responsibility);
   // What medrec 0.9.16 and later say it asks in all, else the same rule as theirs.
@@ -210,7 +227,8 @@ export function markedOn(index: PersonIndex, id: string, papers: readonly string
 /** A source's bill by its record id, cancelled or not, for its own page and its statements'. */
 export function portalBill(index: PersonIndex, id: string): Bill | undefined {
   const state = index.bills?.states.get(id);
-  return state?.source ? sourceBill(index, new Map(index.documents.map((d) => [d.id, d])), id, state) : undefined;
+  const planned = new Set([...(index.bills?.states ?? [])].flatMap(([of, s]) => (s.plan ? [of] : [])));
+  return state?.source ? withPlan(sourceBill(index, new Map(index.documents.map((d) => [d.id, d])), id, state), planned) : undefined;
 }
 
 /** The source's bill that lists a paper, or the statement it copies. */
@@ -238,21 +256,22 @@ function paidBy(b: Bill, receipts: MedDocument[]): Bill {
   return { ...b, payments, settled: rest === 0, left: fromCents(rest, currencyOf(b.amount!)) };
 }
 
-/** The statement that stands for a bill now: the last of those that replace it. */
+/** The statement that stands for a bill now: the one whose plan pays it, else the last of those that replace it. */
 export function standsFor(bill: Bill, bills: Bill[]): Bill {
+  if (bill.planOn) return bills.find((b) => b.doc.id === bill.planOn) ?? bill;
   let at = bill;
   for (let n = 0; at.replacedBy && n < bills.length; n++) {
     const next = bills.find((b) => b.doc.id === at.replacedBy);
     if (!next) break;
     at = next;
   }
-  return at;
+  return at.planOn ? (bills.find((b) => b.doc.id === at.planOn) ?? at) : at;
 }
 
-/** The bills with something left to pay, soonest due first. */
+/** The bills with something left to pay, soonest due first. One a payment plan pays is not among them: plannedBills (plans.ts) has the plans. */
 export function openList(index: PersonIndex): Bill[] {
   return billList(index)
-    .filter((b) => !b.replacedBy && (toCents(b.left) ?? 0) > 0 && (b.medrec || b.provider))
+    .filter((b) => !b.replacedBy && !b.plan && !b.planOn && (toCents(b.left) ?? 0) > 0 && (b.medrec || b.provider))
     .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || (a.provider ?? '').localeCompare(b.provider ?? ''));
 }
 

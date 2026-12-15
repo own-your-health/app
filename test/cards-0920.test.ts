@@ -22,14 +22,14 @@ const events = householdEvents(store.household, (id) => store.index(id), TODAY);
 const visitOn = (who: string, day: string) => events.find((x) => x.person.id === who && x.event.start.startsWith(day))!;
 
 describe('card charges, as medrec 0.9.20 keeps them', () => {
-  it('are read with what each paid, and the card’s last four digits', () => {
+  it('are read with what each paid, and never the card’s digits', () => {
     expect(ash.bills!.cards.map((c) => [c.on, c.amount?.amount, c.applied.map((a) => [a.amount?.amount, a.by, a.equals]), !!c.conflict, !!c.otherPerson])).toEqual([
       ['2026-09-05', '30.00', [['30.00', 'card', 'share']], false, false],
       ['2026-09-12', '45.00', [], true, true],
       ['2026-10-22', '50.00', [['50.00', 'card', 'share']], false, false],
       ['2026-11-14', '10.00', [['10.00', 'card', 'share']], false, false],
     ]);
-    expect(new Set(ash.bills!.cards.map((c) => c.last4))).toEqual(new Set(['4321']));
+    expect(JSON.stringify([ash.bills, bea.bills])).not.toContain('4321');
   });
 
   it('are private with their visit, held back when another person’s visits fit, and else not', () => {
@@ -51,7 +51,7 @@ describe('card charges, as medrec 0.9.20 keeps them', () => {
 
   it('pay their visit on its own page, and count toward its claims', () => {
     const checkup = visitOn(ASH, '2026-09-03');
-    expect(visitPayments(ash, checkup.event).map((p) => [p.cents, p.card])).toEqual([[3000, { last4: '4321' }]]);
+    expect(visitPayments(ash, checkup.event).map((p) => [p.cents, p.card])).toEqual([[3000, {}]]);
     expect(paidToward(ash, checkup.event.claims.map((c) => c.record.id))).toEqual({ cents: 3000 });
   });
 

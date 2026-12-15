@@ -20,7 +20,7 @@ import { personEvents } from './load';
 
 /** What the payments known on a bill come to, in its own currency; undefined when none of them reads. */
 function paidCents(bill: Bill): number | undefined {
-  const known = bill.payments.filter((p) => !p.apart && toCents(p.amount) !== undefined);
+  const known = bill.payments.filter((p) => !p.apart && !p.again && toCents(p.amount) !== undefined);
   return known.length ? known.reduce((t, p) => t + toCents(p.amount)!, 0) : undefined;
 }
 

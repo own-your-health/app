@@ -15,6 +15,7 @@ import { button, command, sheet, type Ctx } from '../ui/components';
 import { h } from '../ui/dom';
 import { dateText, localDay } from '../ui/format';
 import { apartMarks, billMarks, unmarkedCents } from './money';
+import { planState } from './plans';
 
 const RECENT_MS = 14 * 86_400_000;
 
@@ -60,8 +61,19 @@ function notRecorded(ctx: Ctx, idx: PersonIndex, bill: Bill): MarkRequest | unde
   return lastFailed(ctx, (r) => billMarks(idx, bill, [{ file: '', request: r, cancellable: false }]).length > 0);
 }
 
-/** What Mark paid asks for on a bill: what is left that no payment is marked for, where medrec's list says what that is. */
-const toMark = (ctx: Ctx, idx: PersonIndex, bill: Bill): number => (bill.medrec && !bill.replacedBy ? unmarkedCents(bill, billMarks(idx, bill, ctx.store.marks)) : 0);
+/** What is left to pay: of the plan a bill is on, else of the bill. */
+const leftOf = (bill: Bill): Money | undefined => bill.plan?.left ?? bill.left;
+
+/** What Mark paid asks for on a bill: what is left that no payment is marked for, where medrec's list says what that is. Nothing of one another bill's plan pays. */
+const toMark = (ctx: Ctx, idx: PersonIndex, bill: Bill): number => (bill.medrec && !bill.replacedBy && !bill.planOn ? unmarkedCents({ left: leftOf(bill) }, billMarks(idx, bill, ctx.store.marks)) : 0);
+
+/** The amount Mark paid starts from: all that is left, or of a plan the earliest payment none is known or marked for, since a plan is paid only by a payment's exact amount. */
+function firstAmount(ctx: Ctx, idx: PersonIndex, bill: Bill, left: number): number {
+  if (!bill.plan) return left;
+  const { missed, unseen, next } = planState(bill.plan, localDay(ctx.now()));
+  const due = [...missed, ...unseen, ...(next ? [next] : [])].sort((a, b) => a.due.localeCompare(b.due))[billMarks(idx, bill, ctx.store.marks).length];
+  return Math.min(left, toCents(due?.amount) ?? left);
+}
 
 const provider = (bill: Bill): string => bill.provider ?? 'the bill';
 
@@ -71,10 +83,11 @@ const billName = (bill: Bill): string => `${provider(bill)}${bill.date ? `, ${da
 /** The button that marks what is left of a bill paid, while there is something left and this account may. */
 export function markButton(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
   // A source's own bill is paid where it was billed: its payments come with its records, never by a mark.
-  const cents = bill.settled || bill.source ? 0 : toMark(ctx, idx, bill);
+  const left = bill.settled || bill.source ? 0 : toMark(ctx, idx, bill);
+  const cents = firstAmount(ctx, idx, bill, left);
   if (cents <= 0 || !canMark(ctx, idx)) return null;
-  const mark = button(named ? `Mark paid: ${provider(bill)}` : 'Mark paid', (ev) => openForm(ctx, idx, bill, cents, ev.currentTarget as HTMLElement), { small: true });
-  mark.setAttribute('aria-label', `Mark paid: ${billName(bill)}, ${formatMoney(fromCents(cents, bill.left!.currency))}`);
+  const mark = button(named ? `Mark paid: ${provider(bill)}` : 'Mark paid', (ev) => openForm(ctx, idx, bill, left, cents, ev.currentTarget as HTMLElement), { small: true });
+  mark.setAttribute('aria-label', `Mark paid: ${billName(bill)}, ${formatMoney(fromCents(cents, leftOf(bill)!.currency))}`);
   return mark;
 }
 
@@ -107,7 +120,7 @@ export function apartControl(ctx: Ctx, idx: PersonIndex, bill: Bill): HTMLElemen
  * (`apartControl`). Null when there is none of these.
  */
 export function paidControl(ctx: Ctx, idx: PersonIndex, bill: Bill, named = false): HTMLElement | null {
-  if (bill.settled || bill.replacedBy) return apartControl(ctx, idx, bill);
+  if (bill.settled || bill.replacedBy || bill.planOn) return apartControl(ctx, idx, bill);
   const apart = apartLines(ctx, idx, bill);
   const marks = billMarks(idx, bill, ctx.store.marks);
   const failed = notRecorded(ctx, idx, bill);
@@ -165,16 +178,16 @@ function restText(left: number, currency: string, typed: string | null): string 
   return cents === left ? 'That is all that is left to pay.' : cents < left ? `${text(left - cents)} of ${text(left)} would be left to pay.` : `That is ${text(cents - left)} more than is left to pay.`;
 }
 
-function openForm(ctx: Ctx, idx: PersonIndex, bill: Bill, left: number, from: HTMLElement): void {
-  const currency = bill.left!.currency;
+function openForm(ctx: Ctx, idx: PersonIndex, bill: Bill, left: number, first: number, from: HTMLElement): void {
+  const currency = leftOf(bill)!.currency;
   const person = ctx.store.person(idx.person);
   const today = localDay(ctx.now());
   // A receipt whose amount could not be read gives the day.
   const last = bill.unread[bill.unread.length - 1];
   const receipt = last && receiptDay(last);
   const on = h('input', { class: 'input', type: 'date', id: 'paid-on', max: today, value: receipt && receipt <= today ? receipt : today, 'aria-describedby': 'paid-problem' });
-  const amount = h('input', { class: 'input', type: 'text', id: 'paid-amount', inputmode: 'decimal', autocomplete: 'off', value: fromCents(left).amount, 'aria-describedby': 'paid-rest paid-problem' });
-  const rest = h('p', { class: 'small muted', id: 'paid-rest' }, restText(left, currency, fromCents(left).amount));
+  const amount = h('input', { class: 'input', type: 'text', id: 'paid-amount', inputmode: 'decimal', autocomplete: 'off', value: fromCents(first).amount, 'aria-describedby': 'paid-rest paid-problem' });
+  const rest = h('p', { class: 'small muted', id: 'paid-rest' }, restText(left, currency, fromCents(first).amount));
   const problem = h('p', { class: 'small attention', id: 'paid-problem', role: 'alert' });
   amount.addEventListener('input', () => (rest.textContent = restText(left, currency, typedAmount(amount.value))));
   const send = h('button', { type: 'submit', class: 'button button-primary' }, h('span', null, 'Mark paid'));
@@ -226,6 +239,7 @@ function openForm(ctx: Ctx, idx: PersonIndex, bill: Bill, left: number, from: HT
     amount,
     rest,
     problem,
+    bill.plan ? h('p', { class: 'small muted' }, 'It is on a payment plan. Mark one payment of it at a time, with that payment’s exact amount.') : null,
     h('p', { class: 'small muted' }, 'A payment that is only scheduled, or set to be taken by itself, is not paid yet. Mark it once it goes through.'),
     h('p', { class: 'small muted' }, 'The Mac files it on its next pass. You can undo this until it is filed.'),
     h('div', { class: 'row-actions' }, send, button('Cancel', () => close(), { ghost: true })),
