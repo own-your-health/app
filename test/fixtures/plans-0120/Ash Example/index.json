@@ -1,0 +1,1353 @@
+{
+  "schema": "medrec-index/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "rev": 9,
+  "documents": [
+    {
+      "id": "d_etls2oli77uw5nhdi7vh",
+      "path": "Ash Example/Claims/2026/2026-07-01_bill_example_hospital_Statement from Example Hospital, 2026-07-01.pdf",
+      "sha256": "d912536948d7f590287322d0f28dc2a74295bcdac49a7439f3dbf9a2314b7c87",
+      "md5": "ced6e1d7c77a4de7dbf24c0e789f6f65",
+      "size": 944,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Statement from Example Hospital, 2026-07-01.pdf",
+      "doc_type": "bill",
+      "date": "2026-07-01",
+      "organization": "Example Hospital",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Statement from Example Hospital, 2026-07-01.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 185,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        131065985,
+        249363470,
+        175021067,
+        48987981,
+        54230156,
+        55599846,
+        223268015,
+        69091904,
+        244281620,
+        54767466,
+        164608112,
+        92945933,
+        323613541,
+        329705750,
+        9012232,
+        24981431,
+        128802840,
+        133239434,
+        76645043,
+        48793278,
+        55125923,
+        382731957,
+        27658105,
+        184512459,
+        88259349,
+        267646525,
+        93428987,
+        13533343,
+        345870552,
+        4935017,
+        138774818,
+        628741563,
+        99354711,
+        167971094,
+        70268469,
+        169803617,
+        78115230,
+        69929410,
+        135956100,
+        24374678,
+        8081129,
+        206363527,
+        31079014,
+        1798359,
+        42503656,
+        210593418,
+        305983519,
+        115386696,
+        43604071,
+        245300846,
+        47665574,
+        95102549,
+        429780260,
+        96272879,
+        78854848,
+        81338652,
+        108937585,
+        408054632,
+        23920348,
+        279056275,
+        21691209,
+        30459804,
+        39180228,
+        297663238
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-07-01",
+            "score": 99,
+            "confidence": "given"
+          },
+          "alternatives": [
+            {
+              "value": "2026-07-01",
+              "score": 77,
+              "confidence": "medium",
+              "evidence": [
+                {
+                  "rule": "date_in_filename",
+                  "origin": "filename",
+                  "weight": 60,
+                  "matched": "2026-07-01"
+                },
+                {
+                  "rule": "date_label",
+                  "origin": "text",
+                  "weight": 55,
+                  "matched": "statement date 07/01/2026"
+                }
+              ]
+            }
+          ]
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "bill",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Hospital",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "statement_date": "2026-07-01",
+        "amount_due": {
+          "amount": "130.00",
+          "currency": "USD"
+        },
+        "due_date": "2026-07-31",
+        "account": "****0001",
+        "phone": "555-010-0155"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Claims/2026/2026-07-01_bill_example_hospital_Statement from Example Hospital, 2026-07-01.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    },
+    {
+      "id": "d_5m4q3z7f7dw7rdnfhw46",
+      "path": "Ash Example/Documents/2026/2026-07-20_other_example_hospital_Payment plan agreement.pdf",
+      "sha256": "b761200ed7c9eff4316d2339acd15c20111110c16d3f428f4cb55a72a25fd335",
+      "md5": "38a02e84bbf5cf48288ea9edb6109dc8",
+      "size": 851,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Payment plan agreement.pdf",
+      "doc_type": "other",
+      "date": "2026-07-20",
+      "organization": "Example Hospital",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Payment plan agreement.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 124,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        194606131,
+        124572408,
+        56848262,
+        100915008,
+        69722649,
+        1805207,
+        112570909,
+        59655013,
+        40092227,
+        408178972,
+        41663080,
+        136885803,
+        260025738,
+        130287337,
+        43375338,
+        336681190,
+        2267525,
+        148940195,
+        10170751,
+        54798484,
+        64483788,
+        562505233,
+        354307250,
+        85669348,
+        100016492,
+        203603989,
+        17008669,
+        18190508,
+        173850332,
+        54089165,
+        170148216,
+        48879465,
+        76729072,
+        19214600,
+        110175428,
+        93653562,
+        95759001,
+        194751912,
+        163164457,
+        30565398,
+        410889363,
+        266389492,
+        125895861,
+        207537778,
+        151072379,
+        25696569,
+        321720647,
+        820654440,
+        311822265,
+        102150944,
+        128358474,
+        220185394,
+        210697587,
+        6850181,
+        349657176,
+        244309973,
+        9137339,
+        327306104,
+        18616715,
+        575502115,
+        413118427,
+        157405739,
+        33891789,
+        6641036
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-07-20",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "other",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Hospital",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Documents/2026/2026-07-20_other_example_hospital_Payment plan agreement.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    },
+    {
+      "id": "d_46a3pv4ovk5ts545fb33",
+      "path": "Ash Example/Claims/2026/2026-08-15_receipt_example_hospital_Payment receipt.pdf",
+      "sha256": "dfe52c88d5ac5b1fdd4b0f251266450742c2fa01f3ba8fe463a66d25b5d18950",
+      "md5": "db0a4cd10e559a787c4c124818557637",
+      "size": 866,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Payment receipt.pdf",
+      "doc_type": "receipt",
+      "date": "2026-08-15",
+      "organization": "Example Hospital",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Payment receipt.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 115,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        264735006,
+        249363470,
+        197991890,
+        238851876,
+        54230156,
+        268053390,
+        96915346,
+        94666530,
+        101608722,
+        543780289,
+        203417837,
+        464083163,
+        361856361,
+        457902475,
+        500744070,
+        260084872,
+        140474552,
+        82511315,
+        93000936,
+        13984998,
+        332083360,
+        225622902,
+        27658105,
+        230255974,
+        125793689,
+        134285741,
+        36506581,
+        92304809,
+        345870552,
+        829442249,
+        138774818,
+        104299469,
+        241523796,
+        103140875,
+        4763187,
+        169803617,
+        147831369,
+        61422017,
+        288676824,
+        400818289,
+        211907281,
+        884920482,
+        44082065,
+        488540667,
+        28320950,
+        195254048,
+        456649473,
+        161014615,
+        137288223,
+        245300846,
+        32393871,
+        132941705,
+        261077308,
+        6850181,
+        107789208,
+        143720266,
+        129655820,
+        10754066,
+        132166193,
+        41870624,
+        615173304,
+        119151640,
+        118387833,
+        30290048
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-08-15",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "receipt",
+            "score": 99,
+            "confidence": "given"
+          },
+          "alternatives": [
+            {
+              "value": "bill",
+              "score": 40,
+              "confidence": "low",
+              "evidence": [
+                {
+                  "rule": "type_phrase_in_title",
+                  "origin": "text",
+                  "weight": 40,
+                  "matched": "Account number"
+                }
+              ]
+            }
+          ]
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Hospital",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "account": "****0001",
+        "amount_paid": {
+          "amount": "30.00",
+          "currency": "USD"
+        },
+        "paid_on": "2026-08-15"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Claims/2026/2026-08-15_receipt_example_hospital_Payment receipt.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    },
+    {
+      "id": "d_2aivzs65candtu3skvj2",
+      "path": "Ash Example/Claims/2026/2026-10-01_bill_example_hospital_Statement from Example Hospital, 2026-10-01.pdf",
+      "sha256": "9ef7341bf6b7a26a6f2736664322e60ee89d359c9cde872d889e88c857cc06bf",
+      "md5": "ac2f037857bf4de35c8f96cd73d08d28",
+      "size": 910,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Statement from Example Hospital, 2026-10-01.pdf",
+      "doc_type": "bill",
+      "date": "2026-10-01",
+      "organization": "Example Hospital",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Statement from Example Hospital, 2026-10-01.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 159,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        682444305,
+        22187309,
+        46298949,
+        262715776,
+        54230156,
+        379621282,
+        1207684599,
+        36748975,
+        338317932,
+        427512882,
+        229607171,
+        92945933,
+        395223973,
+        4809244,
+        9012232,
+        368301718,
+        184882752,
+        133239434,
+        55504886,
+        387143283,
+        328456142,
+        232423743,
+        27658105,
+        184512459,
+        88259349,
+        192827642,
+        93428987,
+        146046940,
+        345870552,
+        23376314,
+        138774818,
+        546450529,
+        258800527,
+        81151522,
+        70268469,
+        169803617,
+        86877263,
+        69929410,
+        135956100,
+        24374678,
+        8081129,
+        99881101,
+        558022690,
+        1798359,
+        42503656,
+        113147495,
+        305983519,
+        637006569,
+        64915980,
+        56904119,
+        47665574,
+        87257369,
+        346162558,
+        159703309,
+        78854848,
+        81338652,
+        108937585,
+        154382600,
+        132166193,
+        192847776,
+        21691209,
+        119151640,
+        118387833,
+        356612982
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-10-01",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "bill",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Hospital",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "statement_date": "2026-10-01",
+        "amount_due": {
+          "amount": "70.00",
+          "currency": "USD"
+        },
+        "due_date": "2026-10-31",
+        "account": "****0001",
+        "phone": "555-010-0155"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Claims/2026/2026-10-01_bill_example_hospital_Statement from Example Hospital, 2026-10-01.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    },
+    {
+      "id": "d_5thvg474w2t52aafions",
+      "path": "Ash Example/Claims/2026/2026-10-05_bill_example_hospital_Statement from Example Hospital, 2026-10-05.pdf",
+      "sha256": "c27bf2bc9aa537cd775b9eab9e22f1b134bef35dc076ed2c899a081ee1906f84",
+      "md5": "1e9cbedb5b1d936920ff659661b2d4c2",
+      "size": 943,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Statement from Example Hospital, 2026-10-05.pdf",
+      "doc_type": "bill",
+      "date": "2026-10-05",
+      "organization": "Example Hospital",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Statement from Example Hospital, 2026-10-05.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 184,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        682444305,
+        310947549,
+        125048318,
+        262715776,
+        91797077,
+        415416038,
+        249340876,
+        37336562,
+        36420257,
+        221845302,
+        131943139,
+        92945933,
+        86122896,
+        56258546,
+        9012232,
+        286823361,
+        184882752,
+        83574690,
+        55504886,
+        283567445,
+        300136798,
+        413911653,
+        180778269,
+        270063547,
+        197739055,
+        68285551,
+        180091799,
+        66950996,
+        345870552,
+        76580053,
+        583704828,
+        509027806,
+        99354711,
+        734002001,
+        70268469,
+        38006106,
+        86877263,
+        17409627,
+        135956100,
+        292485206,
+        27813286,
+        99881101,
+        125185101,
+        1798359,
+        13451661,
+        210593418,
+        18778497,
+        35465819,
+        64915980,
+        299409581,
+        33400222,
+        170316366,
+        398576031,
+        549849453,
+        78854848,
+        69421948,
+        108937585,
+        229725070,
+        251760747,
+        75910923,
+        21691209,
+        30459804,
+        118387833,
+        865708702
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-10-05",
+            "score": 99,
+            "confidence": "given"
+          },
+          "alternatives": [
+            {
+              "value": "2026-10-05",
+              "score": 77,
+              "confidence": "medium",
+              "evidence": [
+                {
+                  "rule": "date_in_filename",
+                  "origin": "filename",
+                  "weight": 60,
+                  "matched": "2026-10-05"
+                },
+                {
+                  "rule": "date_label",
+                  "origin": "text",
+                  "weight": 55,
+                  "matched": "statement date 10/05/2026"
+                }
+              ]
+            }
+          ]
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "bill",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Hospital",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "statement_date": "2026-10-05",
+        "amount_due": {
+          "amount": "45.00",
+          "currency": "USD"
+        },
+        "due_date": "2026-11-04",
+        "account": "****0002",
+        "phone": "555-010-0155"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Claims/2026/2026-10-05_bill_example_hospital_Statement from Example Hospital, 2026-10-05.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    },
+    {
+      "id": "d_4r7sq7v6jckird6ebetp",
+      "path": "Ash Example/Claims/2026/2026-08-01_bill_example_dental_Statement from Example Dental, 2026-08-01.pdf",
+      "sha256": "07a500cb101d7d681dc53afe3379370b47e97dde7cac16da0759b1fa61b63d22",
+      "md5": "c3a60123114221c3219497ffb3ae99e3",
+      "size": 941,
+      "media_type": "application/pdf",
+      "pages": 1,
+      "original_name": "Statement from Example Dental, 2026-08-01.pdf",
+      "doc_type": "bill",
+      "date": "2026-08-01",
+      "organization": "Example Dental",
+      "filed_at": "2026-11-15T20:00:00Z",
+      "origin": {
+        "kind": "file",
+        "name": "Statement from Example Dental, 2026-08-01.pdf",
+        "action": "copied"
+      },
+      "text": {
+        "chars": 182,
+        "engines": [
+          "pdftotext sample"
+        ]
+      },
+      "minhash": [
+        224758436,
+        545800938,
+        175021067,
+        262715776,
+        91797077,
+        263447895,
+        101682121,
+        72151954,
+        10191338,
+        299644189,
+        167695300,
+        92945933,
+        86901365,
+        124532139,
+        9012232,
+        151374952,
+        74463538,
+        8750919,
+        76645043,
+        173958445,
+        3414551,
+        295340333,
+        8925670,
+        291453983,
+        88259349,
+        267646525,
+        8978260,
+        146046940,
+        128468598,
+        23376314,
+        568028765,
+        223201207,
+        28916473,
+        91176074,
+        29551799,
+        43058678,
+        65646387,
+        69929410,
+        135956100,
+        221866135,
+        8081129,
+        206363527,
+        314156505,
+        1798359,
+        42503656,
+        210593418,
+        278753506,
+        186782469,
+        56077802,
+        220950115,
+        6204092,
+        132931924,
+        15021100,
+        136192418,
+        54816837,
+        264841376,
+        105181687,
+        194319882,
+        97836831,
+        279056275,
+        21691209,
+        119151640,
+        118387833,
+        202476531
+      ],
+      "classification": {
+        "person": {
+          "proposal": {
+            "value": "p_jaunclpuyoxnfg6a7jnu",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "date": {
+          "proposal": {
+            "value": "2026-08-01",
+            "score": 99,
+            "confidence": "given"
+          },
+          "alternatives": [
+            {
+              "value": "2026-08-01",
+              "score": 77,
+              "confidence": "medium",
+              "evidence": [
+                {
+                  "rule": "date_in_filename",
+                  "origin": "filename",
+                  "weight": 60,
+                  "matched": "2026-08-01"
+                },
+                {
+                  "rule": "date_label",
+                  "origin": "text",
+                  "weight": 55,
+                  "matched": "statement date 08/01/2026"
+                }
+              ]
+            }
+          ]
+        },
+        "doc_type": {
+          "proposal": {
+            "value": "bill",
+            "score": 99,
+            "confidence": "given"
+          }
+        },
+        "organization": {
+          "proposal": {
+            "value": "Example Dental",
+            "score": 99,
+            "confidence": "given"
+          }
+        }
+      },
+      "statement": {
+        "statement_date": "2026-08-01",
+        "amount_due": {
+          "amount": "80.00",
+          "currency": "USD"
+        },
+        "due_date": "2026-08-31",
+        "account": "****0003",
+        "phone": "555-010-0155"
+      },
+      "provenance": {
+        "source": {
+          "kind": "scan"
+        },
+        "method": "file",
+        "filed_at": "2026-11-15T20:00:00Z",
+        "raw_path": "Ash Example/Claims/2026/2026-08-01_bill_example_dental_Statement from Example Dental, 2026-08-01.pdf",
+        "classified_by": "hand",
+        "filed_by": "medrec 0.12.0"
+      }
+    }
+  ],
+  "records": [
+    {
+      "id": "r_p2obict6ga4cjm7piebb",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-06-10",
+      "date": "2026-06-10",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-06-10T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Hospital",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Stitches",
+        "period": {
+          "start": "2026-06-10T14:00:00Z",
+          "end": "2026-06-10T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-352f3fa9",
+            "last_updated": "2026-06-10T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Encounter/encounter-352f3fa9.json",
+          "filed_by": "medrec 0.12.0"
+        }
+      ]
+    },
+    {
+      "id": "r_opi6gma6yljraopkvw7m",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-07-08",
+      "date": "2026-07-08",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-07-08T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Dental",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Tooth repair",
+        "period": {
+          "start": "2026-07-08T14:00:00Z",
+          "end": "2026-07-08T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-9136c4f3",
+            "last_updated": "2026-07-08T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Encounter/encounter-9136c4f3.json",
+          "filed_by": "medrec 0.12.0"
+        }
+      ]
+    },
+    {
+      "id": "r_2uxm6e7dcq7if4gin4xa",
+      "kind": "encounter",
+      "key": "encounter|http://www.ama-assn.org/go/cpt|99213|2026-09-22",
+      "date": "2026-09-22",
+      "code": {
+        "system": "http://www.ama-assn.org/go/cpt",
+        "code": "99213",
+        "display": "Office visit"
+      },
+      "display": "Office visit",
+      "status": "finished",
+      "fields": {
+        "when": "2026-09-22T14:00:00Z",
+        "class": "ambulatory",
+        "location": "Example Hospital",
+        "practitioner": "Jordan Placeholder, MD",
+        "reason": "Wrist X-ray",
+        "period": {
+          "start": "2026-09-22T14:00:00Z",
+          "end": "2026-09-22T14:40:00Z"
+        }
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "mychart",
+            "cli_version": "0.7.1",
+            "organization_id": "example-health",
+            "fhir_base": "https://fhir.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "Encounter",
+            "id": "encounter-33802ca3",
+            "last_updated": "2026-09-22T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/mychart-example-health/Encounter/encounter-33802ca3.json",
+          "filed_by": "medrec 0.12.0"
+        }
+      ]
+    },
+    {
+      "id": "r_qi5tudivtlm6nhl3dvtd",
+      "kind": "claim",
+      "key": "claim|id|https://plan.example.org/r4|exampleplan|example-plan|explanationofbenefit-b3b5260a|2026-06-10",
+      "date": "2026-06-10",
+      "code": {
+        "system": "http://terminology.hl7.org/CodeSystem/claim-type",
+        "code": "professional",
+        "display": "Professional"
+      },
+      "display": "Office visit · Example Hospital",
+      "status": "active",
+      "fields": {
+        "when": "2026-06-10",
+        "provider": "Example Hospital",
+        "insurer": "Example Plan",
+        "outcome": "complete",
+        "billable_period": {
+          "start": "2026-06-10",
+          "end": "2026-06-10"
+        },
+        "total": [
+          {
+            "category": "Submitted Amount",
+            "amount": {
+              "amount": "300",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Eligible Amount",
+            "amount": {
+              "amount": "280",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Benefit Amount",
+            "amount": {
+              "amount": "150",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Deductible",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Copay",
+            "amount": {
+              "amount": "130",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Coinsurance",
+            "amount": {
+              "amount": "0",
+              "currency": "USD"
+            }
+          },
+          {
+            "category": "Member liability",
+            "amount": {
+              "amount": "130",
+              "currency": "USD"
+            }
+          }
+        ],
+        "payment": {
+          "amount": "150",
+          "currency": "USD"
+        },
+        "type": "Professional",
+        "use": "claim",
+        "category": "visit",
+        "amounts": {
+          "billed": {
+            "amount": "300",
+            "currency": "USD"
+          },
+          "allowed": {
+            "amount": "280",
+            "currency": "USD"
+          },
+          "plan_paid": {
+            "amount": "150",
+            "currency": "USD"
+          },
+          "deductible": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "copay": {
+            "amount": "130",
+            "currency": "USD"
+          },
+          "coinsurance": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "you_owe": {
+            "amount": "130",
+            "currency": "USD"
+          }
+        },
+        "items": [
+          {
+            "sequence": 1,
+            "category": "visit",
+            "amounts": {
+              "billed": {
+                "amount": "300",
+                "currency": "USD"
+              },
+              "allowed": {
+                "amount": "280",
+                "currency": "USD"
+              },
+              "plan_paid": {
+                "amount": "150",
+                "currency": "USD"
+              },
+              "deductible": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "copay": {
+                "amount": "130",
+                "currency": "USD"
+              },
+              "coinsurance": {
+                "amount": "0",
+                "currency": "USD"
+              },
+              "you_owe": {
+                "amount": "130",
+                "currency": "USD"
+              }
+            },
+            "service": {
+              "system": "http://www.ama-assn.org/go/cpt",
+              "code": "99213",
+              "display": "Office visit"
+            },
+            "serviced": "2026-06-10",
+            "quantity": {
+              "value": 1,
+              "unit": null
+            },
+            "net": {
+              "amount": "300",
+              "currency": "USD"
+            },
+            "adjudication": [
+              {
+                "category": "Submitted Amount",
+                "amount": {
+                  "amount": "300",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Eligible Amount",
+                "amount": {
+                  "amount": "280",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Benefit Amount",
+                "amount": {
+                  "amount": "150",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Deductible",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Copay",
+                "amount": {
+                  "amount": "130",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Coinsurance",
+                "amount": {
+                  "amount": "0",
+                  "currency": "USD"
+                },
+                "reason": null
+              },
+              {
+                "category": "Member liability",
+                "amount": {
+                  "amount": "130",
+                  "currency": "USD"
+                },
+                "reason": null
+              }
+            ],
+            "records": [
+              "r_p2obict6ga4cjm7piebb"
+            ]
+          }
+        ],
+        "visit": "r_p2obict6ga4cjm7piebb"
+      },
+      "provenance": [
+        {
+          "source": {
+            "kind": "fhir",
+            "cli": "exampleplan",
+            "cli_version": "0.3.0",
+            "organization_id": "example-plan",
+            "fhir_base": "https://plan.example.org/r4"
+          },
+          "method": "fhir-api",
+          "source_resource": {
+            "type": "ExplanationOfBenefit",
+            "id": "explanationofbenefit-b3b5260a",
+            "last_updated": "2026-06-10T08:00:00Z"
+          },
+          "fetched_at": "2026-11-14T20:00:00Z",
+          "filed_at": "2026-11-14T20:00:00Z",
+          "raw_path": "Ash Example/Records/exampleplan-example-plan/ExplanationOfBenefit/explanationofbenefit-b3b5260a.json",
+          "filed_by": "medrec 0.12.0"
+        }
+      ]
+    }
+  ],
+  "studies": [],
+  "imports": [
+    {
+      "id": "i_wpqhromklod5r5ctve3n",
+      "source_dir": "Ash Example/Records/mychart-example-health",
+      "stream_sha256": "b600922fbb5600ec5a055d1092393a17c6c7dc1e002e676b73a6388e821f5ba9",
+      "stream_bytes": 2428,
+      "cli": "mychart",
+      "cli_version": "0.7.1",
+      "organization": "example-health",
+      "patient_id": "pat-65a1f47a",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "Encounter": 3,
+        "Patient": 1
+      },
+      "records_added": 3,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 4,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    },
+    {
+      "id": "i_idsxjcgg6sivlr4bjnas",
+      "source_dir": "Ash Example/Records/exampleplan-example-plan",
+      "stream_sha256": "81f9759ff09050bc02a0b751000421d17ea5d145a1e6a6d483340b063fc0be18",
+      "stream_bytes": 3905,
+      "cli": "exampleplan",
+      "cli_version": "0.3.0",
+      "organization": "example-plan",
+      "patient_id": "pat-058cc680",
+      "pulled_at": "2026-11-14T20:00:00Z",
+      "from_files": false,
+      "imported_at": "2026-11-14T20:00:00Z",
+      "counts": {
+        "ExplanationOfBenefit": 1,
+        "Patient": 1
+      },
+      "records_added": 1,
+      "records_updated": 0,
+      "records_unchanged": 0,
+      "records_older": 0,
+      "records_not_served": 0,
+      "resources_written": 2,
+      "resources_unchanged": 0,
+      "documents_added": 0
+    }
+  ]
+}

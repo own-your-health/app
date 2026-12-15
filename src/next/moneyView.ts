@@ -110,7 +110,7 @@ function billsPage(ctx: Ctx, route: MoneyRoute, who: string | undefined): HTMLEl
     h(
       'p',
       null,
-      ready.length ? `${count(ready.length, 'bill')}, ${readyText(ready.map((m) => m.item))}` : who ? 'No bill that matches its claim is waiting.' : 'No bill listed here matches its claim.',
+      ready.length ? `${count(ready.length, 'bill')}, ${readyText(ready.map((m) => m.item))}` : g.plans.length ? 'No bill besides those on a payment plan is ready to pay.' : who ? 'No bill that matches its claim is waiting.' : 'No bill listed here matches its claim.',
       check.length ? [' ', link(callsRoute(), `${count(check.length, 'more bill')} ${check.length === 1 ? 'is' : 'are'} worth a call first.`)] : ready.length && who ? ' None asks for more than the claims say.' : null,
     ),
   );

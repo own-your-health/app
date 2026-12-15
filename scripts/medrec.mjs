@@ -104,9 +104,12 @@ export function scratchMachine(root, { alone = false, release = VERSION } = {}) 
     [MAC ? 'DYLD_INSERT_LIBRARIES' : 'LD_PRELOAD']: shim,
   };
   const records = root ?? join(home, 'records');
+  // From 0.10.0 medrec reads no profile from its environment.
+  const [major, minor] = release.split('.').map(Number);
+  const named = major > 0 || minor >= 10 ? ['--profile', 'demo'] : [];
   const medrec = (before, ...args) => {
     const step = `${args.join(' ').replaceAll(records, 'records').replaceAll(home, 'home')} ${before}`;
-    const ran = spawnSync(binary, ['-q', ...args], { env: { ...env, SAMPLE_AT: String(seconds(before)), SAMPLE_SEED: step }, stdio: ['ignore', 'ignore', 'inherit'] });
+    const ran = spawnSync(binary, ['-q', ...(args[0] === 'profiles' ? [] : named), ...args], { env: { ...env, SAMPLE_AT: String(seconds(before)), SAMPLE_SEED: step }, stdio: ['ignore', 'ignore', 'inherit'] });
     if (ran.error) throw ran.error;
     if (ran.status !== 0) throw new Error(`medrec ${args.join(' ')} ended with ${ran.signal ?? ran.status}`);
     if (!existsSync(join(loaded, String(ran.pid)))) throw new Error(`medrec ran on the real clock: ${shim} was not loaded into it (a temporary folder nothing may run from, or a medrec that takes no library)`);

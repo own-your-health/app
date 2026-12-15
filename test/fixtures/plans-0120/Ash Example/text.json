@@ -1,0 +1,12 @@
+{
+  "schema": "medrec-text/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "texts": {
+    "d_2aivzs65candtu3skvj2": "Statement from Example Hospital\n\nStatement date: 10/01/2026\nAccount number: ****0001\nAmount due: $70.00\nPlease pay by: 10/31/2026\nQuestions? Call 555-010-0155\n",
+    "d_46a3pv4ovk5ts545fb33": "Payment receipt\n\nExample Hospital\nPayment date: 08/15/2026\nAccount number: ****0001\nAmount paid: $30.00\nThank you.\n",
+    "d_4r7sq7v6jckird6ebetp": "Statement from Example Dental\n\nService date: 07/08/2026\nStatement date: 08/01/2026\nAccount number: ****0003\nAmount due: $80.00\nPlease pay by: 08/31/2026\nQuestions? Call 555-010-0155\n",
+    "d_5m4q3z7f7dw7rdnfhw46": "Payment plan agreement\n\nExample Hospital\nFour monthly payments of $30.00 and a last one of $10.00, the first on 08/15/2026.\n",
+    "d_5thvg474w2t52aafions": "Statement from Example Hospital\n\nService date: 09/22/2026\nStatement date: 10/05/2026\nAccount number: ****0002\nAmount due: $45.00\nPlease pay by: 11/04/2026\nQuestions? Call 555-010-0155\n",
+    "d_etls2oli77uw5nhdi7vh": "Statement from Example Hospital\n\nService date: 06/10/2026\nStatement date: 07/01/2026\nAccount number: ****0001\nAmount due: $130.00\nPlease pay by: 07/31/2026\nQuestions? Call 555-010-0155\n"
+  }
+}

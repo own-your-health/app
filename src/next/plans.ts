@@ -6,7 +6,7 @@
 
 import { billList, type Bill } from '../model/billing';
 import type { BillPlan, PlanDue } from '../model/bills';
-import { formatMoney, toCents } from '../model/records';
+import { formatMoney, fromCents, toCents } from '../model/records';
 import type { PersonIndex } from '../model/types';
 import { seesEverything } from '../model/viewer';
 import { dateText } from '../ui/format';
@@ -40,10 +40,12 @@ const days = (of: PlanDue[]): string => of.map(dueText).join(', ');
 export function planText(plan: BillPlan, today: string): string {
   if (plan.complete) return 'Payment plan paid in full';
   const { missed, unseen, next } = planState(plan, today);
+  const pending = plan.schedule.filter((d) => d.pending && !d.paid).reduce((t, d) => t + (toCents(d.amount) ?? 0), 0);
   return [
     'On a payment plan',
     `${formatMoney(plan.paid)} of ${formatMoney(plan.total)} paid`,
     `${formatMoney(plan.left)} left`,
+    pending ? `${formatMoney(fromCents(pending, plan.left.currency))} of it pending` : null,
     missed.length ? `missed ${days(missed)}` : null,
     unseen.length ? `no payment seen yet for ${days(unseen)}` : null,
     next ? `next ${formatMoney(next.amount)} ${next.about ? '' : 'on '}${dueText(next)}` : null,

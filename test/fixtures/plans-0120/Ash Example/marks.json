@@ -1,0 +1,85 @@
+{
+  "schema": "medrec-marks/v1",
+  "person": "p_jaunclpuyoxnfg6a7jnu",
+  "payments": [],
+  "plans": [
+    {
+      "id": "o_lpcch735ujj4tiufwkhg",
+      "document": "d_etls2oli77uw5nhdi7vh",
+      "amount": {
+        "amount": "30.00",
+        "currency": "USD"
+      },
+      "last_amount": "10.00",
+      "payments": 5,
+      "first": "2026-08-15",
+      "last": "2026-12-15",
+      "last_derived": true,
+      "card_last4": "4321",
+      "agreement": "d_5m4q3z7f7dw7rdnfhw46",
+      "at": "2026-11-16T20:00:00Z"
+    },
+    {
+      "id": "o_kwtosxk23y4mnvfwapjd",
+      "document": "d_4r7sq7v6jckird6ebetp",
+      "amount": {
+        "amount": "20.00",
+        "currency": "USD"
+      },
+      "payments": 4,
+      "first": "2026-09-01",
+      "last": "2026-12-01",
+      "last_derived": true,
+      "card_last4": "4321",
+      "at": "2026-11-16T20:00:00Z",
+      "checked": [
+        "2026-10-01"
+      ]
+    }
+  ],
+  "private": [
+    {
+      "id": "o_x2odeyvekrjkmg3w34x5",
+      "item": "d_4r7sq7v6jckird6ebetp",
+      "private": true,
+      "at": "2026-11-18T20:00:00Z"
+    }
+  ],
+  "cards": [
+    {
+      "transaction": "t_aug",
+      "merchant": "Example Hospital",
+      "date": "2026-08-15",
+      "amount": {
+        "amount": "30.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    },
+    {
+      "transaction": "t_dental",
+      "merchant": "Example Dental",
+      "date": "2026-09-01",
+      "amount": {
+        "amount": "20.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    },
+    {
+      "transaction": "t_sep",
+      "merchant": "Example Hospital",
+      "date": "2026-09-16",
+      "amount": {
+        "amount": "30.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    }
+  ],
+  "cards_read": {
+    "at": "2026-11-17T20:00:00Z",
+    "from": "2026-08-01",
+    "to": "2026-11-17"
+  }
+}

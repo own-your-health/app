@@ -6,7 +6,8 @@
 //   MEDREC=<medrec 0.12.0> node scripts/plan-fixtures.mjs
 //
 // Ash:
-// - a bill of Example Hospital for $130.00, on a plan of four payments of
+// - a bill of Example Hospital for $130.00, what the claim of a Jun 10 visit
+//   says is owed, on a plan of four payments of
 //   $30.00 and a last of $10.00 from Aug 15, with its agreement. The card and
 //   a receipt both tell of August's payment, the card of September's. The card
 //   was read to Oct 20, so nothing says yet whether October's was paid.
@@ -25,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { holdsOnly } from './cases.mjs';
 import { APP_VIEW } from './medrec.mjs';
 import { machineWith, put } from './providers.mjs';
-import { encounter, rid } from './sample/fhir.mjs';
+import { claim, encounter, line, rid } from './sample/fhir.mjs';
 import { pdf } from './sample/papers.mjs';
 
 const CASE = 'plans-0120';
@@ -36,6 +37,7 @@ const PEOPLE = { ash: { name: 'Ash Example', born: '1980-02-14', args: ['--adult
 const HEALTH = { id: 'example-health', name: 'Example Health', fhir_base: 'https://fhir.example.org/r4', vendor: 'epic' };
 const SOURCES = {
   ash: { cli: 'mychart', version: '0.7.1', person: 'ash', login: 'ash', org: HEALTH, patient: rid('pat', 'ash chart'), relationship: 'self' },
+  ashPlan: { cli: 'exampleplan', version: '0.3.0', person: 'ash', login: 'ash', org: { id: 'example-plan', name: 'Example Plan', fhir_base: 'https://plan.example.org/r4' }, patient: rid('pat', 'ash plan'), relationship: 'self' },
   bea: { cli: 'mychart', version: '0.7.1', person: 'bea', login: 'bea', org: HEALTH, patient: rid('pat', 'bea chart'), relationship: 'self' },
 };
 const visit = (what, day, place, reason) => encounter(what, { start: `${day}T14:00:00Z`, end: `${day}T14:40:00Z`, type: 'Office visit', cpt: '99213', place, clinician: 'Jordan Placeholder, MD', reason });
@@ -76,6 +78,7 @@ at(12 * DAY, 'profiles', 'add', 'demo');
 at(12 * DAY, 'init', root);
 for (const p of Object.values(PEOPLE)) at(12 * DAY, 'people', 'add', p.name, '--birth-date', p.born, ...p.args);
 imports(SOURCES.ash, 8 * DAY, [visit('ash stitches', '2026-06-10', HOSPITAL, 'Stitches'), visit('ash dental', '2026-07-08', DENTAL, 'Tooth repair'), visit('ash x-ray', '2026-09-22', HOSPITAL, 'Wrist X-ray')]);
+imports(SOURCES.ashPlan, 8 * DAY, [claim('ash stitches claim', { date: '2026-06-10', provider: HOSPITAL, insurer: 'Example Plan', lines: [line('99213', 'Office visit', 300, { copay: 130, paid: 150 })] })]);
 imports(SOURCES.bea, 8 * DAY, [visit('bea checkup', '2026-08-05', HEALTH.name, 'Checkup')]);
 files('ash', 7 * DAY, ASH_PAPERS);
 files('bea', 7 * DAY, BEA_PAPERS);

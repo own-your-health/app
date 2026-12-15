@@ -1,0 +1,52 @@
+{
+  "schema": "medrec-marks/v1",
+  "person": "p_tdqufklbaaycrhuouihd",
+  "payments": [],
+  "plans": [
+    {
+      "id": "o_tgfujhb67p64asxxe62d",
+      "document": "d_o7tlvzrqh2qikfy76hw2",
+      "amount": {
+        "amount": "20.00",
+        "currency": "USD"
+      },
+      "payments": 3,
+      "first": "2026-09-10",
+      "last": "2026-11-10",
+      "last_derived": true,
+      "card_last4": "4321",
+      "at": "2026-11-16T20:00:00Z",
+      "checked": [
+        "2026-10-10"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "transaction": "t_bea_sep",
+      "merchant": "Example Health",
+      "date": "2026-09-10",
+      "amount": {
+        "amount": "20.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321"
+    },
+    {
+      "transaction": "t_bea_nov",
+      "merchant": "Example Health",
+      "date": "2026-11-11",
+      "amount": {
+        "amount": "20.00",
+        "currency": "USD"
+      },
+      "card_last4": "4321",
+      "pending": true
+    }
+  ],
+  "cards_read": {
+    "at": "2026-11-17T20:00:00Z",
+    "from": "2026-08-01",
+    "to": "2026-11-17"
+  }
+}
